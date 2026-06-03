@@ -43,9 +43,27 @@
                 </div>
 
                 <div class="sidebar-panel">
-                    <p class="sidebar-label">Primary workflows</p>
-                    <nav aria-label="Primary navigation" class="sidebar-nav">
-                        {% for endpoint, label, href, group, icon_name in nav_sections if group == 'primary' %}
+                    <p class="sidebar-label">Today's Work</p>
+                    <nav aria-label="Daily workflows" class="sidebar-nav">
+                        {% for endpoint, label, href, group, icon_name in nav_sections if group == 'daily' %}
+                            <a
+                                class="nav-link"
+                                href="{{ href }}"
+                                {% if active_endpoint == endpoint %}aria-current="page"{% endif %}
+                            >
+                                <span class="nav-link-content">
+                                    {{ nav_icon(icon_name) }}
+                                    <span class="nav-link-title">{{ label }}</span>
+                                </span>
+                            </a>
+                        {% endfor %}
+                    </nav>
+                </div>
+
+                <div class="sidebar-panel">
+                    <p class="sidebar-label">Exhibit Setup</p>
+                    <nav aria-label="Setup navigation" class="sidebar-nav">
+                        {% for endpoint, label, href, group, icon_name in nav_sections if group == 'setup' %}
                             <a
                                 class="nav-link"
                                 href="{{ href }}"
@@ -61,9 +79,9 @@
                 </div>
 
                 <div class="sidebar-panel secondary-panel">
-                    <p class="sidebar-label">Reference and diagnostics</p>
-                    <nav aria-label="Secondary navigation" class="sidebar-nav sidebar-nav-secondary">
-                        {% for endpoint, label, href, group, icon_name in nav_sections if group == 'secondary' %}
+                    <p class="sidebar-label">Reference &amp; Tools</p>
+                    <nav aria-label="Reference navigation" class="sidebar-nav sidebar-nav-secondary">
+                        {% for endpoint, label, href, group, icon_name in nav_sections if group == 'reference' %}
                             <a
                                 class="nav-link nav-link-secondary"
                                 href="{{ href }}"

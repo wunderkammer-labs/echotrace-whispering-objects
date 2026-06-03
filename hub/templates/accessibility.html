@@ -1,102 +1,72 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="split-panel">
-    <div class="panel-main">
-        <div class="section-heading">
-            <div>
-                <p class="section-kicker">Visitor Support</p>
-                <h2>Support Visitors</h2>
-                <p>
-                    This page is ordered from broadest change to narrowest change.
-                    Start with a preset. Move lower only if the preset is not enough.
-                </p>
-            </div>
-        </div>
-        <ol class="workflow-list">
-            <li>Choose a preset first.</li>
-            <li>Adjust the whole gallery only if every object needs the same change.</li>
-            <li>Adjust one object only if a single object needs special handling.</li>
-        </ol>
+<section>
+    <div class="section-header section-header--compact">
+        <p class="section-kicker">Visitor Support</p>
+        <h2 style="font-size: 1.15rem;">Support Visitors</h2>
     </div>
-    <div class="panel-support">
-        <div class="section-heading">
-            <div>
-                <p class="section-kicker">Use Order</p>
-                <h2>How to Use This Page</h2>
-                <p>Presets are the fastest path. Whole-gallery settings affect the room. Per-object settings override only one object.</p>
-            </div>
-        </div>
-        <ul class="status-list">
-            <li><strong>Accessibility preset:</strong> best for hearing, vision, sensory, or mobility needs across the installation.</li>
-            <li><strong>Operating preset:</strong> best for audience patterns such as school groups or quiet periods.</li>
-            <li><strong>Per-object adjustment:</strong> use only when one object behaves differently from the rest.</li>
-        </ul>
-    </div>
+
+    <p class="text-muted-sm mt-xs" style="max-width: 64ch;">This page is ordered from broadest change to narrowest change. Start with a preset, then adjust only if needed.</p>
+
+    <ol class="workflow-list mt-sm">
+        <li>Choose a preset first.</li>
+        <li>Adjust the whole gallery only if every object needs the same change.</li>
+        <li>Adjust one object only if a single object needs special handling.</li>
+    </ol>
 </section>
 
-<section class="split-panel">
-    <div class="panel-main">
-        <div class="section-heading">
-            <div>
-                <p class="section-kicker">Step 1</p>
-                <h2>1. Choose a Visitor Support Preset</h2>
-                <p>Use these when the whole exhibit needs a fast change that staff can apply with confidence.</p>
-            </div>
+<section class="mt-lg">
+    <div class="section-header">
+        <div>
+            <p class="section-kicker">Step 1</p>
+            <h2 style="font-size: 1.15rem;">Choose a Visitor Support Preset</h2>
         </div>
-        <article class="node-card">
-            <h3>Accessibility Presets</h3>
-            <p>Best for hearing, vision, sensory, and mobility needs.</p>
-            <form data-api="{{ url_for('api_apply_preset') }}" data-clear="true" data-refresh="true">
+    </div>
+
+    <div class="analytics-grid mt-sm">
+        <div>
+            <h3 style="font-size: 1.08rem; margin-bottom: 0.5rem;">Accessibility Presets</h3>
+            <p class="text-muted-sm" style="max-width: 56ch;">Best for hearing, vision, sensory, and mobility needs.</p>
+            <form data-api="{{ url_for('api_apply_preset') }}" data-clear="true" data-refresh="true" class="mt-sm form-narrow">
                 <label for="preset_name">Choose preset</label>
                 <select id="preset_name" name="preset_name" required>
                     <option value="">Select a preset</option>
                     {% for name, values in profiles.presets.items() %}
-                        <option value="{{ name }}">{{ name.replace('_', ' ').title() }}</option>
+                    <option value="{{ name }}">{{ name.replace('_', ' ').title() }}</option>
                     {% endfor %}
                 </select>
                 <button type="submit">Apply Accessibility Preset</button>
             </form>
-        </article>
-    </div>
-    <div class="panel-support">
-        <div class="section-heading">
-            <div>
-                <p class="section-kicker">Audience Pattern</p>
-                <h2>Operating Presets</h2>
-                <p>Use these when the visitor pattern changes, such as quieter periods or larger groups.</p>
-            </div>
         </div>
-        <div class="card-grid">
-            {% for key, preset in operation_presets.items() %}
-                <article class="node-card">
-                    <p class="metric-label">Operating preset</p>
-                    <h3>{{ preset.label }}</h3>
-                    <form data-api="{{ url_for('api_operation_preset') }}" data-refresh="true">
+
+        <div>
+            <h3 style="font-size: 1.08rem; margin-bottom: 0.5rem;">Operating Presets</h3>
+            <p class="text-muted-sm" style="max-width: 56ch;">Best for audience patterns such as school groups or quiet periods.</p>
+            <div class="card-grid mt-sm" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                {% for key, preset in operation_presets.items() %}
+                <article class="node-card card-pad-sm">
+                    <p class="metric-label">{{ preset.label }}</p>
+                    <form data-api="{{ url_for('api_operation_preset') }}" data-refresh="true" class="mt-xs">
                         <input type="hidden" name="preset_key" value="{{ key }}">
-                        <button type="submit">Apply {{ preset.label }}</button>
+                        <button type="submit" class="secondary btn-sm">Apply</button>
                     </form>
                 </article>
-            {% endfor %}
+                {% endfor %}
+            </div>
         </div>
     </div>
 </section>
 
-<section>
-    <div class="section-heading">
+<section class="mt-lg">
+    <div class="section-header">
         <div>
             <p class="section-kicker">Step 2</p>
-            <h2>2. Adjust the Whole Gallery Only If Needed</h2>
-            <p>These settings should be changed only when the full installation needs the same response.</p>
+            <h2 style="font-size: 1.15rem;">Adjust the Whole Gallery Only If Needed</h2>
         </div>
     </div>
+
     {% set global_settings = profiles.global or {} %}
-    <form
-        data-api="{{ url_for('api_apply_preset') }}"
-        data-booleans="global.captions,global.high_contrast,global.sensory_friendly,global.safety_limiter"
-        data-list-fields="global.quiet_hours"
-        data-ints="global.mobility_buffer_ms"
-        data-refresh="true"
-    >
+    <form data-api="{{ url_for('api_apply_preset') }}" data-booleans="global.captions,global.high_contrast,global.sensory_friendly,global.safety_limiter" data-list-fields="global.quiet_hours" data-ints="global.mobility_buffer_ms" data-refresh="true" class="mt-sm">
         <div class="form-grid">
             <label>
                 <input type="checkbox" name="global.captions" value="true" {% if global_settings.get('captions') %}checked{% endif %}>
@@ -129,78 +99,65 @@
     </form>
 </section>
 
-<section>
-    <div class="section-heading">
+{% if nodes %}
+<section class="mt-lg">
+    <div class="section-header">
         <div>
             <p class="section-kicker">Step 3</p>
-            <h2>3. Adjust One Object Only If Needed</h2>
-            <p>Use these controls only when one object needs a specific adjustment that should not affect the rest of the exhibit.</p>
+            <h2 style="font-size: 1.15rem;">Adjust One Object Only If Needed</h2>
         </div>
     </div>
-    {% if nodes %}
-        <div class="card-grid">
-            {% for node_id, meta in nodes.items() %}
-                {% set node_overrides = profiles.per_node_overrides.get(node_id, {}) %}
-                <article class="node-card">
-                    <p class="metric-label">{{ meta.role }} object</p>
-                    <h3>{{ display_names.get(node_id, meta.label) }}</h3>
-                    <details class="advanced-panel">
-                        <summary>Adjust this object</summary>
-                        <form
-                            data-api="{{ url_for('api_accessibility_override') }}"
-                            data-booleans="overrides.captions,overrides.visual_pulse,overrides.proximity_glow,overrides.safety_limiter"
-                            data-ints="overrides.mobility_buffer_ms,overrides.repeat"
-                            data-floats="overrides.pace,overrides.volume"
-                        >
-                            <input type="hidden" name="node_id" value="{{ node_id }}">
-                            <div class="form-grid">
-                                <label>
-                                    <input type="checkbox" name="overrides.captions" value="true" {% if node_overrides.get('captions') %}checked{% endif %}>
-                                    Emphasize transcript support for this object
-                                </label>
-                                <label>
-                                    <input type="checkbox" name="overrides.visual_pulse" value="true" {% if node_overrides.get('visual_pulse') %}checked{% endif %}>
-                                    Make light cues stronger during playback
-                                </label>
-                                <label>
-                                    <input type="checkbox" name="overrides.proximity_glow" value="true" {% if node_overrides.get('proximity_glow', True) %}checked{% endif %}>
-                                    Keep the approach glow active
-                                </label>
-                                <label>
-                                    <input type="checkbox" name="overrides.safety_limiter" value="true" {% if node_overrides.get('safety_limiter', True) %}checked{% endif %}>
-                                    Keep this object within the safety volume limit
-                                </label>
-                                <label>
-                                    Extra pause before replay (milliseconds)
-                                    <input type="number" min="0" step="50" name="overrides.mobility_buffer_ms" value="{{ node_overrides.get('mobility_buffer_ms', '') }}">
-                                    <span class="field-help">Increase this if this object responds too quickly.</span>
-                                </label>
-                                <label>
-                                    Repeat count
-                                    <input type="number" min="0" max="2" name="overrides.repeat" value="{{ node_overrides.get('repeat', '') }}">
-                                    <span class="field-help">Use 0, 1, or 2. Leave blank to keep the default.</span>
-                                </label>
-                                <label>
-                                    Playback speed
-                                    <input type="number" step="0.05" min="0.85" max="1.15" name="overrides.pace" value="{{ node_overrides.get('pace', '') }}">
-                                    <span class="field-help">1.00 is normal. Lower values slow the audio slightly.</span>
-                                </label>
-                                <label>
-                                    Volume override
-                                    <input type="number" step="0.05" min="0" max="1" name="overrides.volume" value="{{ node_overrides.get('volume', '') }}">
-                                    <span class="field-help">Use only if this object sounds consistently louder or quieter than the others.</span>
-                                </label>
-                            </div>
-                            <button type="submit" class="secondary">Save This Object’s Support Settings</button>
-                        </form>
-                    </details>
-                </article>
-            {% endfor %}
-        </div>
-    {% else %}
-        <ul class="status-list">
-            <li>No per-object support settings are available until a story pack is active.</li>
-        </ul>
-    {% endif %}
+
+    <div class="card-grid mt-sm grid-3col">
+        {% for node_id, meta in nodes.items() %}
+            {% set node_overrides = profiles.per_node_overrides.get(node_id, {}) %}
+        <article class="node-card card-pad-sm">
+            <p class="metric-label">{{ meta.role }} object</p>
+            <h3 style="font-size: 1rem; margin-top: 0.2rem;">{{ display_names.get(node_id, meta.label) }}</h3>
+            <details class="advanced-panel">
+                <summary>Adjust this object</summary>
+                <form data-api="{{ url_for('api_accessibility_override') }}" data-booleans="overrides.captions,overrides.visual_pulse,overrides.proximity_glow,overrides.safety_limiter" data-ints="overrides.mobility_buffer_ms,overrides.repeat" data-floats="overrides.pace,overrides.volume" class="detail-pad">
+                    <input type="hidden" name="node_id" value="{{ node_id }}">
+                    <div class="form-grid">
+                        <label>
+                            <input type="checkbox" name="overrides.captions" value="true" {% if node_overrides.get('captions') %}checked{% endif %}>
+                            Emphasize transcript support for this object
+                        </label>
+                        <label>
+                            <input type="checkbox" name="overrides.visual_pulse" value="true" {% if node_overrides.get('visual_pulse') %}checked{% endif %}>
+                            Make light cues stronger during playback
+                        </label>
+                        <label>
+                            <input type="checkbox" name="overrides.proximity_glow" value="true" {% if node_overrides.get('proximity_glow', True) %}checked{% endif %}>
+                            Keep the approach glow active
+                        </label>
+                        <label>
+                            <input type="checkbox" name="overrides.safety_limiter" value="true" {% if node_overrides.get('safety_limiter', True) %}checked{% endif %}>
+                            Keep this object within the safety volume limit
+                        </label>
+                        <label>
+                            Extra pause (ms)
+                            <input type="number" min="0" step="50" name="overrides.mobility_buffer_ms" value="{{ node_overrides.get('mobility_buffer_ms', '') }}">
+                        </label>
+                        <label>
+                            Repeat count
+                            <input type="number" min="0" max="2" name="overrides.repeat" value="{{ node_overrides.get('repeat', '') }}">
+                        </label>
+                        <label>
+                            Playback speed
+                            <input type="number" step="0.05" min="0.85" max="1.15" name="overrides.pace" value="{{ node_overrides.get('pace', '') }}">
+                        </label>
+                        <label>
+                            Volume override
+                            <input type="number" step="0.05" min="0" max="1" name="overrides.volume" value="{{ node_overrides.get('volume', '') }}">
+                        </label>
+                    </div>
+                    <button type="submit" class="secondary">Save This Object's Settings</button>
+                </form>
+            </details>
+        </article>
+        {% endfor %}
+    </div>
 </section>
+{% endif %}
 {% endblock %}

@@ -1,163 +1,125 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="hero-grid">
-    <article class="hero-card">
-        <p class="section-kicker">Start Here</p>
+<div class="dashboard-priority">
+    <article class="priority-action">
+        <p class="section-kicker">Next Step</p>
         <h2>{{ recommended_task.title }}</h2>
-        <p>{{ recommended_task.detail }}</p>
-        <div class="action-grid compact">
+        <p class="text-muted-sm" style="max-width: 56ch;">{{ recommended_task.detail }}</p>
+        <div class="action-grid compact mt-xs">
             <a class="button-link" href="{{ recommended_task.href }}">{{ recommended_task.label }}</a>
+            {% if recommended_task.href != url_for('problems_page') %}
             <a class="button-link secondary" href="{{ url_for('problems_page') }}">Fix an Issue</a>
+            {% endif %}
         </div>
-    </article>
-    <article class="hero-card">
-        <p class="section-kicker">Today’s Exhibit Snapshot</p>
-        <div class="stats-grid">
-            <div class="mini-stat">
-                <p class="metric-label">Active story</p>
-                <p class="metric-value">{{ active_pack.name if active_pack else 'None' }}</p>
+
+        <div class="metric-strip mt-sm">
+            <div class="metric-strip-item">
+                <p class="metric-label">Story</p>
+                <p class="metric-value">{{ active_pack.name if active_pack else '—' }}</p>
             </div>
-            <div class="mini-stat">
-                <p class="metric-label">Mystery reveal</p>
+            <div class="metric-strip-item">
+                <p class="metric-label">Mystery</p>
                 <p class="metric-value">{{ 'Unlocked' if state['unlocked'] else 'Locked' }}</p>
             </div>
-            <div class="mini-stat">
-                <p class="metric-label">Fragments heard</p>
+            <div class="metric-strip-item">
+                <p class="metric-label">Fragments</p>
                 <p class="metric-value">{{ state['triggered'] | length }}</p>
             </div>
         </div>
     </article>
-</section>
 
-{% if not commissioning_status.ready_for_opening %}
-<section class="split-panel">
-    <div class="panel-main">
-        <div class="section-heading">
-            <div>
-                <p class="section-kicker">Installation State</p>
-                <h2>Before the Exhibit Can Open</h2>
-                <p>
-                    Use the device connection path when the system is still being brought
-                    online for the first time, after device replacement, or after a
-                    major reinstall.
-                </p>
-            </div>
+    {% if not commissioning_status.ready_for_opening %}
+    <div class="alert-banner mt-sm">
+        <span class="status-dot warning dot-sm"></span>
+        <div style="flex: 1;">
+            <p style="font-weight: 600; font-size: 0.92rem; color: var(--warning);">Exhibit Not Ready</p>
+            <p class="text-muted-xs" style="margin-top: 0.15rem;">
+                {{ commissioning_status.discovered_count }} nodes discovered · 
+                {{ 'Story available' if commissioning_status.has_story_packs else 'No story pack found' }}
+            </p>
         </div>
-        <ul class="status-list">
-            <li><strong>Story packs visible:</strong> {{ 'Yes' if commissioning_status.has_story_packs else 'No' }}</li>
-            <li><strong>Nodes checking in:</strong> {{ commissioning_status.discovered_count }}</li>
-            <li><strong>Active story selected:</strong> {{ commissioning_status.active_pack_name if commissioning_status.active_pack_name else 'No' }}</li>
-        </ul>
+        <a class="button-link secondary btn-sm" href="{{ url_for('commission') }}">Go to Setup</a>
     </div>
-    <div class="panel-support">
-        <div class="section-heading">
-            <div>
-                <p class="section-kicker">Next Step</p>
-                <h2>First-Install Path</h2>
-                <p>
-                    This path answers the common setup questions: are the nodes online,
-                    is a story available, and is the exhibit ready for staff setup?
-                </p>
-            </div>
-        </div>
-        <div class="action-grid compact">
-            <a class="button-link" href="{{ url_for('commission') }}">Open Hardware Status</a>
-            <a class="button-link secondary" href="{{ url_for('setup') }}">Open Set Up Exhibit</a>
-        </div>
-    </div>
-</section>
-{% endif %}
+    {% endif %}
+</div>
 
-<section class="split-panel">
-    <div class="panel-main">
-        <div class="section-heading">
+<div class="dashboard-supporting">
+    <section>
+        <div class="section-header">
             <div>
-                <p class="section-kicker">Daily Work</p>
-                <h2>Common Tasks</h2>
-                <p>These are the actions staff reach for most often during setup, opening, and visitor support.</p>
+                <p class="section-kicker">Quick Actions</p>
+                <h2 style="font-size: 1.15rem;">Common Tasks</h2>
             </div>
         </div>
-        <div class="action-grid">
+        <div class="action-grid mt-sm" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
             <a class="button-link" href="{{ url_for('daily_start') }}">Open Exhibit</a>
             <a class="button-link secondary" href="{{ url_for('setup') }}">Set Up Exhibit</a>
             <a class="button-link secondary" href="{{ url_for('content') }}">Change Story</a>
             <a class="button-link secondary" href="{{ url_for('accessibility_page') }}">Support Visitors</a>
         </div>
-    </div>
-    <div class="panel-support">
-        <div class="section-heading">
-            <div>
-                <p class="section-kicker">Watch List</p>
-                <h2>Needs Attention</h2>
-                <p>The overview keeps urgent issues visible so staff do not need to inspect multiple pages first.</p>
-            </div>
-        </div>
-        {% if problems %}
-            <ul class="status-list">
-                {% for problem in problems[:4] %}
-                    <li>
-                        <strong>{{ problem.title }}</strong><br>
-                        {{ problem.action }}
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <ul class="status-list">
-                <li><strong>No urgent issues detected.</strong><br>The exhibit can stay on the normal opening flow.</li>
-            </ul>
-        {% endif %}
-    </div>
-</section>
+    </section>
 
-<section class="split-panel">
-    <div class="panel-main">
-        <div class="section-heading">
-            <div>
-                <p class="section-kicker">Visitor Materials</p>
-                <h2>Story in Use</h2>
-                <p>Review the active story and decide whether visitor cards or support materials need to change.</p>
-            </div>
-        </div>
-        <div class="stats-grid">
-            <div class="mini-stat">
+    {% if problems %}
+    <details class="mt-md">
+        <summary style="cursor: pointer; padding: 0.5rem 0; font-weight: 600; list-style: none; color: var(--danger); display: flex; align-items: center; gap: 0.5rem;">
+            <span class="status-dot danger dot-sm"></span>
+            {{ problems | length }} Issue{{ 's' if problems | length != 1 }} Detected
+        </summary>
+        <ul class="status-list mt-sm">
+            {% for problem in problems[:3] %}
+            <li>
+                <strong>{{ problem.title }}</strong><br>
+                {{ problem.action }}
+            </li>
+            {% endfor %}
+        </ul>
+        <a class="button-link secondary btn-sm mt-sm inline-flex" href="{{ url_for('problems_page') }}">View All Issues</a>
+    </details>
+    {% endif %}
+
+    <details class="mt-md">
+        <summary style="cursor: pointer; padding: 0.5rem 0; font-weight: 600; list-style: none;">Story in Use</summary>
+        {% if active_pack %}
+        <div class="detail-pad" style="display: grid; gap: 0.4rem;">
+            <div class="metric-inline">
                 <p class="metric-label">Story pack</p>
-                <p class="metric-value">{{ active_pack.name if active_pack else 'None' }}</p>
+                <p class="metric-value">{{ active_pack.name }}</p>
             </div>
-            <div class="mini-stat">
-                <p class="metric-label">Visitor cards</p>
-                <p>{{ 'Available' if active_pack else 'Waiting for story selection' }}</p>
+            <div class="metric-inline">
+                <p class="metric-label">Objects</p>
+                <p class="metric-value">{{ active_pack.nodes | length }}</p>
             </div>
-        </div>
-        <div class="action-grid compact">
-            <a class="button-link secondary" href="{{ url_for('labels_page') }}">Print Visitor Cards</a>
-            <a class="button-link secondary" href="{{ url_for('content') }}">Review Story Details</a>
-        </div>
-    </div>
-    <div class="panel-support">
-        <div class="section-heading">
-            <div>
-                <p class="section-kicker">Session Control</p>
-                <h2>Current Session</h2>
-                <p>Use this area when staff need to reset the installation or verify which fragments have already played.</p>
+            <div class="metric-inline">
+                <p class="metric-label">Languages</p>
+                <p class="text-muted-sm" style="margin-top: 0.15rem;">{{ pack_languages | join(', ') if pack_languages else 'None' }}</p>
             </div>
         </div>
-        {% if state['triggered'] %}
-            <ul class="status-list">
-                {% for node in state['triggered'] %}
-                    <li>{{ node_display_names.get(node, node) }}</li>
-                {% endfor %}
-            </ul>
+        <div class="action-grid compact mt-sm">
+            <a class="button-link secondary btn-sm" href="{{ url_for('labels_page') }}">Print Visitor Cards</a>
+            <a class="button-link secondary btn-sm" href="{{ url_for('content') }}">Review Details</a>
+        </div>
         {% else %}
-            <ul class="status-list">
-                <li>No fragments have been triggered in the current session.</li>
-            </ul>
+        <p class="text-muted-sm mt-sm">No story pack is currently active.</p>
         {% endif %}
-        <div class="action-grid compact">
+    </details>
+
+    <details class="mt-md">
+        <summary style="cursor: pointer; padding: 0.5rem 0; font-weight: 600; list-style: none;">Session State</summary>
+        {% if state['triggered'] %}
+        <ul class="status-list mt-sm">
+            {% for node in state['triggered'][:6] %}
+            <li>{{ node_display_names.get(node, node) }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted-sm mt-sm">No fragments triggered in this session.</p>
+        {% endif %}
+        <div class="action-grid compact mt-sm">
             <form data-api="{{ url_for('api_reset_state') }}" data-refresh="true">
-                <button type="submit" class="secondary">Reset Exhibit State</button>
+                <button type="submit" class="secondary btn-sm">Reset State</button>
             </form>
-            <a class="button-link secondary" href="{{ url_for('analytics') }}">Open Reports</a>
+            <a class="button-link secondary btn-sm" href="{{ url_for('analytics') }}">View Reports</a>
         </div>
-    </div>
-</section>
+    </details>
+</div>
 {% endblock %}

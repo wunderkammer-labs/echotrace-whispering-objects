@@ -1,38 +1,47 @@
 {% extends 'base.html' %}
 {% block content %}
 <section>
-    <h2>Calibration Toolkit</h2>
+    <div class="section-header section-header--compact">
+        <p class="section-kicker">Technician Tools</p>
+        <h2 style="font-size: 1.15rem;">Calibration Toolkit</h2>
+    </div>
+
     {% if nodes %}
-        <p>Select a node to review proximity thresholds. Values are placeholders until live telemetry is integrated.</p>
-        <table>
-            <thead>
-                <tr>
-                    <th>Node</th>
-                    <th>Role</th>
-                    <th>Default Language</th>
-                    <th>Min (mm)</th>
-                    <th>Max (mm)</th>
-                    <th>Story Threshold (mm)</th>
-                    <th>Hysteresis (mm)</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for node_id, meta in nodes.items() %}
-                    <tr>
-                        <td>{{ node_id }}</td>
-                        <td>{{ meta.role }}</td>
-                        <td>{{ meta.default_language }}</td>
-                        <td>100</td>
-                        <td>1200</td>
-                        <td>700</td>
-                        <td>50</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        <p><em>Detailed calibration UI arrives in a later chunk; current values mirror default node configuration.</em></p>
+    <p class="text-muted-sm mt-xs" style="max-width: 64ch;">Current proximity thresholds are set to defaults. Live calibration controls will be added in a future update.</p>
+
+    <table class="compact mt-md">
+        <thead>
+            <tr>
+                <th>Node</th>
+                <th>Role</th>
+                <th>Default Language</th>
+                <th>Min (mm)</th>
+                <th>Max (mm)</th>
+                <th>Story Threshold (mm)</th>
+                <th>Hysteresis (mm)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for node_id, meta in nodes.items() %}
+            <tr>
+                <td>{{ node_id }}</td>
+                <td>{{ meta.role }}</td>
+                <td>{{ meta.default_language }}</td>
+                <td>100</td>
+                <td>1200</td>
+                <td>700</td>
+                <td>50</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <p class="text-soft-sm mt-md"><em>Values shown are defaults from node configuration. Live calibration UI is pending.</em></p>
     {% else %}
-        <p><em>No nodes available. Select a content pack to enable calibration tools.</em></p>
+    <div class="empty-state mt-md">
+        <h3 style="font-size: 1.08rem;">No nodes available</h3>
+        <p class="text-muted-sm empty-state--wide">Select a content pack to enable calibration tools.</p>
+    </div>
     {% endif %}
 </section>
 {% endblock %}

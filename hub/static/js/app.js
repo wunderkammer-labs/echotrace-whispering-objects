@@ -2,6 +2,7 @@
     'use strict';
 
     const FLASH_STORAGE_KEY = 'echotrace.flash';
+    const FLASH_AUTO_DISMISS = 4000;
 
     function ready(fn) {
         if (document.readyState !== 'loading') {
@@ -21,10 +22,77 @@
         restoreFlash();
         bindResponsiveNav();
         bindApiForms();
+        bindDetailAnimations();
+        bindKeyboardShortcuts();
 
-        function bindApiForms() {
-            document.querySelectorAll('form[data-api]').forEach((form) => {
-                form.addEventListener('submit', submitApiForm);
+        function bindKeyboardShortcuts() {
+            document.addEventListener('keydown', (event) => {
+                const tag = event.target.tagName.toLowerCase();
+                if (['input', 'textarea', 'select'].includes(tag)) return;
+
+                switch(event.key) {
+                    case '1':
+                        event.preventDefault();
+                        document.querySelector('.overview-panel .sidebar-nav a')?.click();
+                        break;
+                    case '2':
+                        event.preventDefault();
+                        const dailyLink = document.querySelector('[aria-label="Daily workflows"] a');
+                        if (dailyLink) {
+                            dailyLink.click();
+                        } else {
+                            document.querySelector('.sidebar-nav-secondary a')?.click();
+                        }
+                        break;
+                    case '3':
+                        event.preventDefault();
+                        const setupLink = document.querySelector('[aria-label="Setup navigation"] a');
+                        if (setupLink) {
+                            setupLink.click();
+                        } else {
+                            document.querySelector('.sidebar-nav-secondary a')?.click();
+                        }
+                        break;
+                    case '/':
+                        event.preventDefault();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        break;
+                }
+            });
+
+            // Enter key submits focused form (when not in textarea)
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    const tag = event.target.tagName.toLowerCase();
+                    if (tag !== 'textarea') {
+                        const form = event.target.closest('form[data-api]');
+                        if (form) {
+                            // Let the existing submit handler fire naturally via bubbling
+                            return;
+                        }
+                    }
+                }
+            });
+        }
+
+        function bindDetailAnimations() {
+            document.querySelectorAll('details.advanced-panel, details.action-disclosure').forEach((detail) => {
+                detail.addEventListener('toggle', () => {
+                    if (detail.open) {
+                        const content = Array.from(detail.children).filter(
+                            (child) => child !== detail.querySelector('summary')
+                        );
+                        content.forEach((el) => {
+                            el.style.opacity = '0';
+                            el.style.transform = 'translateY(-4px)';
+                            requestAnimationFrame(() => {
+                                el.style.transition = 'opacity 200ms ease, transform 200ms ease';
+                                el.style.opacity = '1';
+                                el.style.transform = 'translateY(0)';
+                            });
+                        });
+                    }
+                });
             });
         }
 
@@ -102,6 +170,18 @@
                 flash.classList.add('success');
             }
             flash.style.display = message ? 'block' : 'none';
+
+            if (level !== 'error') {
+                setTimeout(() => {
+                    if (flash.textContent === message) {
+                        flash.style.opacity = '0';
+                        setTimeout(() => {
+                            flash.style.display = 'none';
+                            flash.style.opacity = '';
+                        }, 300);
+                    }
+                }, FLASH_AUTO_DISMISS);
+            }
         }
 
         function setLocalFeedback(form, message, level = 'info') {
@@ -119,6 +199,13 @@
                 feedback.classList.add('error');
             } else if (level === 'success') {
                 feedback.classList.add('success');
+            }
+
+            if (level !== 'error') {
+                setTimeout(() => {
+                    feedback.textContent = '';
+                    feedback.classList.remove('success', 'error');
+                }, FLASH_AUTO_DISMISS);
             }
         }
 
@@ -140,7 +227,7 @@
                 }
                 button.disabled = isBusy;
                 if (index === 0) {
-                    button.textContent = isBusy ? 'Working…' : (button.dataset.originalLabel || currentLabel);
+                    button.textContent = isBusy ? 'Working\u2026' : (button.dataset.originalLabel || currentLabel);
                 }
             });
         }
