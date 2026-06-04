@@ -4,10 +4,10 @@
 <section>
     <div class="section-header section-header--compact">
         <p class="section-kicker">Opening Checklist</p>
-        <h2 style="font-size: 1.15rem;">Open Exhibit</h2>
+        <h2 class="fs-15">Open Exhibit</h2>
     </div>
 
-    <p class="text-muted-sm mt-xs" style="max-width: 64ch;">This is the morning operating checklist. Every completion badge is tied to live system state or a successful action sent today.</p>
+    <p class="text-muted-sm mt-xs max-w-64ch">This is the morning operating checklist. Every completion badge is tied to live system state or a successful action sent today.</p>
 
     <div class="check-badge-group mt-md">
         <span class="step-badge {% if daily_progress.readiness_complete %}complete{% else %}pending{% endif %}">
@@ -41,7 +41,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Step 1</p>
-            <h2 style="font-size: 1.15rem;">Review Overall Readiness</h2>
+            <h2 class="fs-15">Review Overall Readiness</h2>
         </div>
         <span class="step-badge badge-sm {% if daily_progress.readiness_complete %}complete{% else %}pending{% endif %}">
             {{ 'Ready to proceed' if daily_progress.readiness_complete else 'Resolve blockers' }}
@@ -65,11 +65,11 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Step 2</p>
-            <h2 style="font-size: 1.15rem;">Choose the Day's Operating Mode</h2>
+            <h2 class="fs-15">Choose the Day's Operating Mode</h2>
         </div>
     </div>
 
-    <div class="card-grid mt-sm" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+    <div class="card-grid mt-sm grid-auto-fit-md">
         {% for key, preset in operation_presets.items() %}
         <article class="node-card card-pad-sm">
             <p class="metric-label">{{ preset.label }}</p>
@@ -87,7 +87,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Step 3</p>
-            <h2 style="font-size: 1.15rem;">Confirm Each Object Responds</h2>
+            <h2 class="fs-15">Confirm Each Object Responds</h2>
         </div>
     </div>
 
@@ -96,7 +96,7 @@
             {% set node_progress = daily_progress.node_statuses.get(node_id, {}) %}
         <article class="node-card card-pad-sm">
             <p class="metric-label">{{ meta.role }} object</p>
-            <h3 style="font-size: 1rem; margin-top: 0.2rem;">{{ display_names.get(node_id, meta.label) }}</h3>
+            <h3 class="fs-12 mt-xs">{{ display_names.get(node_id, meta.label) }}</h3>
             <p class="subtle mt-xs">
                 {% if node_progress.get('tested_today') %}
                     Checked today via {{ node_progress.get('actions', []) | join(', ') }}
@@ -115,11 +115,11 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Step 4</p>
-            <h2 style="font-size: 1.15rem;">Print and Visitor Support</h2>
+            <h2 class="fs-15">Print and Visitor Support</h2>
         </div>
     </div>
 
-    <div class="action-grid mt-sm" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+    <div class="action-grid mt-sm grid-auto-fit-md">
         <a class="button-link" href="{{ url_for('labels_page') }}">Print Visitor Cards</a>
         <a class="button-link secondary" href="{{ url_for('accessibility_page') }}">Support Visitors</a>
     </div>

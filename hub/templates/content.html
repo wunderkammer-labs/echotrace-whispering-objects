@@ -4,10 +4,10 @@
 <section>
     <div class="section-header section-header--compact">
         <p class="section-kicker">Story Control</p>
-        <h2 style="font-size: 1.15rem;">Change Story</h2>
+        <h2 class="fs-15">Change Story</h2>
     </div>
 
-    <p class="text-muted-sm mt-xs" style="max-width: 64ch;">Use this page when staff need to switch the story pack. The key question is whether the next story is safe to make live for visitors.</p>
+    <p class="text-muted-sm mt-xs max-w-64ch">Use this page when staff need to switch the story pack. The key question is whether the next story is safe to make live for visitors.</p>
 </section>
 
 {% if pack_names %}
@@ -15,7 +15,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Switch Story</p>
-            <h2 style="font-size: 1.15rem;">Choose a Story Pack</h2>
+            <h2 class="fs-15">Choose a Story Pack</h2>
         </div>
     </div>
 
@@ -34,7 +34,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Active Story</p>
-            <h2 style="font-size: 1.15rem;">Story in Use</h2>
+            <h2 class="fs-15">Story in Use</h2>
         </div>
     </div>
 
@@ -56,7 +56,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Readiness</p>
-            <h2 style="font-size: 1.15rem;">Story Pack Readiness</h2>
+            <h2 class="fs-15">Story Pack Readiness</h2>
         </div>
     </div>
 
@@ -81,7 +81,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Review</p>
-            <h2 style="font-size: 1.15rem;">Active Story Details</h2>
+            <h2 class="fs-15">Active Story Details</h2>
         </div>
     </div>
 
@@ -126,7 +126,7 @@
 
     <div class="analytics-grid mt-lg">
         <div>
-            <h3 style="font-size: 1.08rem; margin-bottom: 0.5rem;">Operator Checklist</h3>
+            <h3 class="fs-14 mb-xs">Operator Checklist</h3>
             <ul class="status-list">
                 <li>Do the object names match the gallery labels?</li>
                 <li>Is the default language right for this exhibition?</li>
@@ -149,7 +149,7 @@
 
 {% else %}
 <section class="mt-lg">
-    <p style="color: var(--text-muted);">No story packs are available on this hub yet.</p>
+    <p class="text-muted">No story packs are available on this hub yet.</p>
     <p class="text-muted-sm mt-xs">Copy a story pack folder into <code>content-packs/</code> on the hub, then reload this page.</p>
     <a class="button-link secondary mt-sm inline-flex" href="{{ url_for('commission') }}">Open Hardware Status</a>
 </section>

@@ -307,12 +307,11 @@ input[type="checkbox"] {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 42px;
+    min-height: 44px;
     padding: 0.72rem 0.9rem;
     border-radius: 12px;
     border: 1px solid transparent;
     color: var(--text-muted);
-    text-decoration: none;
     font-weight: 500;
     transition:
         background-color var(--duration-fast) ease,
@@ -340,20 +339,6 @@ input[type="checkbox"] {
     align-items: center;
     gap: 0.75rem;
     min-width: 0;
-}
-
-.nav-link-icon {
-    width: 1rem;
-    height: 1rem;
-    flex: 0 0 auto;
-    color: currentColor;
-}
-
-.nav-link:hover,
-.nav-link:focus-visible {
-    background: rgba(23, 33, 43, 0.035);
-    color: var(--text);
-    outline: none;
 }
 
 .nav-link[aria-current="page"] {
@@ -872,6 +857,30 @@ form.inline {
     display: none;
 }
 
+/* Visible disclosure indicator for keyboard users */
+.advanced-panel summary::before,
+.action-disclosure summary::before {
+    content: "▸";
+    display: inline-block;
+    width: 1em;
+    text-align: center;
+    transition: transform var(--duration-fast) ease;
+    flex-shrink: 0;
+}
+
+.advanced-panel[open] summary::before,
+.action-disclosure[open] summary::before {
+    transform: rotate(90deg);
+}
+
+/* Visible focus ring on summaries */
+.advanced-panel summary:focus-visible,
+.action-disclosure summary:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
 .advanced-panel[open] summary,
 .action-disclosure[open] summary {
     border-bottom: 1px solid var(--border);
@@ -1028,20 +1037,30 @@ code {
     opacity: 0;
     transform: translateY(8px);
     animation: cardFadeIn var(--duration-slow) var(--ease-out-quart) forwards;
+    animation-delay: calc((var(--card-index, 0)) * 60ms);
 }
 
-.card-grid > *:nth-child(1),
-.label-grid > *:nth-child(1) { animation-delay: 0ms; }
-.card-grid > *:nth-child(2),
-.label-grid > *:nth-child(2) { animation-delay: 60ms; }
-.card-grid > *:nth-child(3),
-.label-grid > *:nth-child(3) { animation-delay: 120ms; }
-.card-grid > *:nth-child(4),
-.label-grid > *:nth-child(4) { animation-delay: 180ms; }
-.card-grid > *:nth-child(5),
-.label-grid > *:nth-child(5) { animation-delay: 240ms; }
-.card-grid > *:nth-child(6),
-.label-grid > *:nth-child(6) { animation-delay: 300ms; }
+/* Fallback for browsers that don't support custom properties in animations */
+.card-grid > :nth-child(1),
+.label-grid > :nth-child(1) { --card-index: 0; }
+.card-grid > :nth-child(2),
+.label-grid > :nth-child(2) { --card-index: 1; }
+.card-grid > :nth-child(3),
+.label-grid > :nth-child(3) { --card-index: 2; }
+.card-grid > :nth-child(4),
+.label-grid > :nth-child(4) { --card-index: 3; }
+.card-grid > :nth-child(5),
+.label-grid > :nth-child(5) { --card-index: 4; }
+.card-grid > :nth-child(6),
+.label-grid > :nth-child(6) { --card-index: 5; }
+.card-grid > :nth-child(7),
+.label-grid > :nth-child(7) { --card-index: 6; }
+.card-grid > :nth-child(8),
+.label-grid > :nth-child(8) { --card-index: 7; }
+.card-grid > :nth-child(9),
+.label-grid > :nth-child(9) { --card-index: 8; }
+.card-grid > :nth-child(10),
+.label-grid > :nth-child(10) { --card-index: 9; }
 
 @keyframes cardFadeIn {
     to {
@@ -1472,6 +1491,58 @@ button:active,
 
 /* Analytics-specific layout */
 .analytics-grid { display: grid; gap: 2rem; }
+
+/* Typography utilities — replace inline font-size patterns */
+.fs-15 { font-size: 1.15rem; }
+.fs-14 { font-size: 1.08rem; }
+.fs-12 { font-size: 1rem; }
+.fs-13 { font-size: 0.92rem; }
+
+/* Text width constraints — replace inline max-width patterns */
+.max-w-64ch { max-width: 64ch; }
+.max-w-56ch { max-width: 56ch; }
+
+/* Flex layout utilities — replace inline display/gap patterns */
+.d-flex    { display: flex; }
+.d-grid    { display: grid; }
+.d-inline  { display: inline; }
+
+/* Flex alignment utilities */
+.align-items-center { align-items: center; }
+.justify-content-between { justify-content: space-between; }
+.flex-1 { flex: 1; }
+
+/* Gap spacing utilities for flex/grid layouts */
+.gap-xs   { gap: 0.25rem; }
+.gap-sm   { gap: 0.5rem; }
+.gap-md   { gap: 1rem; }
+.gap-lg   { gap: 1.5rem; }
+
+/* Semantic color utilities — replace inline color patterns */
+.text-muted   { color: var(--text-muted); }
+.text-danger  { color: var(--danger); }
+.text-warning { color: var(--warning); }
+
+/* Margin-top utilities for common values not covered by spacing scale */
+.mt-025 { margin-top: 0.25rem; }
+.mt-05  { margin-top: 0.5rem; }
+.mt-075 { margin-top: 0.75rem; }
+
+/* Grid template utilities — replace inline grid-template-columns patterns */
+.grid-auto-fit-xs  { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.grid-auto-fit-sm   { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.grid-auto-fit-md   { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+/* Summary element styling — replace inline summary patterns */
+.summary-custom {
+    cursor: pointer;
+    padding: 0.5rem 0;
+    font-weight: 600;
+    list-style: none;
+}
+
+/* Textarea height utility */
+.min-h-80 { min-height: 80px; }
 
 @media print {
     .sidebar,

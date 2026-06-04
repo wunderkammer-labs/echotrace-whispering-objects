@@ -4,7 +4,7 @@
     <article class="priority-action">
         <p class="section-kicker">Next Step</p>
         <h2>{{ recommended_task.title }}</h2>
-        <p class="text-muted-sm" style="max-width: 56ch;">{{ recommended_task.detail }}</p>
+        <p class="text-muted-sm max-w-56ch">{{ recommended_task.detail }}</p>
         <div class="action-grid compact mt-xs">
             <a class="button-link" href="{{ recommended_task.href }}">{{ recommended_task.label }}</a>
             {% if recommended_task.href != url_for('problems_page') %}
@@ -31,14 +31,10 @@
     {% if not commissioning_status.ready_for_opening %}
     <div class="alert-banner mt-sm">
         <span class="status-dot warning dot-sm"></span>
-        <div style="flex: 1;">
-            <p style="font-weight: 600; font-size: 0.92rem; color: var(--warning);">Exhibit Not Ready</p>
-            <p class="text-muted-xs" style="margin-top: 0.15rem;">
-                {{ commissioning_status.discovered_count }} nodes discovered · 
-                {{ 'Story available' if commissioning_status.has_story_packs else 'No story pack found' }}
-            </p>
+        <div class="flex-1">
+            <p class="fs-13 text-warning" style="font-weight: 600;">Exhibit Not Ready</p>
+            </div>
         </div>
-        <a class="button-link secondary btn-sm" href="{{ url_for('commission') }}">Go to Setup</a>
     </div>
     {% endif %}
 </div>
@@ -48,10 +44,10 @@
         <div class="section-header">
             <div>
                 <p class="section-kicker">Quick Actions</p>
-                <h2 style="font-size: 1.15rem;">Common Tasks</h2>
+                <h2 class="fs-15">Common Tasks</h2>
             </div>
         </div>
-        <div class="action-grid mt-sm" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
+        <div class="action-grid mt-sm grid-auto-fit-xs">
             <a class="button-link" href="{{ url_for('daily_start') }}">Open Exhibit</a>
             <a class="button-link secondary" href="{{ url_for('setup') }}">Set Up Exhibit</a>
             <a class="button-link secondary" href="{{ url_for('content') }}">Change Story</a>
@@ -61,8 +57,7 @@
 
     {% if problems %}
     <details class="mt-md">
-        <summary style="cursor: pointer; padding: 0.5rem 0; font-weight: 600; list-style: none; color: var(--danger); display: flex; align-items: center; gap: 0.5rem;">
-            <span class="status-dot danger dot-sm"></span>
+        <summary class="summary-custom text-danger d-flex align-items-center gap-sm"><span class="status-dot danger dot-sm"></span>
             {{ problems | length }} Issue{{ 's' if problems | length != 1 }} Detected
         </summary>
         <ul class="status-list mt-sm">
@@ -78,9 +73,9 @@
     {% endif %}
 
     <details class="mt-md">
-        <summary style="cursor: pointer; padding: 0.5rem 0; font-weight: 600; list-style: none;">Story in Use</summary>
+        <summary class="summary-custom">Story in Use</summary>
         {% if active_pack %}
-        <div class="detail-pad" style="display: grid; gap: 0.4rem;">
+        <div class="detail-pad d-grid" style="gap: 0.4rem;">
             <div class="metric-inline">
                 <p class="metric-label">Story pack</p>
                 <p class="metric-value">{{ active_pack.name }}</p>
@@ -104,7 +99,7 @@
     </details>
 
     <details class="mt-md">
-        <summary style="cursor: pointer; padding: 0.5rem 0; font-weight: 600; list-style: none;">Session State</summary>
+        <summary class="summary-custom">Session State</summary>
         {% if state['triggered'] %}
         <ul class="status-list mt-sm">
             {% for node in state['triggered'][:6] %}

@@ -5,14 +5,14 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Exhibit Preparation</p>
-            <h2 style="font-size: 1.15rem;">Set Up Exhibit</h2>
+            <h2 class="fs-15">Set Up Exhibit</h2>
         </div>
         <span class="step-badge badge-md {% if setup_progress.setup_complete and setup_progress.has_pack %}complete{% else %}pending{% endif %}">
             {{ 'Setup complete' if setup_progress.setup_complete and setup_progress.has_pack else 'Setup in progress' }}
         </span>
     </div>
 
-    <p class="text-muted-sm mt-xs" style="max-width: 64ch;">This workflow configures the exhibit experience after the hub and Raspberry Pis are already online.</p>
+    <p class="text-muted-sm mt-xs max-w-64ch">This workflow configures the exhibit experience after the hub and Raspberry Pis are already online.</p>
 
     {% if not nodes %}
     <p class="text-muted-sm mt-xs">If nodes are still missing or no story packs are visible, start with <a href="{{ url_for('commission') }}">Hardware Status</a>.</p>
@@ -39,7 +39,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Step 1</p>
-            <h2 style="font-size: 1.15rem;">Choose the Story</h2>
+            <h2 class="fs-15">Choose the Story</h2>
         </div>
     </div>
 
@@ -55,7 +55,7 @@
 
     {% if validation_map %}
     <div class="mt-md">
-        <h3 style="font-size: 1.08rem; margin-bottom: 0.5rem;">Story Readiness</h3>
+        <h3 class="fs-14 mb-xs">Story Readiness</h3>
         <ul class="status-list">
             {% for pack_name, report in validation_map.items() %}
             <li>
@@ -70,7 +70,7 @@
 </section>
 {% else %}
 <section class="mt-lg">
-    <p style="color: var(--text-muted);">No story packs are available yet. Copy one into <code>content-packs/</code> on the hub, then return here.</p>
+    <p class="text-muted">No story packs are available yet. Copy one into <code>content-packs/</code> on the hub, then return here.</p>
     <a class="button-link secondary mt-sm inline-flex" href="{{ url_for('commission') }}">Open Hardware Status</a>
 </section>
 {% endif %}
@@ -80,29 +80,28 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Step 2</p>
-            <h2 style="font-size: 1.15rem;">Name the Objects for Staff</h2>
+            <h2 class="fs-15">Name the Objects for Staff</h2>
         </div>
-    </div>
-    <p class="text-muted-sm mt-xs">Use names that match the gallery floor and wall labels so operators can find an object quickly.</p>
+        <p class="text-muted-sm mt-xs">Use names that match the gallery floor and wall labels so operators can find an object quickly.</p>
 
-    <form data-api="{{ url_for('api_node_display_names') }}" data-refresh="true" class="mt-sm">
-        <div class="form-grid">
-            {% for node_id, meta in nodes.items() %}
-            <label>
-                {{ meta.label }}
-                <input type="text" name="names.{{ node_id }}" value="{{ display_names.get(node_id, meta.label) }}">
-            </label>
-            {% endfor %}
-        </div>
-        <button type="submit">Save Object Names</button>
-    </form>
-</section>
+        <form data-api="{{ url_for('api_node_display_names') }}" data-refresh="true" class="mt-sm">
+            <div class="form-grid">
+                {% for node_id, meta in nodes.items() %}
+                <label>
+                    {{ meta.label }}
+                    <input type="text" name="names.{{ node_id }}" value="{{ display_names.get(node_id, meta.label) }}">
+                </label>
+                {% endfor %}
+            </div>
+            <button type="submit">Save Object Names</button>
+        </form>
+    </section>
 
-<section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 3</p>
-            <h2 style="font-size: 1.15rem;">Choose a Starting Visitor Mode</h2>
+    <section class="mt-lg">
+        <div class="section-header">
+            <div>
+                <p class="section-kicker">Step 3</p>
+                <h2 class="fs-15">Choose a Starting Visitor Mode</h2>
         </div>
     </div>
 
@@ -121,15 +120,14 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Step 4</p>
-            <h2 style="font-size: 1.15rem;">Confirm the Hardware</h2>
+            <h2 class="fs-15">Confirm the Hardware</h2>
         </div>
-    </div>
 
-    <div class="card-grid mt-sm grid-4col">
-        {% for node_id, meta in nodes.items() %}
-        <article class="node-card card-pad-sm">
-            <p class="metric-label">{{ meta.role }} object</p>
-            <h3 style="font-size: 1rem; margin-top: 0.2rem;">{{ display_names.get(node_id, meta.label) }}</h3>
+        <div class="card-grid mt-sm grid-4col">
+            {% for node_id, meta in nodes.items() %}
+            <article class="node-card card-pad-sm">
+                <p class="metric-label">{{ meta.role }} object</p>
+                <h3 class="fs-12 mt-xs">{{ display_names.get(node_id, meta.label) }}</h3>
             {{ node_action_controls(node_id, include_reconnect=False) }}
         </article>
         {% endfor %}
@@ -140,7 +138,7 @@
 <section class="mt-lg">
     <div class="section-header section-header--compact">
         <p class="section-kicker">Step 5</p>
-        <h2 style="font-size: 1.15rem;">Confirm Setup Handoff</h2>
+        <h2 class="fs-15">Confirm Setup Handoff</h2>
         <span class="step-badge badge-sm {% if setup_progress.setup_complete and setup_progress.has_pack %}complete{% else %}pending{% endif %}">
             {{ 'Ready for daily opening' if setup_progress.setup_complete and setup_progress.has_pack else 'Finish the steps above' }}
         </span>

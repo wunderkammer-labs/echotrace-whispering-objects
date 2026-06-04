@@ -23,57 +23,6 @@
         bindResponsiveNav();
         bindApiForms();
         bindDetailAnimations();
-        bindKeyboardShortcuts();
-
-        function bindKeyboardShortcuts() {
-            document.addEventListener('keydown', (event) => {
-                const tag = event.target.tagName.toLowerCase();
-                if (['input', 'textarea', 'select'].includes(tag)) return;
-
-                switch(event.key) {
-                    case '1':
-                        event.preventDefault();
-                        document.querySelector('.overview-panel .sidebar-nav a')?.click();
-                        break;
-                    case '2':
-                        event.preventDefault();
-                        const dailyLink = document.querySelector('[aria-label="Daily workflows"] a');
-                        if (dailyLink) {
-                            dailyLink.click();
-                        } else {
-                            document.querySelector('.sidebar-nav-secondary a')?.click();
-                        }
-                        break;
-                    case '3':
-                        event.preventDefault();
-                        const setupLink = document.querySelector('[aria-label="Setup navigation"] a');
-                        if (setupLink) {
-                            setupLink.click();
-                        } else {
-                            document.querySelector('.sidebar-nav-secondary a')?.click();
-                        }
-                        break;
-                    case '/':
-                        event.preventDefault();
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                        break;
-                }
-            });
-
-            // Enter key submits focused form (when not in textarea)
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                    const tag = event.target.tagName.toLowerCase();
-                    if (tag !== 'textarea') {
-                        const form = event.target.closest('form[data-api]');
-                        if (form) {
-                            // Let the existing submit handler fire naturally via bubbling
-                            return;
-                        }
-                    }
-                }
-            });
-        }
 
         function bindDetailAnimations() {
             document.querySelectorAll('details.advanced-panel, details.action-disclosure').forEach((detail) => {

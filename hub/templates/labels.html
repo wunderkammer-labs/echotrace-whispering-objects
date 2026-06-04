@@ -4,7 +4,7 @@
     <div>
         <div class="section-heading">
             <div>
-                <h2 style="font-size: 1.15rem;">Print Visitor Cards{% if active_pack %}: {{ active_pack.name }}{% endif %}</h2>
+                <h2 class="fs-15">Print Visitor Cards{% if active_pack %}: {{ active_pack.name }}{% endif %}</h2>
                 <p>These cards are formatted for staff printing. Each includes the object name, default language, and transcript link.</p>
             </div>
         </div>
@@ -31,7 +31,7 @@
     </div>
     {% else %}
     <div class="empty-state mt-md">
-        <h3 style="font-size: 1.08rem;">No visitor cards available</h3>
+        <h3 class="fs-14">No visitor cards available</h3>
         <p class="text-muted-sm empty-state--wide">Visitor cards are generated once a story pack is active.</p>
         <a class="button-link secondary btn-sm mt-md inline-flex" href="{{ url_for('content') }}">Change Story</a>
     </div>

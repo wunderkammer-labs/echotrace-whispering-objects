@@ -5,7 +5,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Live Health</p>
-            <h2 style="font-size: 1.15rem;">Object Status</h2>
+            <h2 class="fs-15">Object Status</h2>
         </div>
         {% if nodes %}
         <span class="status-pill badge-md success">{{ nodes | length }} Online</span>
@@ -14,33 +14,33 @@
 
     {% if not nodes %}
     <div class="mt-md">
-        <p class="text-muted-sm" style="max-width: 56ch;">No objects are showing yet. This usually means either no story pack is active, or the Raspberry Pis haven't connected to the hub.</p>
+        <p class="text-muted-sm max-w-56ch">No objects are showing yet. This usually means either no story pack is active, or the Raspberry Pis haven't connected to the hub.</p>
     </div>
     <div class="action-grid compact mt-md">
         <a class="button-link" href="{{ url_for('commission') }}">Open Hardware Status</a>
         <a class="button-link secondary" href="{{ url_for('content') }}">Change Story</a>
     </div>
     {% else %}
-    <div style="display: grid; gap: 1.5rem;" class="mt-md">
+    <div class="d-grid gap-lg mt-md">
         {% for node_id, meta in nodes.items() %}
             {% set health_row = health.get(node_id, {}) %}
             {% set object_status = object_statuses.get(node_id, {}) %}
             
             <article class="node-card card-pad-md">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem;">
-                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                <div class="d-flex justify-content-between gap-md mb-xs">
+                    <div class="d-flex align-items-center gap-sm">
                         <span class="status-dot dot-sm {% if object_status.get('label') == 'Online' %}success{% elif object_status.get('label') == 'Warning' %}warning{% else %}danger{% endif %}"></span>
                         <p class="metric-label mb-xs">{{ meta.role }} object</p>
                     </div>
                     {{ node_action_controls(node_id, include_reconnect=True) }}
                 </div>
                 
-                <h3 style="font-size: 1.1rem; margin-bottom: 0.25rem;">{{ display_names.get(node_id, node_id) }}</h3>
-                <p class="text-muted-sm" style="max-width: 56ch;">{{ object_status.get('detail', 'No recent status message.') }}</p>
+                <h3 class="fs-14 mb-xs">{{ display_names.get(node_id, node_id) }}</h3>
+                <p class="text-muted-sm max-w-56ch">{{ object_status.get('detail', 'No recent status message.') }}</p>
 
                 <details class="advanced-panel mt-sm">
                     <summary>Technical details</summary>
-                    <div class="detail-pad" style="display: grid; gap: 0.4rem;">
+                    <div class="detail-pad d-grid" style="gap: 0.4rem;">
                         <p><strong>Last heartbeat:</strong> {{ heartbeat_ages.get(node_id, '—') }}</p>
                         <p><strong>Signal:</strong> {{ health_row.get('rssi', '—') }} dBm</p>
                         <p><strong>Sensor:</strong> {{ health_row.get('sensor_status', '—') }}</p>
@@ -55,7 +55,7 @@
                     <summary>Technician tools</summary>
                     <form class="inline detail-pad" data-api="{{ url_for('api_push_config') }}" data-json-fields="payload" data-clear="true">
                         <input type="hidden" name="node_id" value="{{ node_id }}">
-                        <textarea name="payload" placeholder='{"audio": {"volume": 0.7}}' style="min-height: 80px;"></textarea>
+                        <textarea name="payload" placeholder='{"audio": {"volume": 0.7}}' class="min-h-80"></textarea>
                         <button type="submit">Push Advanced Config</button>
                     </form>
                 </details>
@@ -71,7 +71,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Commissioning</p>
-            <h2 style="font-size: 1.15rem;">Installation Check</h2>
+            <h2 class="fs-15">Installation Check</h2>
         </div>
     </div>
     <ul class="status-list mt-sm">

@@ -83,3 +83,7 @@ README_CHANGE_PROPOSAL.md
 .github/skills/impeccable/reference/quieter.md
 .github/skills/impeccable/reference/shape.md
 .github/skills/impeccable/reference/typeset.md
+
+# Claude/AI skill scripts (auto-generated, must not be committed)
+.claude/skills/*/scripts/
+.github/skills/*/scripts/

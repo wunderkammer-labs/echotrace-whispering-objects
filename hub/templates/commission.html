@@ -3,10 +3,10 @@
 <section>
     <div class="section-header section-header--compact">
         <p class="section-kicker">First Install</p>
-        <h2 style="font-size: 1.15rem;">Hardware Status</h2>
+        <h2 class="fs-15">Hardware Status</h2>
     </div>
 
-    <p class="text-muted-sm mt-xs" style="max-width: 64ch;">This page confirms the system can see story packs, nodes, and what exhibit setup is needed before daily opening checks.</p>
+    <p class="text-muted-sm mt-xs max-w-64ch">This page confirms the system can see story packs, nodes, and what exhibit setup is needed before daily opening checks.</p>
 
     <div class="metric-strip mt-md">
         <div class="metric-strip-item">
@@ -28,7 +28,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">What This Confirms</p>
-            <h2 style="font-size: 1.15rem;">System Status</h2>
+            <h2 class="fs-15">System Status</h2>
         </div>
     </div>
     <ul class="status-list mt-sm">
@@ -43,10 +43,10 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Next Steps</p>
-            <h2 style="font-size: 1.15rem;">Safe Actions</h2>
+            <h2 class="fs-15">Safe Actions</h2>
         </div>
     </div>
-    <div class="action-grid mt-sm" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+    <div class="action-grid mt-sm grid-auto-fit-md">
         {% if not commissioning_status.has_story_packs %}
         <a class="button-link" href="{{ url_for('content') }}">Add or Activate a Story</a>
         {% endif %}
@@ -61,14 +61,14 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Checklist</p>
-            <h2 style="font-size: 1.15rem;">Device Checklist</h2>
+            <h2 class="fs-15">Device Checklist</h2>
         </div>
     </div>
     <div class="card-grid mt-sm grid-3col">
         {% for step in commissioning_steps %}
         <article class="node-card card-pad-md">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;">
-                <h3 style="font-size: 1rem;">{{ step.title }}</h3>
+            <div class="d-flex justify-content-between gap-md">
+                <h3 class="fs-12">{{ step.title }}</h3>
                 <span class="step-badge badge-sm {% if step.state == 'complete' %}complete{% else %}pending{% endif %}">
                     {{ 'Done' if step.state == 'complete' else 'Needs attention' }}
                 </span>
@@ -86,7 +86,7 @@
 <section class="mt-lg">
     <div class="analytics-grid">
         <div>
-            <h3 style="font-size: 1.08rem; margin-bottom: 0.5rem;">If No Nodes Appear</h3>
+            <h3 class="fs-14 mb-xs">If No Nodes Appear</h3>
             <ul class="status-list">
                 <li>The Raspberry Pis are still powered off or not on the same network as the hub.</li>
                 <li><code>broker_host</code> in <code>node_config.yaml</code> does not match the hub IP address.</li>
@@ -94,7 +94,7 @@
             </ul>
         </div>
         <div>
-            <h3 style="font-size: 1.08rem; margin-bottom: 0.5rem;">If the Story List Is Empty</h3>
+            <h3 class="fs-14 mb-xs">If the Story List Is Empty</h3>
             <ul class="status-list">
                 <li>Copy a story pack folder into <code>content-packs/</code> on the hub.</li>
                 <li>Open Change Story and confirm the pack appears in the list.</li>

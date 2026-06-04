@@ -3,30 +3,24 @@
 <section>
     <div class="section-header section-header--compact">
         <p class="section-kicker">Visitor Support</p>
-        <h2 style="font-size: 1.15rem;">Support Visitors</h2>
+        <h2 class="fs-15">Support Visitors</h2>
     </div>
 
-    <p class="text-muted-sm mt-xs" style="max-width: 64ch;">This page is ordered from broadest change to narrowest change. Start with a preset, then adjust only if needed.</p>
-
-    <ol class="workflow-list mt-sm">
-        <li>Choose a preset first.</li>
-        <li>Adjust the whole gallery only if every object needs the same change.</li>
-        <li>Adjust one object only if a single object needs special handling.</li>
-    </ol>
+    <p class="text-muted-sm mt-xs max-w-64ch">This page is ordered from broadest change to narrowest change. Start with a preset, then adjust only if needed.</p>
 </section>
 
 <section class="mt-lg">
     <div class="section-header">
         <div>
             <p class="section-kicker">Step 1</p>
-            <h2 style="font-size: 1.15rem;">Choose a Visitor Support Preset</h2>
+            <h2 class="fs-15">Choose a Visitor Support Preset</h2>
         </div>
     </div>
 
     <div class="analytics-grid mt-sm">
         <div>
-            <h3 style="font-size: 1.08rem; margin-bottom: 0.5rem;">Accessibility Presets</h3>
-            <p class="text-muted-sm" style="max-width: 56ch;">Best for hearing, vision, sensory, and mobility needs.</p>
+            <h3 class="fs-14 mb-xs">Accessibility Presets</h3>
+            <p class="text-muted-sm max-w-56ch">Best for hearing, vision, sensory, and mobility needs.</p>
             <form data-api="{{ url_for('api_apply_preset') }}" data-clear="true" data-refresh="true" class="mt-sm form-narrow">
                 <label for="preset_name">Choose preset</label>
                 <select id="preset_name" name="preset_name" required>
@@ -40,9 +34,9 @@
         </div>
 
         <div>
-            <h3 style="font-size: 1.08rem; margin-bottom: 0.5rem;">Operating Presets</h3>
-            <p class="text-muted-sm" style="max-width: 56ch;">Best for audience patterns such as school groups or quiet periods.</p>
-            <div class="card-grid mt-sm" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <h3 class="fs-14 mb-xs">Operating Presets</h3>
+            <p class="text-muted-sm max-w-56ch">Best for audience patterns such as school groups or quiet periods.</p>
+            <div class="card-grid mt-sm grid-auto-fit-md">
                 {% for key, preset in operation_presets.items() %}
                 <article class="node-card card-pad-sm">
                     <p class="metric-label">{{ preset.label }}</p>
@@ -61,7 +55,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Step 2</p>
-            <h2 style="font-size: 1.15rem;">Adjust the Whole Gallery Only If Needed</h2>
+            <h2 class="fs-15">Adjust the Whole Gallery Only If Needed</h2>
         </div>
     </div>
 
@@ -104,7 +98,7 @@
     <div class="section-header">
         <div>
             <p class="section-kicker">Step 3</p>
-            <h2 style="font-size: 1.15rem;">Adjust One Object Only If Needed</h2>
+            <h2 class="fs-15">Adjust One Object Only If Needed</h2>
         </div>
     </div>
 
@@ -113,7 +107,7 @@
             {% set node_overrides = profiles.per_node_overrides.get(node_id, {}) %}
         <article class="node-card card-pad-sm">
             <p class="metric-label">{{ meta.role }} object</p>
-            <h3 style="font-size: 1rem; margin-top: 0.2rem;">{{ display_names.get(node_id, meta.label) }}</h3>
+            <h3 class="fs-12 mt-xs">{{ display_names.get(node_id, meta.label) }}</h3>
             <details class="advanced-panel">
                 <summary>Adjust this object</summary>
                 <form data-api="{{ url_for('api_accessibility_override') }}" data-booleans="overrides.captions,overrides.visual_pulse,overrides.proximity_glow,overrides.safety_limiter" data-ints="overrides.mobility_buffer_ms,overrides.repeat" data-floats="overrides.pace,overrides.volume" class="detail-pad">

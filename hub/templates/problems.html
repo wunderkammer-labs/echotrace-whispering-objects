@@ -4,35 +4,35 @@
 <section>
     <div class="section-header section-header--compact">
         <p class="section-kicker">Issue Queue</p>
-        <h2 style="font-size: 1.15rem;">Fix an Issue</h2>
+        <h2 class="fs-15">Fix an Issue</h2>
     </div>
 
     {% if problems %}
-    <p class="text-muted-sm mt-xs" style="max-width: 56ch;">Read the issues below in order of severity. Each one explains the problem and gives the fastest safe next action.</p>
+    <p class="text-muted-sm mt-xs max-w-56ch">Read the issues below in order of severity. Each one explains the problem and gives the fastest safe next action.</p>
     
     <div class="card-grid mt-md">
         {% for problem in problems %}
         <article class="node-card card-pad-lg">
-            <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem;">
+            <div class="d-flex align-items-center gap-sm mb-xs">
                 {% if problem.severity == 'red' %}
                     <span class="status-dot dot-sm danger"></span>
-                    <p class="metric-label" style="color: var(--danger);">Critical</p>
+                    <p class="metric-label text-danger">Critical</p>
                 {% elif problem.severity == 'yellow' %}
                     <span class="status-dot dot-sm warning"></span>
-                    <p class="metric-label" style="color: var(--warning);">Warning</p>
+                    <p class="metric-label text-warning">Warning</p>
                 {% else %}
                     <span class="status-dot dot-sm success"></span>
                     <p class="metric-label">Attention</p>
                 {% endif %}
             </div>
 
-            <h3 style="font-size: 1.08rem;">{{ problem.title }}</h3>
+            <h3 class="fs-14">{{ problem.title }}</h3>
             <p class="text-muted-sm mt-xs">{{ problem.action }}</p>
 
             {% if problem.get('node_id') or problem.get('link_href') %}
             <div class="action-grid compact mt-sm">
                 {% if problem.get('node_id') and problem.get('node_action') %}
-                <form data-api="{{ url_for('api_node_test') }}" data-refresh="true" data-success-message="Trying to reconnect." style="display: inline;">
+                <form data-api="{{ url_for('api_node_test') }}" data-refresh="true" data-success-message="Trying to reconnect." class="d-inline">
                     <input type="hidden" name="node_id" value="{{ problem.node_id }}">
                     <input type="hidden" name="action" value="{{ problem.node_action }}">
                     <button type="submit">Try Reconnect</button>
@@ -49,7 +49,7 @@
     {% else %}
     <div class="empty-state mt-lg">
         <span class="status-dot dot-md success"></span>
-        <h3 style="font-size: 1.15rem; margin-top: 0.75rem;">No active problems detected</h3>
+        <h3 class="fs-15 mt-md">No active problems detected</h3>
         <p class="text-muted-sm empty-state--wide">The installation currently has no open issue cards that require operator attention.</p>
         <a class="button-link mt-md" href="{{ url_for('daily_start') }}">Open Exhibit</a>
     </div>
