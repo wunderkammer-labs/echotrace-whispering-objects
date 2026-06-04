@@ -6,7 +6,7 @@
         <h2 class="fs-15">Hardware Status</h2>
     </div>
 
-    <p class="text-muted-sm mt-xs max-w-64ch">This page confirms the system can see story packs, nodes, and what exhibit setup is needed before daily opening checks.</p>
+    <p class="text-muted-sm mt-025 max-w-64ch">This page confirms the system can see story packs, nodes, and what exhibit setup is needed before daily opening checks.</p>
 
     <div class="metric-strip mt-md">
         <div class="metric-strip-item">
@@ -73,9 +73,10 @@
                     {{ 'Done' if step.state == 'complete' else 'Needs attention' }}
                 </span>
             </div>
-            <p class="text-muted-sm mt-xs">{{ step.detail }}</p>
+            <p class="text-muted-sm mt-025">{{ step.detail }}</p>
+
             {% if step.action_label %}
-            <a class="button-link secondary btn-sm mt-xs" href="{{ step.action_href }}">{{ step.action_label }}</a>
+            <a class="button-link secondary btn-sm mt-025" href="{{ step.action_href }}">{{ step.action_label }}</a>
             {% endif %}
         </article>
         {% endfor %}

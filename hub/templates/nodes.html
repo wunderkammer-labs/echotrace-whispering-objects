@@ -40,7 +40,7 @@
 
                 <details class="advanced-panel mt-sm">
                     <summary>Technical details</summary>
-                    <div class="detail-pad d-grid" style="gap: 0.4rem;">
+                    <div class="detail-pad d-grid gap-04">
                         <p><strong>Last heartbeat:</strong> {{ heartbeat_ages.get(node_id, '—') }}</p>
                         <p><strong>Signal:</strong> {{ health_row.get('rssi', '—') }} dBm</p>
                         <p><strong>Sensor:</strong> {{ health_row.get('sensor_status', '—') }}</p>
@@ -51,7 +51,7 @@
                 </details>
 
                 {% if not museum_staff_mode %}
-                <details class="advanced-panel mt-xs">
+                <details class="advanced-panel mt-025">
                     <summary>Technician tools</summary>
                     <form class="inline detail-pad" data-api="{{ url_for('api_push_config') }}" data-json-fields="payload" data-clear="true">
                         <input type="hidden" name="node_id" value="{{ node_id }}">

@@ -6,7 +6,7 @@
         <h2 class="fs-15">Support Visitors</h2>
     </div>
 
-    <p class="text-muted-sm mt-xs max-w-64ch">This page is ordered from broadest change to narrowest change. Start with a preset, then adjust only if needed.</p>
+    <p class="text-muted-sm mt-025 max-w-64ch">This page is ordered from broadest change to narrowest change. Start with a preset, then adjust only if needed.</p>
 </section>
 
 <section class="mt-lg">
@@ -40,7 +40,7 @@
                 {% for key, preset in operation_presets.items() %}
                 <article class="node-card card-pad-sm">
                     <p class="metric-label">{{ preset.label }}</p>
-                    <form data-api="{{ url_for('api_operation_preset') }}" data-refresh="true" class="mt-xs">
+                    <form data-api="{{ url_for('api_operation_preset') }}" data-refresh="true" class="mt-025">
                         <input type="hidden" name="preset_key" value="{{ key }}">
                         <button type="submit" class="secondary btn-sm">Apply</button>
                     </form>
@@ -107,7 +107,7 @@
             {% set node_overrides = profiles.per_node_overrides.get(node_id, {}) %}
         <article class="node-card card-pad-sm">
             <p class="metric-label">{{ meta.role }} object</p>
-            <h3 class="fs-12 mt-xs">{{ display_names.get(node_id, meta.label) }}</h3>
+            <h3 class="fs-12 mt-025">{{ display_names.get(node_id, meta.label) }}</h3>
             <details class="advanced-panel">
                 <summary>Adjust this object</summary>
                 <form data-api="{{ url_for('api_accessibility_override') }}" data-booleans="overrides.captions,overrides.visual_pulse,overrides.proximity_glow,overrides.safety_limiter" data-ints="overrides.mobility_buffer_ms,overrides.repeat" data-floats="overrides.pace,overrides.volume" class="detail-pad">

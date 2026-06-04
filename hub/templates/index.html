@@ -5,7 +5,7 @@
         <p class="section-kicker">Next Step</p>
         <h2>{{ recommended_task.title }}</h2>
         <p class="text-muted-sm max-w-56ch">{{ recommended_task.detail }}</p>
-        <div class="action-grid compact mt-xs">
+        <div class="action-grid compact mt-025">
             <a class="button-link" href="{{ recommended_task.href }}">{{ recommended_task.label }}</a>
             {% if recommended_task.href != url_for('problems_page') %}
             <a class="button-link secondary" href="{{ url_for('problems_page') }}">Fix an Issue</a>
@@ -32,7 +32,7 @@
     <div class="alert-banner mt-sm">
         <span class="status-dot warning dot-sm"></span>
         <div class="flex-1">
-            <p class="fs-13 text-warning" style="font-weight: 600;">Exhibit Not Ready</p>
+            <p class="fs-13 text-warning fw-600">Exhibit Not Ready</p>
             </div>
         </div>
     </div>
@@ -75,7 +75,7 @@
     <details class="mt-md">
         <summary class="summary-custom">Story in Use</summary>
         {% if active_pack %}
-        <div class="detail-pad d-grid" style="gap: 0.4rem;">
+        <div class="detail-pad d-grid gap-04">
             <div class="metric-inline">
                 <p class="metric-label">Story pack</p>
                 <p class="metric-value">{{ active_pack.name }}</p>
@@ -86,7 +86,7 @@
             </div>
             <div class="metric-inline">
                 <p class="metric-label">Languages</p>
-                <p class="text-muted-sm" style="margin-top: 0.15rem;">{{ pack_languages | join(', ') if pack_languages else 'None' }}</p>
+                <p class="text-muted-sm mt-025">{{ pack_languages | join(', ') if pack_languages else 'None' }}</p>
             </div>
         </div>
         <div class="action-grid compact mt-sm">

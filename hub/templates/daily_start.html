@@ -7,7 +7,7 @@
         <h2 class="fs-15">Open Exhibit</h2>
     </div>
 
-    <p class="text-muted-sm mt-xs max-w-64ch">This is the morning operating checklist. Every completion badge is tied to live system state or a successful action sent today.</p>
+    <p class="text-muted-sm mt-025 max-w-64ch">This is the morning operating checklist. Every completion badge is tied to live system state or a successful action sent today.</p>
 
     <div class="check-badge-group mt-md">
         <span class="step-badge {% if daily_progress.readiness_complete %}complete{% else %}pending{% endif %}">
@@ -73,7 +73,7 @@
         {% for key, preset in operation_presets.items() %}
         <article class="node-card card-pad-sm">
             <p class="metric-label">{{ preset.label }}</p>
-            <form data-api="{{ url_for('api_operation_preset') }}" data-refresh="true" data-success-message="{{ preset.label }} preset applied." class="mt-xs">
+            <form data-api="{{ url_for('api_operation_preset') }}" data-refresh="true" data-success-message="{{ preset.label }} preset applied." class="mt-025">
                 <input type="hidden" name="preset_key" value="{{ key }}">
                 <button type="submit" class="secondary btn-sm">Apply</button>
             </form>
@@ -96,8 +96,8 @@
             {% set node_progress = daily_progress.node_statuses.get(node_id, {}) %}
         <article class="node-card card-pad-sm">
             <p class="metric-label">{{ meta.role }} object</p>
-            <h3 class="fs-12 mt-xs">{{ display_names.get(node_id, meta.label) }}</h3>
-            <p class="subtle mt-xs">
+            <h3 class="fs-12 mt-025">{{ display_names.get(node_id, meta.label) }}</h3>
+            <p class="subtle mt-025">
                 {% if node_progress.get('tested_today') %}
                     Checked today via {{ node_progress.get('actions', []) | join(', ') }}
                 {% else %}

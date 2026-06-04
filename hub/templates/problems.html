@@ -8,7 +8,7 @@
     </div>
 
     {% if problems %}
-    <p class="text-muted-sm mt-xs max-w-56ch">Read the issues below in order of severity. Each one explains the problem and gives the fastest safe next action.</p>
+    <p class="text-muted-sm mt-025 max-w-56ch">Read the issues below in order of severity. Each one explains the problem and gives the fastest safe next action.</p>
     
     <div class="card-grid mt-md">
         {% for problem in problems %}
@@ -27,7 +27,7 @@
             </div>
 
             <h3 class="fs-14">{{ problem.title }}</h3>
-            <p class="text-muted-sm mt-xs">{{ problem.action }}</p>
+            <p class="text-muted-sm mt-025">{{ problem.action }}</p>
 
             {% if problem.get('node_id') or problem.get('link_href') %}
             <div class="action-grid compact mt-sm">

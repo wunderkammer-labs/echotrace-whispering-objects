@@ -117,32 +117,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             document.getElementById('mean-interval').textContent = data.mean_trigger_interval_seconds.toFixed(1) + 's';
 
-            // Build bar chart for triggers by node
-            const triggerBars = document.getElementById('trigger-bars');
-            triggerBars.textContent = '';
-            const triggerData = Object.entries(data.by_node || {}).sort((a, b) => b[1] - a[1]);
-            if (triggerData.length > 0) {
-                const maxCount = Math.max(...triggerData.map(d => d[1]), 1);
-                triggerData.forEach(([node, count]) => {
-                    const barItem = document.createElement('div');
-                    barItem.className = 'bar-item';
-                    
-                    const heightPct = (count / maxCount) * 100;
-                    const scaleY = Math.max(heightPct / 100, 0.02);
-                    
-                    barItem.innerHTML = `
-                        <span class="bar-value">${count}</span>
-                        <div class="bar-track">
-                            <div class="bar" style="transform: scaleY(${scaleY});"></div>
-                        </div>
-                        <span class="bar-label">${node || '—'}</span>
-                    `;
-                    triggerBars.appendChild(barItem);
-                });
-            } else {
-                triggerBars.innerHTML = '<p class="text-muted-xs">No trigger data yet.</p>';
-            }
-
             const heartbeatTable = document.getElementById('heartbeat-table');
             heartbeatTable.textContent = '';
             Object.entries(data.heartbeat_by_node || {}).forEach(([node, count]) => {

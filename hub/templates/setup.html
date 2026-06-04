@@ -12,10 +12,10 @@
         </span>
     </div>
 
-    <p class="text-muted-sm mt-xs max-w-64ch">This workflow configures the exhibit experience after the hub and Raspberry Pis are already online.</p>
+    <p class="text-muted-sm mt-025 max-w-64ch">This workflow configures the exhibit experience after the hub and Raspberry Pis are already online.</p>
 
     {% if not nodes %}
-    <p class="text-muted-sm mt-xs">If nodes are still missing or no story packs are visible, start with <a href="{{ url_for('commission') }}">Hardware Status</a>.</p>
+    <p class="text-muted-sm mt-025">If nodes are still missing or no story packs are visible, start with <a href="{{ url_for('commission') }}">Hardware Status</a>.</p>
     {% endif %}
 
     <div class="metric-strip mt-md">
@@ -82,7 +82,7 @@
             <p class="section-kicker">Step 2</p>
             <h2 class="fs-15">Name the Objects for Staff</h2>
         </div>
-        <p class="text-muted-sm mt-xs">Use names that match the gallery floor and wall labels so operators can find an object quickly.</p>
+        <p class="text-muted-sm mt-025">Use names that match the gallery floor and wall labels so operators can find an object quickly.</p>
 
         <form data-api="{{ url_for('api_node_display_names') }}" data-refresh="true" class="mt-sm">
             <div class="form-grid">
@@ -127,7 +127,7 @@
             {% for node_id, meta in nodes.items() %}
             <article class="node-card card-pad-sm">
                 <p class="metric-label">{{ meta.role }} object</p>
-                <h3 class="fs-12 mt-xs">{{ display_names.get(node_id, meta.label) }}</h3>
+                <h3 class="fs-12 mt-025">{{ display_names.get(node_id, meta.label) }}</h3>
             {{ node_action_controls(node_id, include_reconnect=False) }}
         </article>
         {% endfor %}
