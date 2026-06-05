@@ -2,12 +2,10 @@
 {% block content %}
 <section class="split-panel print-only-header">
     <div>
-        <div class="section-heading">
-            <div>
-                <h2 class="fs-15">Print Visitor Cards{% if active_pack %}: {{ active_pack.name }}{% endif %}</h2>
-                <p>These cards are formatted for staff printing. Each includes the object name, default language, and transcript link.</p>
-            </div>
+        <div class="section-header section-header--compact">
+            <h2 class="fs-15">Print Visitor Cards{% if active_pack %}: {{ active_pack.name }}{% endif %}</h2>
         </div>
+        <p class="text-muted-sm mt-025">These cards are formatted for staff printing. Each includes the object name, default language, and transcript link.</p>
     </div>
     <div class="action-grid compact">
         <button type="button" onclick="window.print()">Print Visitor Cards</button>

@@ -8,6 +8,7 @@
     --surface: #ffffff;
     --surface-muted: #fbfcfc;
     --surface-strong: #f0f4f6;
+    --sidebar-bg: #f0f2f3;
 
     --text: #17212b;
     --text-muted: #536270;
@@ -33,6 +34,14 @@
     --radius-md: 14px;
     --radius-lg: 18px;
     --sidebar-width: 248px;
+
+    /* Spacing scale — consistent rhythm across all surfaces */
+    --space-xs:   0.375rem;   /* 6px  - tight sibling spacing */
+    --space-sm:   0.75rem;    /* 12px - related elements */
+    --space-md:   1.25rem;    /* 20px - section gaps */
+    --space-lg:   2rem;       /* 32px - distinct sections */
+    --space-xl:   3rem;       /* 48px - major divisions */
+    --space-2xl:  4.5rem;     /* 72px - page-level breathing room */
 
     /* Animation tokens */
     --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
@@ -192,6 +201,23 @@ button.secondary:focus-visible,
     color: var(--text);
 }
 
+/* Primary action button — distinct visual weight for next-safe-action */
+.button-primary {
+    min-height: 48px;
+    padding: 0.9rem 1.25rem;
+    font-size: 0.96rem;
+    box-shadow: var(--shadow-sm);
+}
+
+/* Action grouping — visual container for related actions */
+.action-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    padding-top: var(--space-xs);
+}
+
 button:disabled,
 .button-link[aria-disabled="true"] {
     opacity: 0.6;
@@ -256,16 +282,15 @@ input[type="checkbox"] {
     top: 0;
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: var(--space-lg);
     min-height: 100vh;
     padding: 1.65rem 1rem 1.4rem;
-    background: var(--surface);
-    border-right: 1px solid var(--border);
+    background: var(--sidebar-bg);
     z-index: 20;
 }
 
 .sidebar-brand {
-    padding: 0 0.45rem 0.1rem;
+    padding: 0 var(--space-xs) 0;
 }
 
 .brand-logo {
@@ -277,7 +302,7 @@ input[type="checkbox"] {
 
 .sidebar-panel {
     display: grid;
-    gap: 0.55rem;
+    gap: var(--space-xs);
 }
 
 .overview-panel {
@@ -285,7 +310,7 @@ input[type="checkbox"] {
 }
 
 .secondary-panel {
-    padding-top: 1.15rem;
+    padding-top: var(--space-sm);
     border-top: 1px solid var(--border);
 }
 
@@ -300,7 +325,7 @@ input[type="checkbox"] {
 
 .sidebar-nav {
     display: grid;
-    gap: 0.3rem;
+    gap: var(--space-xs);
 }
 
 .nav-link {
@@ -308,7 +333,7 @@ input[type="checkbox"] {
     align-items: center;
     justify-content: space-between;
     min-height: 44px;
-    padding: 0.72rem 0.9rem;
+    padding: 0.72rem var(--space-sm);
     border-radius: 12px;
     border: 1px solid transparent;
     color: var(--text-muted);
@@ -329,7 +354,7 @@ input[type="checkbox"] {
 
 .nav-link:hover,
 .nav-link:focus-visible {
-    background: rgba(23, 33, 43, 0.035);
+    background: rgba(9, 114, 139, 0.05);
     color: var(--text);
     outline: none;
 }
@@ -337,7 +362,7 @@ input[type="checkbox"] {
 .nav-link-content {
     display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--space-sm);
     min-width: 0;
 }
 
@@ -363,22 +388,22 @@ input[type="checkbox"] {
 
 .workspace {
     min-width: 0;
-    padding: 2rem 2.2rem 2.75rem;
+    padding: var(--space-lg) var(--space-xl) calc(var(--space-xl) + 1.25rem);
 }
 
 .topbar {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 1.6rem;
-    padding-bottom: 1.55rem;
-    margin-bottom: 1.55rem;
+    gap: var(--space-lg);
+    padding-bottom: var(--space-md);
+    margin-bottom: var(--space-md);
     border-bottom: 1px solid var(--border);
 }
 
 .topbar-title {
     display: grid;
-    gap: 0.75rem;
+    gap: var(--space-sm);
     max-width: 720px;
 }
 
@@ -392,7 +417,7 @@ input[type="checkbox"] {
     display: flex;
     flex-wrap: wrap;
     gap: 0.7rem;
-    padding-top: 0.45rem;
+    padding-top: var(--space-xs);
 }
 
 .meta-chip,
@@ -401,7 +426,7 @@ input[type="checkbox"] {
     align-items: center;
     gap: 0.45rem;
     min-height: 34px;
-    padding: 0.42rem 0.75rem;
+    padding: 0.42rem var(--space-sm);
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--surface);
@@ -444,7 +469,7 @@ input[type="checkbox"] {
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: flex-end;
-    gap: 0.9rem;
+    gap: var(--space-sm);
 }
 
 .toolbar-form,
@@ -463,7 +488,7 @@ input[type="checkbox"] {
     align-items: center;
     gap: 0.6rem;
     min-height: 44px;
-    padding: 0.76rem 0.9rem;
+    padding: 0.76rem var(--space-sm);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
@@ -472,7 +497,7 @@ input[type="checkbox"] {
 
 .flash {
     display: none;
-    margin-bottom: 1.25rem;
+    margin-bottom: var(--space-md);
     padding: 1rem 1.05rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
@@ -494,12 +519,12 @@ input[type="checkbox"] {
 
 .workspace-main {
     display: grid;
-    gap: 2.3rem;
+    gap: var(--space-xl);
 }
 
 section {
     display: grid;
-    gap: 1.45rem;
+    gap: var(--space-md);
 }
 
 .hero-grid,
@@ -575,10 +600,10 @@ section {
 .hero-card,
 .node-card,
 .label-card {
-    padding: 1.75rem;
+    padding: var(--space-md);
     display: grid;
     align-content: start;
-    gap: 1rem;
+    gap: var(--space-sm);
 }
 
 .mini-stat {
@@ -614,7 +639,7 @@ section {
 .split-panel > div {
     display: grid;
     align-content: start;
-    gap: 1.05rem;
+    gap: var(--space-sm);
     align-self: start;
 }
 
@@ -624,7 +649,7 @@ section {
 }
 
 .panel-main {
-    padding: 1.3rem;
+    padding: var(--space-sm);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--surface);
@@ -632,25 +657,38 @@ section {
 }
 
 .panel-main .section-heading {
-    padding-bottom: 0.3rem;
+    padding-bottom: var(--space-xs);
     border-bottom: 1px solid var(--border);
 }
 
 .panel-support {
-    padding: 0.15rem 0;
+    padding: 0;
     max-width: 44rem;
 }
 
 .panel-support .section-heading {
-    padding-bottom: 0.15rem;
+    padding-bottom: var(--space-xs);
+}
+
+/* Informational section — subtle top border instead of kicker */
+.section-info {
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--border);
+}
+
+/* Action section — background tint to distinguish from read-only sections */
+.section-action {
+    background: var(--surface-muted);
+    border-radius: var(--radius-md);
+    padding: var(--space-sm) var(--space-md);
 }
 
 section > form {
-    padding: 1.3rem;
+    padding: var(--space-sm);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface);
-    gap: 1rem;
+    gap: var(--space-sm);
 }
 
 .split-panel > .panel-main > form,
@@ -688,11 +726,21 @@ section > form {
     color: var(--danger);
 }
 
+/* Severity-based card sizing — critical issues take more visual space */
+.node-card.severity-critical {
+    border-width: 2px;
+    padding: calc(var(--space-md) + 0.25rem);
+}
+
+.node-card.severity-warning {
+    opacity: 0.92;
+}
+
 .section-heading {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 1.5rem;
+    gap: var(--space-lg);
 }
 
 .section-heading > div {
@@ -736,7 +784,7 @@ section > form {
 }
 
 .metric-value {
-    margin-top: 0.5rem;
+    margin-top: var(--space-xs);
     color: var(--text);
     font-size: 1.34rem;
     font-weight: 600;
@@ -747,7 +795,7 @@ section > form {
 .node-card > h3,
 .label-card > h3,
 .panel-main h3 {
-    margin-top: 0.2rem;
+    margin-top: var(--space-xs);
 }
 
 .node-card > p:not(.metric-label),
@@ -782,7 +830,7 @@ section > form {
 }
 
 .status-list li:first-child {
-    padding-top: 0.35rem;
+    padding-top: var(--space-xs);
     border-top: 0;
 }
 
@@ -801,7 +849,7 @@ section > form {
     display: inline-flex;
     align-items: center;
     min-height: 32px;
-    padding: 0.35rem 0.7rem;
+    padding: 0.35rem var(--space-sm);
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--surface);
@@ -824,7 +872,7 @@ section > form {
 
 form {
     display: grid;
-    gap: 1rem;
+    gap: var(--space-sm);
 }
 
 form.inline {
@@ -888,13 +936,13 @@ form.inline {
 
 .advanced-panel > :not(summary),
 .action-disclosure > :not(summary) {
-    padding: 1rem;
+    padding: var(--space-sm);
 }
 
 .node-action-stack {
     display: grid;
-    gap: 1rem;
-    margin-top: 1.35rem;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
 }
 
 .action-grid-muted {
@@ -902,7 +950,7 @@ form.inline {
 }
 
 .form-feedback {
-    margin-top: 0.25rem;
+    margin-top: var(--space-xs);
     font-size: 0.86rem;
     color: var(--text-muted);
 }
@@ -931,7 +979,7 @@ table {
 
 th,
 td {
-    padding: 0.9rem 1rem;
+    padding: var(--space-xs) var(--space-sm);
     text-align: left;
     border-bottom: 1px solid var(--border);
     vertical-align: top;
@@ -952,7 +1000,7 @@ tbody tr:last-child td {
 
 .label-card {
     display: grid;
-    gap: 1rem;
+    gap: var(--space-sm);
 }
 
 .panel-main .status-list,
@@ -978,7 +1026,7 @@ tbody tr:last-child td {
 .node-card .stats-grid,
 .panel-main .stats-grid,
 .panel-support .stats-grid {
-    padding-top: 0.2rem;
+    padding-top: var(--space-xs);
 }
 
 .hero-card .action-grid,
@@ -1004,13 +1052,13 @@ code {
 
 .section-summary {
     display: grid;
-    gap: 0.85rem;
-    padding: 1.1rem 0 0;
+    gap: var(--space-sm);
+    padding-top: var(--space-sm);
     border-top: 1px solid var(--border);
 }
 
 .label-callout {
-    padding: 0.9rem 1rem;
+    padding: var(--space-xs) var(--space-sm);
     border-radius: var(--radius-sm);
     background: var(--surface-strong);
     color: var(--text-muted);
@@ -1028,7 +1076,7 @@ code {
 .card-grid,
 .label-grid {
     display: grid;
-    gap: 1.35rem;
+    gap: var(--space-md);
     align-content: start;
 }
 
@@ -1073,7 +1121,7 @@ code {
 .metric-row {
     display: flex;
     gap: 2rem;
-    padding: 0.75rem 0;
+    padding-bottom: var(--space-sm);
     border-bottom: 1px solid var(--border);
 }
 
@@ -1109,7 +1157,7 @@ code {
     display: inline-flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-sm);
 }
 
 .progress-ring {
@@ -1147,38 +1195,71 @@ code {
     color: var(--text);
 }
 
-/* Improved section spacing rhythm */
+/* Improved section spacing rhythm — uses gap on workspace-main, not margins */
 .workspace-main > section {
-    margin-bottom: 2.5rem;
+    margin-bottom: 0;
 }
 
 .workspace-main > section:last-child {
     margin-bottom: 0;
 }
 
+/* Cancel redundant mt-lg between sections (workspace-main gap handles spacing) */
+.workspace-main > section + section.mt-lg {
+    margin-top: var(--space-md);
+}
+
 /* Dashboard priority layout */
 .dashboard-priority {
-    display: grid;
-    gap: 1.75rem;
-    margin-bottom: 2rem;
+    margin-bottom: var(--space-lg);
 }
 
 .dashboard-priority .priority-action {
-    padding: 1.5rem 1.75rem;
+    padding: 2rem 2.25rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface);
     display: grid;
-    gap: 0.75rem;
+    gap: var(--space-sm);
 }
 
 .dashboard-priority .priority-action h2 {
-    font-size: 1.15rem;
+    font-size: 1.3rem;
 }
 
+/* Alert banner integrated into priority zone */
+.dashboard-priority > .alert-banner {
+    margin-top: var(--space-md);
+}
+
+/* Dashboard supporting — two-column asymmetric layout at wider viewports */
 .dashboard-supporting {
     display: grid;
-    gap: 1.5rem;
+    gap: var(--space-lg);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
+    align-items: start;
+}
+
+/* Card max-width to prevent overly wide cards on large screens */
+.card-grid > *,
+.label-grid > * {
+    max-width: 420px;
+}
+
+/* Quick actions gets full width in supporting area */
+.dashboard-supporting > section:first-child {
+    grid-column: 1 / -1;
+}
+
+/* Details sections get tighter grouping within their column */
+.dashboard-supporting details {
+    padding-top: var(--space-xs);
+    border-top: 1px solid var(--border);
+}
+
+.dashboard-supporting details:first-of-type {
+    border-top: none;
+    padding-top: 0;
 }
 
 /* Compact metric strip */
@@ -1219,7 +1300,7 @@ table.compact td {
 /* Flash notification animation */
 .flash {
     display: none;
-    margin-bottom: 1.25rem;
+    margin-bottom: var(--space-md);
     padding: 1rem 1.05rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
@@ -1330,6 +1411,15 @@ button:active,
     }
 }
 
+/* Two-column node cards on wider screens */
+@media (min-width: 1025px) {
+    .node-card-stack {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: var(--space-md) !important;
+    }
+}
+
 @media (max-width: 640px) {
     .topbar-meta,
     .topbar-tools {
@@ -1351,7 +1441,7 @@ button:active,
     .hero-card,
     .node-card,
     .label-card {
-        padding: 1.25rem;
+        padding: var(--space-sm);
     }
 
     th,
@@ -1365,7 +1455,7 @@ button:active,
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 1rem;
+    gap: var(--space-sm);
     padding-bottom: 0.65rem;
     border-bottom: 1px solid var(--border);
 }
@@ -1375,18 +1465,19 @@ button:active,
     justify-content: flex-start;
 }
 
-/* Spacing utilities — replace margin-top patterns */
-.mt-sm   { margin-top: 0.75rem; }
-.mt-md   { margin-top: 1.25rem; }
-.mt-lg   { margin-top: 2rem; }
-.mb-xs   { margin-bottom: 0.25rem; }
-.mb-sm   { margin-bottom: 0.5rem; }
-.mb-md   { margin-bottom: 1rem; }
+/* Spacing utilities — aligned to the spacing scale */
+.mt-xs   { margin-top: var(--space-xs); }
+.mt-sm   { margin-top: var(--space-sm); }
+.mt-md   { margin-top: var(--space-md); }
+.mt-lg   { margin-top: var(--space-lg); }
+.mb-xs   { margin-bottom: var(--space-xs); }
+.mb-sm   { margin-bottom: var(--space-sm); }
+.mb-md   { margin-bottom: var(--space-md); }
 
-/* Card padding variants */
-.card-pad-sm  { padding: 1.15rem 1.35rem; }
-.card-pad-md  { padding: 1.25rem 1.5rem; }
-.card-pad-lg  { padding: 1.35rem 1.5rem; }
+/* Card padding variants — aligned to spacing scale */
+.card-pad-sm  { padding: var(--space-sm) var(--space-md); }
+.card-pad-md  { padding: var(--space-md) calc(var(--space-md) + 0.25rem); }
+.card-pad-lg  { padding: var(--space-md) var(--space-lg); }
 
 /* Form width constraint */
 .form-narrow { max-width: 480px; }
@@ -1405,7 +1496,7 @@ button:active,
 .text-muted-xs   { color: var(--text-muted); font-size: 0.9rem; }
 
 /* Detail panel inner padding */
-.detail-pad { padding: 0.75rem 1rem; display: grid; gap: 0.6rem; }
+.detail-pad { padding: var(--space-sm) var(--space-md); display: grid; gap: var(--space-xs); }
 
 /* Inline status dot sizing */
 .dot-sm { width: 10px; height: 10px; }
@@ -1417,8 +1508,8 @@ button:active,
 .grid-4col { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 
 /* Centered empty state */
-.empty-state { text-align: center; padding: 2rem 1rem; }
-.empty-state--wide { max-width: 40ch; margin: 0.5rem auto 0; }
+.empty-state { text-align: center; padding: var(--space-lg) 1rem; }
+.empty-state--wide { max-width: 40ch; margin: var(--space-xs) auto 0; }
 
 /* Inline flex actions */
 .inline-flex { display: inline-flex; }
@@ -1426,7 +1517,7 @@ button:active,
 /* Alert banner variant */
 .alert-banner {
     display: flex;
-    gap: 1rem;
+    gap: var(--space-sm);
     align-items: center;
     padding: 0.85rem 1.1rem;
     border: 1px solid var(--warning-border);
@@ -1435,12 +1526,17 @@ button:active,
 }
 
 /* Success confirmation text */
-.success-text { color: var(--success); font-size: 0.94rem; margin-top: 1rem; }
+.success-text { color: var(--success); font-size: 0.94rem; margin-top: var(--space-md); }
 
-/* Analytics-specific layout */
-.analytics-grid { display: grid; gap: 2rem; }
+/* Analytics-specific layout — coordinated two-column */
+.analytics-grid {
+    display: grid;
+    gap: 1.35rem;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    align-items: start;
+}
 
-/* Typography utilities — replace inline font-size patterns */
+/* Improved table styling */
 .fs-15 { font-size: 1.15rem; }
 .fs-14 { font-size: 1.08rem; }
 .fs-12 { font-size: 1rem; }
@@ -1460,11 +1556,11 @@ button:active,
 .justify-content-between { justify-content: space-between; }
 .flex-1 { flex: 1; }
 
-/* Gap spacing utilities for flex/grid layouts */
-.gap-xs   { gap: 0.25rem; }
-.gap-sm   { gap: 0.5rem; }
-.gap-md   { gap: 1rem; }
-.gap-lg   { gap: 1.5rem; }
+/* Gap spacing utilities for flex/grid layouts — aligned to spacing scale */
+.gap-xs   { gap: var(--space-xs); }
+.gap-sm   { gap: var(--space-sm); }
+.gap-md   { gap: var(--space-md); }
+.gap-lg   { gap: var(--space-lg); }
 
 /* Tight gap for metric/key-value layouts */
 .gap-04   { gap: 0.4rem; }
@@ -1485,6 +1581,15 @@ button:active,
 .grid-auto-fit-xs  { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .grid-auto-fit-sm   { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .grid-auto-fit-md   { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+/* Two-column layout utility */
+.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 768px) {
+    .two-col {
+        grid-template-columns: 1fr !important;
+    }
+}
 
 /* Summary element styling — replace inline summary patterns */
 .summary-custom {

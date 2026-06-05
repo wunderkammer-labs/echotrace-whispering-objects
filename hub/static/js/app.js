@@ -21,8 +21,8 @@
 
         restoreFlash();
         bindResponsiveNav();
-        bindApiForms();
         bindDetailAnimations();
+        bindApiForms();
 
         function bindDetailAnimations() {
             document.querySelectorAll('details.advanced-panel, details.action-disclosure').forEach((detail) => {
@@ -193,7 +193,7 @@
                 return;
             }
 
-            const method = (form.dataset.method || form.method || 'post').toUpperCase();
+            const method = (form.dataset.method || form.getAttribute('method') || 'post').toUpperCase();
             const body = buildRequestBody(form);
             if (body === null) {
                 return;
@@ -202,7 +202,7 @@
             setBusyState(form, true);
 
             try {
-                const response = await fetch(endpoint, {
+                const response = await fetch(new URL(endpoint, window.location.origin).href, {
                     method,
                     headers: {
                         'Accept': 'application/json',
@@ -383,6 +383,12 @@
                 return submitButton.textContent.trim();
             }
             return 'Request';
+        }
+
+        function bindApiForms() {
+            document.querySelectorAll('form[data-api]').forEach((form) => {
+                form.addEventListener('submit', submitApiForm);
+            });
         }
     });
 })();

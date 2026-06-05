@@ -2,22 +2,18 @@
 {% block content %}
 <section>
     <div class="section-header section-header--compact">
-        <p class="section-kicker">Visitor Support</p>
         <h2 class="fs-15">Support Visitors</h2>
     </div>
 
-    <p class="text-muted-sm mt-025 max-w-64ch">This page is ordered from broadest change to narrowest change. Start with a preset, then adjust only if needed.</p>
+    <p class="text-muted-sm mt-xs max-w-64ch">This page is ordered from broadest change to narrowest change. Start with a preset, then adjust only if needed.</p>
 </section>
 
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 1</p>
-            <h2 class="fs-15">Choose a Visitor Support Preset</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <h2 class="fs-15">Choose a Visitor Support Preset</h2>
     </div>
 
-    <div class="analytics-grid mt-sm">
+    <div class="analytics-grid mt-xs">
         <div>
             <h3 class="fs-14 mb-xs">Accessibility Presets</h3>
             <p class="text-muted-sm max-w-56ch">Best for hearing, vision, sensory, and mobility needs.</p>
@@ -52,15 +48,12 @@
 </section>
 
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 2</p>
-            <h2 class="fs-15">Adjust the Whole Gallery Only If Needed</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <h2 class="fs-15">Adjust the Whole Gallery Only If Needed</h2>
     </div>
 
     {% set global_settings = profiles.global or {} %}
-    <form data-api="{{ url_for('api_apply_preset') }}" data-booleans="global.captions,global.high_contrast,global.sensory_friendly,global.safety_limiter" data-list-fields="global.quiet_hours" data-ints="global.mobility_buffer_ms" data-refresh="true" class="mt-sm">
+    <form data-api="{{ url_for('api_apply_preset') }}" data-booleans="global.captions,global.high_contrast,global.sensory_friendly,global.safety_limiter" data-list-fields="global.quiet_hours" data-ints="global.mobility_buffer_ms" data-refresh="true" class="mt-xs">
         <div class="form-grid">
             <label>
                 <input type="checkbox" name="global.captions" value="true" {% if global_settings.get('captions') %}checked{% endif %}>
@@ -95,14 +88,11 @@
 
 {% if nodes %}
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 3</p>
-            <h2 class="fs-15">Adjust One Object Only If Needed</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <h2 class="fs-15">Adjust One Object Only If Needed</h2>
     </div>
 
-    <div class="card-grid mt-sm grid-3col">
+    <div class="card-grid mt-xs grid-3col">
         {% for node_id, meta in nodes.items() %}
             {% set node_overrides = profiles.per_node_overrides.get(node_id, {}) %}
         <article class="node-card card-pad-sm">

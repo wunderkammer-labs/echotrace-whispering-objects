@@ -1,12 +1,8 @@
 {% extends 'base.html' %}
 {% from '_node_actions.html' import node_action_controls %}
 {% block content %}
-<section>
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Exhibit Preparation</p>
-            <h2 class="fs-15">Set Up Exhibit</h2>
-        </div>
+<section class="section-header section-header--compact">
+        <h2 class="fs-15">Set Up Exhibit</h2>
         <span class="step-badge badge-md {% if setup_progress.setup_complete and setup_progress.has_pack %}complete{% else %}pending{% endif %}">
             {{ 'Setup complete' if setup_progress.setup_complete and setup_progress.has_pack else 'Setup in progress' }}
         </span>
@@ -36,14 +32,12 @@
 
 {% if pack_names %}
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 1</p>
-            <h2 class="fs-15">Choose the Story</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <p class="section-kicker">Step 1</p>
+        <h2 class="fs-15">Choose the Story</h2>
     </div>
 
-    <form data-api="{{ url_for('api_select_pack') }}" data-refresh="true" data-success-message="Story pack activated." class="mt-sm form-narrow">
+    <form data-api="{{ url_for('api_select_pack') }}" data-refresh="true" data-success-message="Story pack activated." class="mt-xs form-narrow">
         <label for="setup_pack_name">Story pack</label>
         <select id="setup_pack_name" name="pack_name" required>
             {% for name in pack_names %}
@@ -77,14 +71,13 @@
 
 {% if nodes %}
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 2</p>
-            <h2 class="fs-15">Name the Objects for Staff</h2>
-        </div>
-        <p class="text-muted-sm mt-025">Use names that match the gallery floor and wall labels so operators can find an object quickly.</p>
+    <div class="section-header section-header--compact">
+        <p class="section-kicker">Step 2</p>
+        <h2 class="fs-15">Name the Objects for Staff</h2>
+    </div>
+    <p class="text-muted-sm mt-025">Use names that match the gallery floor and wall labels so operators can find an object quickly.</p>
 
-        <form data-api="{{ url_for('api_node_display_names') }}" data-refresh="true" class="mt-sm">
+    <form data-api="{{ url_for('api_node_display_names') }}" data-refresh="true" class="mt-xs">
             <div class="form-grid">
                 {% for node_id, meta in nodes.items() %}
                 <label>
@@ -97,15 +90,13 @@
         </form>
     </section>
 
-    <section class="mt-lg">
-        <div class="section-header">
-            <div>
-                <p class="section-kicker">Step 3</p>
-                <h2 class="fs-15">Choose a Starting Visitor Mode</h2>
-        </div>
+<section class="mt-lg">
+    <div class="section-header section-header--compact">
+        <p class="section-kicker">Step 3</p>
+        <h2 class="fs-15">Choose a Starting Visitor Mode</h2>
     </div>
 
-    <form data-api="{{ url_for('api_operation_preset') }}" data-refresh="true" class="mt-sm form-narrow">
+    <form data-api="{{ url_for('api_operation_preset') }}" data-refresh="true" class="mt-xs form-narrow">
         <label for="wizard_preset_key">Starting visitor mode</label>
         <select id="wizard_preset_key" name="preset_key" required>
             {% for key, preset in operation_presets.items() %}
@@ -117,13 +108,12 @@
 </section>
 
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 4</p>
-            <h2 class="fs-15">Confirm the Hardware</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <p class="section-kicker">Step 4</p>
+        <h2 class="fs-15">Confirm the Hardware</h2>
+    </div>
 
-        <div class="card-grid mt-sm grid-4col">
+    <div class="card-grid mt-xs grid-4col">
             {% for node_id, meta in nodes.items() %}
             <article class="node-card card-pad-sm">
                 <p class="metric-label">{{ meta.role }} object</p>
@@ -144,7 +134,7 @@
         </span>
     </div>
 
-    <ul class="status-list mt-sm">
+    <ul class="status-list mt-xs">
         <li><strong>Story selected:</strong> {{ 'Yes' if setup_progress.has_pack else 'No' }}</li>
         <li><strong>Objects named for staff:</strong> {{ setup_progress.named_nodes }} of {{ setup_progress.total_nodes }}</li>
     </ul>

@@ -4,7 +4,6 @@
 <section>
     <div class="section-header">
         <div>
-            <p class="section-kicker">Live Health</p>
             <h2 class="fs-15">Object Status</h2>
         </div>
         {% if nodes %}
@@ -21,7 +20,7 @@
         <a class="button-link secondary" href="{{ url_for('content') }}">Change Story</a>
     </div>
     {% else %}
-    <div class="d-grid gap-lg mt-md">
+    <div class="node-card-stack">
         {% for node_id, meta in nodes.items() %}
             {% set health_row = health.get(node_id, {}) %}
             {% set object_status = object_statuses.get(node_id, {}) %}
@@ -68,13 +67,10 @@
 
 {% if commissioning_status %}
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Commissioning</p>
-            <h2 class="fs-15">Installation Check</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <h2 class="fs-15">Installation Check</h2>
     </div>
-    <ul class="status-list mt-sm">
+    <ul class="status-list mt-xs">
         <li><strong>Nodes discovered:</strong> {{ commissioning_status.discovered_count }}</li>
         <li><strong>Objects expected by the story:</strong> {{ commissioning_status.expected_count }}</li>
         {% if commissioning_status.missing_expected_nodes %}

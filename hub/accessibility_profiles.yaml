@@ -1,22 +1,23 @@
-# Accessibility configuration defaults for the EchoTrace hub.
 global:
-  captions: false
+  captions: true
   high_contrast: false
-  sensory_friendly: false
-  safety_limiter: true
   mobility_buffer_ms: 800
   quiet_hours: []
+  safety_limiter: true
+  sensory_friendly: false
+per_node_overrides:
+  object1:
+    mobility_buffer_ms: 500
 presets:
   hard_of_hearing:
     captions: true
-    sensory_friendly: false
     safety_limiter: true
+    sensory_friendly: false
   low_vision:
     captions: true
     high_contrast: true
-  sensory_friendly:
-    sensory_friendly: true
-    safety_limiter: true
   mobility_aware:
     mobility_buffer_ms: 1000
-per_node_overrides: {}
+  sensory_friendly:
+    safety_limiter: true
+    sensory_friendly: true

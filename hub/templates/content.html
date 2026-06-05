@@ -3,23 +3,19 @@
 {% block content %}
 <section>
     <div class="section-header section-header--compact">
-        <p class="section-kicker">Story Control</p>
         <h2 class="fs-15">Change Story</h2>
     </div>
 
-    <p class="text-muted-sm mt-025 max-w-64ch">Use this page when staff need to switch the story pack. The key question is whether the next story is safe to make live for visitors.</p>
+    <p class="text-muted-sm mt-xs max-w-64ch">Use this page when staff need to switch the story pack. The key question is whether the next story is safe to make live for visitors.</p>
 </section>
 
 {% if pack_names %}
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Switch Story</p>
-            <h2 class="fs-15">Choose a Story Pack</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <h2 class="fs-15">Choose a Story Pack</h2>
     </div>
 
-    <form data-api="{{ url_for('api_select_pack') }}" data-refresh="true" class="mt-sm form-narrow">
+    <form data-api="{{ url_for('api_select_pack') }}" data-refresh="true" class="mt-xs form-narrow">
         <label for="pack_name">Story pack</label>
         <select id="pack_name" name="pack_name" required>
             {% for name in pack_names %}
@@ -31,15 +27,12 @@
 </section>
 
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Active Story</p>
-            <h2 class="fs-15">Story in Use</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <h2 class="fs-15">Story in Use</h2>
     </div>
 
     {% if active_pack %}
-    <div class="metric-strip mt-sm">
+    <div class="metric-strip mt-xs">
         <div class="metric-strip-item">
             <p class="metric-label">Active Story</p>
             <p class="metric-value">{{ active_pack.name }}</p>
@@ -53,15 +46,12 @@
 </section>
 
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Readiness</p>
-            <h2 class="fs-15">Story Pack Readiness</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <h2 class="fs-15">Story Pack Readiness</h2>
     </div>
 
     {% if validation_map %}
-    <ul class="status-list mt-sm">
+    <ul class="status-list mt-xs">
         {% for pack_name, report in validation_map.items() %}
         <li>
             <strong>{{ pack_name }}</strong>: {{ 'Visitor-ready' if report.valid else 'Not yet ready' }} · 
@@ -78,15 +68,12 @@
 
 {% if active_pack %}
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Review</p>
-            <h2 class="fs-15">Active Story Details</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <h2 class="fs-15">Active Story Details</h2>
     </div>
 
     {% set report = validation_map.get(active_pack.name) %}
-    <div class="metric-strip mt-sm">
+    <div class="metric-strip mt-xs">
         <div class="metric-strip-item">
             <p class="metric-label">Ready for Visitors</p>
             <p class="metric-value">{{ 'Yes' if report and report.valid else 'No' }}</p>
@@ -124,26 +111,25 @@
         </tbody>
     </table>
 
-    <div class="analytics-grid mt-lg">
-        <div>
-            <h3 class="fs-14 mb-xs">Operator Checklist</h3>
-            <ul class="status-list">
-                <li>Do the object names match the gallery labels?</li>
-                <li>Is the default language right for this exhibition?</li>
-                <li>Do printed visitor cards need replacement?</li>
-            </ul>
-        </div>
-        {% if report and report.missing_assets %}
-        <details class="advanced-panel">
-            <summary>Technician details</summary>
-            <ul class="checklist detail-pad">
-                {% for item in report.missing_assets %}
-                <li>{{ item }}</li>
-                {% endfor %}
-            </ul>
-        </details>
-        {% endif %}
+    <div class="section-action mt-lg">
+        <h3 class="fs-14 mb-xs">Operator Checklist</h3>
+        <ul class="status-list">
+            <li>Do the object names match the gallery labels?</li>
+            <li>Is the default language right for this exhibition?</li>
+            <li>Do printed visitor cards need replacement?</li>
+        </ul>
     </div>
+
+    {% if report and report.missing_assets %}
+    <details class="advanced-panel mt-md">
+        <summary>Technician details</summary>
+        <ul class="checklist detail-pad">
+            {% for item in report.missing_assets %}
+            <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    </details>
+    {% endif %}
 </section>
 {% endif %}
 

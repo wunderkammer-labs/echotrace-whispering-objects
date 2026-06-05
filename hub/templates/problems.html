@@ -3,16 +3,15 @@
 {% block content %}
 <section>
     <div class="section-header section-header--compact">
-        <p class="section-kicker">Issue Queue</p>
         <h2 class="fs-15">Fix an Issue</h2>
     </div>
 
     {% if problems %}
-    <p class="text-muted-sm mt-025 max-w-56ch">Read the issues below in order of severity. Each one explains the problem and gives the fastest safe next action.</p>
+    <p class="text-muted-sm mt-xs max-w-56ch">Read the issues below in order of severity. Each one explains the problem and gives the fastest safe next action.</p>
     
     <div class="card-grid mt-md">
         {% for problem in problems %}
-        <article class="node-card card-pad-lg">
+        <article class="node-card card-pad-lg{% if problem.severity == 'red' %} severity-critical{% elif problem.severity == 'yellow' %} severity-warning{% endif %}">
             <div class="d-flex align-items-center gap-sm mb-xs">
                 {% if problem.severity == 'red' %}
                     <span class="status-dot dot-sm danger"></span>
@@ -30,7 +29,7 @@
             <p class="text-muted-sm mt-025">{{ problem.action }}</p>
 
             {% if problem.get('node_id') or problem.get('link_href') %}
-            <div class="action-grid compact mt-sm">
+            <div class="action-group">
                 {% if problem.get('node_id') and problem.get('node_action') %}
                 <form data-api="{{ url_for('api_node_test') }}" data-refresh="true" data-success-message="Trying to reconnect." class="d-inline">
                     <input type="hidden" name="node_id" value="{{ problem.node_id }}">
@@ -46,12 +45,18 @@
         </article>
         {% endfor %}
     </div>
+    
+    {% if problems | length > 3 %}
+    <div class="action-group mt-md">
+        <a class="button-link secondary" href="{{ url_for('problems_page') }}">View All {{ problems | length }} Issues</a>
+    </div>
+    {% endif %}
     {% else %}
     <div class="empty-state mt-lg">
         <span class="status-dot dot-md success"></span>
         <h3 class="fs-15 mt-md">No active problems detected</h3>
         <p class="text-muted-sm empty-state--wide">The installation currently has no open issue cards that require operator attention.</p>
-        <a class="button-link mt-md" href="{{ url_for('daily_start') }}">Open Exhibit</a>
+        <a class="button-link button-primary mt-md" href="{{ url_for('daily_start') }}">Open Exhibit</a>
     </div>
     {% endif %}
 </section>

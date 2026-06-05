@@ -1,9 +1,7 @@
 {% extends 'base.html' %}
 {% from '_node_actions.html' import node_action_controls %}
 {% block content %}
-<section>
-    <div class="section-header section-header--compact">
-        <p class="section-kicker">Opening Checklist</p>
+<section class="section-header section-header--compact">
         <h2 class="fs-15">Open Exhibit</h2>
     </div>
 
@@ -38,18 +36,16 @@
 </section>
 
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 1</p>
-            <h2 class="fs-15">Review Overall Readiness</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <p class="section-kicker">Step 1</p>
+        <h2 class="fs-15">Review Overall Readiness</h2>
         <span class="step-badge badge-sm {% if daily_progress.readiness_complete %}complete{% else %}pending{% endif %}">
             {{ 'Ready to proceed' if daily_progress.readiness_complete else 'Resolve blockers' }}
         </span>
     </div>
 
     {% if problems %}
-    <ul class="status-list mt-sm">
+    <ul class="status-list mt-xs">
         <li><strong>{{ status_banner.headline }}</strong><br>{{ status_banner.detail }}</li>
         {% for problem in problems[:3] %}
         <li><strong>{{ problem.title }}</strong><br>{{ problem.action }}</li>
@@ -62,14 +58,12 @@
 </section>
 
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 2</p>
-            <h2 class="fs-15">Choose the Day's Operating Mode</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <p class="section-kicker">Step 2</p>
+        <h2 class="fs-15">Choose the Day's Operating Mode</h2>
     </div>
 
-    <div class="card-grid mt-sm grid-auto-fit-md">
+    <div class="card-grid mt-xs grid-auto-fit-md">
         {% for key, preset in operation_presets.items() %}
         <article class="node-card card-pad-sm">
             <p class="metric-label">{{ preset.label }}</p>
@@ -84,14 +78,12 @@
 
 {% if nodes %}
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 3</p>
-            <h2 class="fs-15">Confirm Each Object Responds</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <p class="section-kicker">Step 3</p>
+        <h2 class="fs-15">Confirm Each Object Responds</h2>
     </div>
 
-    <div class="card-grid mt-sm grid-4col">
+    <div class="card-grid mt-xs grid-4col">
         {% for node_id, meta in nodes.items() %}
             {% set node_progress = daily_progress.node_statuses.get(node_id, {}) %}
         <article class="node-card card-pad-sm">
@@ -112,14 +104,12 @@
 {% endif %}
 
 <section class="mt-lg">
-    <div class="section-header">
-        <div>
-            <p class="section-kicker">Step 4</p>
-            <h2 class="fs-15">Print and Visitor Support</h2>
-        </div>
+    <div class="section-header section-header--compact">
+        <p class="section-kicker">Step 4</p>
+        <h2 class="fs-15">Print and Visitor Support</h2>
     </div>
 
-    <div class="action-grid mt-sm grid-auto-fit-md">
+    <div class="action-grid mt-xs grid-auto-fit-md">
         <a class="button-link" href="{{ url_for('labels_page') }}">Print Visitor Cards</a>
         <a class="button-link secondary" href="{{ url_for('accessibility_page') }}">Support Visitors</a>
     </div>

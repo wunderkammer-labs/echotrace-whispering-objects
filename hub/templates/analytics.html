@@ -3,7 +3,6 @@
 <section>
     <div class="section-header">
         <div>
-            <p class="section-kicker">Engagement Overview</p>
             <h2 class="fs-15">Analytics Summary</h2>
         </div>
         <a class="button-link secondary btn-xs" href="{{ url_for('api_export_csv') }}">Download CSV</a>
@@ -28,7 +27,7 @@
         </div>
 
         <div class="analytics-grid mt-lg">
-            <div>
+            <div style="grid-column: 1 / -1;">
                 <h3 class="mb-md">Completion Rate</h3>
                 <div class="progress-ring-container">
                     <div class="progress-ring" id="completion-ring">
@@ -41,10 +40,6 @@
                         <span class="ring-value" id="completion-rate">0%</span>
                     </div>
                 </div>
-            </div>
-
-            <div>
-                <h3 class="mb-md">Triggers by Node</h3>
             </div>
         </div>
     </div>

@@ -1,10 +1,167 @@
 daily_start:
-  last_preset_date: ''
-  last_preset_label: ''
-  node_tests: {}
-last_preset_name: ''
-museum_staff_mode: true
-node_display_names: {}
+  last_preset_date: '2026-06-04'
+  last_preset_label: School Group
+  node_tests:
+    object1:
+      actions:
+      - sound
+      date: '2026-06-04'
+last_preset_name: hard_of_hearing
+museum_staff_mode: false
+node_display_names:
+  object1: Test Entry
 selected_pack: sample-pack
-setup_complete: false
-undo_stack: []
+setup_complete: true
+undo_stack:
+- accessibility:
+    global:
+      captions: false
+      high_contrast: false
+      mobility_buffer_ms: 800
+      quiet_hours: []
+      safety_limiter: true
+      sensory_friendly: false
+    per_node_overrides: {}
+    presets:
+      hard_of_hearing:
+        captions: true
+        safety_limiter: true
+        sensory_friendly: false
+      low_vision:
+        captions: true
+        high_contrast: true
+      mobility_aware:
+        mobility_buffer_ms: 1000
+      sensory_friendly:
+        safety_limiter: true
+        sensory_friendly: true
+  last_preset_name: ''
+  node_display_names:
+    mystery: Mystery Object
+    object1: Entry Artifact
+    object2: Gallery Clock
+    object3: Archivist Desk
+    object4: Lantern Case
+  selected_pack: sample-pack
+- accessibility:
+    global:
+      captions: true
+      high_contrast: false
+      mobility_buffer_ms: 800
+      quiet_hours: []
+      safety_limiter: true
+      sensory_friendly: false
+    per_node_overrides: {}
+    presets:
+      hard_of_hearing:
+        captions: true
+        safety_limiter: true
+        sensory_friendly: false
+      low_vision:
+        captions: true
+        high_contrast: true
+      mobility_aware:
+        mobility_buffer_ms: 1000
+      sensory_friendly:
+        safety_limiter: true
+        sensory_friendly: true
+  last_preset_name: hard_of_hearing
+  node_display_names:
+    mystery: Mystery Object
+    object1: Entry Artifact
+    object2: Gallery Clock
+    object3: Archivist Desk
+    object4: Lantern Case
+  selected_pack: sample-pack
+- accessibility:
+    global:
+      captions: true
+      high_contrast: false
+      mobility_buffer_ms: 800
+      quiet_hours: []
+      safety_limiter: true
+      sensory_friendly: false
+    per_node_overrides: {}
+    presets:
+      hard_of_hearing:
+        captions: true
+        safety_limiter: true
+        sensory_friendly: false
+      low_vision:
+        captions: true
+        high_contrast: true
+      mobility_aware:
+        mobility_buffer_ms: 1000
+      sensory_friendly:
+        safety_limiter: true
+        sensory_friendly: true
+  last_preset_name: hard_of_hearing
+  node_display_names:
+    mystery: Mystery Object
+    object1: Entry Artifact
+    object2: Gallery Clock
+    object3: Archivist Desk
+    object4: Lantern Case
+  selected_pack: sample-pack
+- accessibility:
+    global:
+      captions: true
+      high_contrast: false
+      mobility_buffer_ms: 800
+      quiet_hours: []
+      safety_limiter: true
+      sensory_friendly: false
+    per_node_overrides: {}
+    presets:
+      hard_of_hearing:
+        captions: true
+        safety_limiter: true
+        sensory_friendly: false
+      low_vision:
+        captions: true
+        high_contrast: true
+      mobility_aware:
+        mobility_buffer_ms: 1000
+      sensory_friendly:
+        safety_limiter: true
+        sensory_friendly: true
+  last_preset_name: hard_of_hearing
+  node_display_names:
+    mystery: Mystery Object
+    object1: Test Entry
+    object2: Gallery Clock
+    object3: Archivist Desk
+    object4: Lantern Case
+  selected_pack: sample-pack
+- accessibility:
+    global:
+      captions: true
+      high_contrast: false
+      mobility_buffer_ms: 800
+      quiet_hours: []
+      safety_limiter: true
+      sensory_friendly: false
+    per_node_overrides:
+      object1:
+        mobility_buffer_ms: 500
+    presets:
+      hard_of_hearing:
+        captions: true
+        safety_limiter: true
+        sensory_friendly: false
+      low_vision:
+        captions: true
+        high_contrast: true
+      mobility_aware:
+        mobility_buffer_ms: 1000
+      sensory_friendly:
+        safety_limiter: true
+        sensory_friendly: true
+  last_preset_name: hard_of_hearing
+  node_display_names:
+    mystery: Mystery Object
+    object1: Test Entry
+    object2: Gallery Clock
+    object3: Archivist Desk
+    object4: Lantern Case
+  selected_pack: sample-pack

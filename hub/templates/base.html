@@ -100,16 +100,7 @@
             <div class="workspace">
                 <header class="topbar">
                     <div class="topbar-title">
-                        <p class="eyebrow">Museum operations</p>
                         <h1>{{ title | default('EchoTrace Hub') }}</h1>
-                        <p class="topbar-copy">
-                            {% if status_banner %}
-                                {{ status_banner.detail }}
-                            {% else %}
-                                Review the current exhibit state and complete the next safe
-                                action.
-                            {% endif %}
-                        </p>
                         <div class="topbar-meta">
                             <span class="meta-chip">
                                 <span class="meta-chip-label">Story</span>
