@@ -6,7 +6,7 @@ EchoTrace is an interactive storytelling installation designed for museums, gall
 
 As visitors explore, they hear pieces of a hidden story scattered among several artifacts. When enough fragments have been heard, a “mystery object” plays a final chapter that connects the pieces into a shared conclusion. Every step and pause becomes part of the interpretive process. Visitors learn through movement, listening, and reflection.
 
-For museum staff, EchoTrace is designed to be easy to manage and adaptable to different exhibitions. It includes a browser-based dashboard for guided setup, daily opening checks, accessibility settings, content pack changes, transcript label printing, and engagement review. The system runs entirely on a local network, without requiring internet access. EchoTrace demonstrates how physical computing and inclusive design can deepen engagement and learning in informal museum settings.
+For museum staff, EchoTrace is designed to be easy to manage and adaptable to different exhibitions. It includes a browser-based dashboard for guided setup, daily opening checks, accessibility settings, content pack changes, transcript label printing, and engagement review. The system runs entirely on a local network without requiring internet access during normal operation. Internet access is only needed once, during initial Docker installation and container image downloads. EchoTrace demonstrates how physical computing and inclusive design can deepen engagement and learning in informal museum settings.
 
 ## Features
 
@@ -147,18 +147,19 @@ The admin dashboard provides clear, real-time control over the installation. It 
 
 | Role | Core Hardware |
 |------|----------------|
-| Hub | Raspberry Pi 4 or 5, 32 GB microSD, Mosquitto MQTT broker, Flask dashboard |
+| Hub | Raspberry Pi 4 or 5, 32 GB microSD, Docker + Docker Compose installed, Flask dashboard (runs in container) |
 | Whisper Nodes (×4) | Raspberry Pi Zero 2 W, VL53L1X sensor, LED + resistor, small amplifier + speaker, optional haptic motor |
 | Mystery Node (×1) | Same as whisper node with finale audio content |
 | Fabrication | 3D-printed bezels or LED holders (STL), laser-cut panels (DXF), mounting hardware |
 
-See `docs/hardware_setup.md` for detailed wiring, installation, and maintenance instructions.
+The hub runs the dashboard and Mosquitto MQTT broker inside Docker containers. Nodes run directly on Raspberry Pi OS because they need GPIO/I2C access. See `docs/hardware_setup.md` for detailed wiring, installation, and maintenance instructions.
 
 ## Content Packs
 
 - Stored under `content-packs/<pack-name>/` with YAML metadata, audio files, and HTML transcripts.  
 - Each pack defines node roles, languages, and file mappings.  
 - Transcripts are served locally at `/transcripts/<pack>/<filename>.html` and can be linked with QR codes.  
+- When running via Docker Compose, the `content-packs/` folder on the Pi is made available inside the container without copying files. Place packs on the Pi directly with no need to copy them inside a container.
 - See `docs/content_pack_guide.md` for authoring and localization details.
 
 ## Accessibility Suite
@@ -172,6 +173,7 @@ See `docs/hardware_setup.md` for detailed wiring, installation, and maintenance 
 
 - Logged events include `heartbeat_received`, `fragment_triggered`, `narrative_unlocked`, `config_push_ok`, `config_push_timeout`, and `admin_action`.  
 - Dashboard summaries display counts, rates, and timing averages without collecting identifying data.  
+- CSV log files are stored in the `hub_logs` Docker volume, accessible at `/app/hub/logs` on the host filesystem through a Docker volume mount.
 - Data remain local to the hub unless exported by an administrator for evaluation.
 
 ## Quick Start
@@ -180,14 +182,14 @@ This section is written for museum staff, exhibit developers, and project partne
 
 ### If your Raspberry Pis are still in their boxes
 
-Start with **Deployment Steps (Production)** below, beginning at **1. Prepare the hub**.
+Start with **Deployment Steps (Production)** below, beginning at **1. Deploy the hub with Docker Compose**.
 
-That section covers the full zero-to-working path:
+That section covers the full zero-to-working path. Note that the hub and nodes follow different installation paths:
 
-1. Flash Raspberry Pi OS onto each microSD card.
-2. Prepare the hub Raspberry Pi first.
-3. Prepare one node Raspberry Pi at a time.
-4. Enable the services so everything starts automatically after reboot.
+1. Flash Raspberry Pi OS Lite onto each microSD card using the [Raspberry Pi Imager tool](https://www.raspberrypi.com/software/) on a separate computer. Insert the card into the Pi and boot it.
+2. Install Docker on the hub Pi and deploy the hub + Mosquitto containers.
+3. Prepare one node Raspberry Pi at a time (nodes run bare OS for GPIO/I2C access, not Docker).
+4. Enable the node services so they start automatically after reboot.
 5. Return to this Quick Start section only after the hub dashboard opens in a browser and at least one node appears in the dashboard.
 
 ### Before you begin
@@ -200,59 +202,62 @@ Make sure you have:
 4. Power supplies, speakers, sensors, and LEDs connected according to `docs/hardware_setup.md`.
 5. A keyboard, mouse, and monitor for initial setup, or another computer on the same local network.
 6. Administrator username and password for the dashboard.
-7. A story pack placed in `content-packs/` on the hub.
+7. Docker and Docker Compose installed on the hub Raspberry Pi.
+8. A story pack placed in `content-packs/` on the hub (the host filesystem, not inside a container).
 
-If you do not yet have Raspberry Pi OS installed, the repository copied onto the devices, and the services enabled, stop here and use **Deployment Steps (Production)** first.
+If you do not yet have Raspberry Pi OS installed, Docker configured on the hub, the repository copied onto the devices, and the node services enabled, stop here and use **Deployment Steps (Production)** first.
 
 ### Quick Start for museum staff
 
 1. Power on the hub Raspberry Pi first.
-   Wait about one minute for the operating system, dashboard, and MQTT broker to start.
+    Wait about one minute for Docker to start the dashboard and Mosquitto containers. If this is the first time you have run `docker compose up`, it may take longer because Docker needs to download the container images from the internet.
 
 2. Power on each node Raspberry Pi.
-   The nodes should begin checking in automatically after boot.
+    The nodes should begin checking in automatically after boot.
 
 3. Confirm that the hub and nodes are on the same local network.
-   If the nodes do not appear later in the dashboard, this is the first thing to check.
+    If the nodes do not appear later in the dashboard, this is the first thing to check.
 
 4. Open the dashboard from a browser on the same network.
-   Go to `http://<hub-ip>:8080/`.
-   If you do not know the hub IP address, connect a monitor to the hub once and run:
-   ```
-   hostname -I
-   ```
+    Go to `http://<hub-ip>:8080/`.
+    If you do not know the hub IP address, connect a monitor to the hub once and run:
+    ```
+    hostname -I
+    ```
 
-5. Sign in with the administrator username and password configured for the exhibit.
+    This prints the Pi's IP address on your local network (for example, `192.168.1.42`). Use that number in place of `<hub-ip>` above.
+
+5. Sign in with the administrator username and password configured for the exhibit (set these in `.env` on the hub before running `docker compose up`; see Deployment Steps below for details on creating and editing this file).
 
 6. Open **Set Up Exhibit** if this is a new installation or a newly changed exhibition.
-   Use it to:
-   - choose the active story pack
-   - assign friendly names to objects
-   - choose the starting visitor mode
-   - confirm that each object responds and the system is marked ready
+    Use it to:
+    - choose the active story pack
+    - assign friendly names to objects
+    - choose the starting visitor mode
+    - confirm that each object responds and the system is marked ready
 
-   If you do not see a story pack to choose from, stop here and go to **Deployment Steps (Production)**, section **4. Load exhibit content**.
+    If you do not see a story pack to choose from, stop here and go to **Deployment Steps (Production)**, section **4. Load exhibit content**.
 
 7. Open **Open Exhibit** before opening to visitors.
-   Use it to:
-   - confirm the top status banner says the system is ready
-   - run **Test Sound** and **Test Light** for each object
-   - apply the correct operational preset for the day
-   - open **Fix an Issue** if any blockers appear
+    Use it to:
+    - confirm the top status banner says the system is ready
+    - run **Test Sound** and **Test Light** for each object
+    - apply the correct operational preset for the day
+    - open **Fix an Issue** if any blockers appear
 
 8. Open **Change Story** and confirm the correct pack is active.
-   The dashboard now checks for missing audio or transcript files before activation. If something is missing, it will show a checklist instead of silently activating an incomplete pack.
+    The dashboard now checks for missing audio or transcript files before activation. If something is missing, it will show a checklist instead of silently activating an incomplete pack.
 
 9. Open **Support Visitors** and choose the correct preset.
-   For example, use a quieter preset for sensory-friendly hours or a higher-caption workflow for groups who need more text support.
+    For example, use a quieter preset for sensory-friendly hours or a higher-caption workflow for groups who need more text support.
 
 10. Open **Print Visitor Cards** and print updated cards if the pack, language, or object names changed.
 
 11. Walk the gallery once before visitors arrive.
-    Approach each object to confirm that sound, light, and sensor behavior feel appropriate in the actual space.
+     Approach each object to confirm that sound, light, and sensor behavior feel appropriate in the actual space.
 
 12. If anything looks wrong, open **Fix an Issue** first.
-    Read the red issue cards before changing settings elsewhere in the dashboard.
+     Read the red issue cards before changing settings elsewhere in the dashboard.
 
 ### Quick Start for local development and testing
 
@@ -287,42 +292,68 @@ If you are preparing or testing EchoTrace on a workstation:
 
 This section assumes EchoTrace is being installed in a museum, gallery, or classroom exhibition where daily operators may not be technical staff. The goal is a stable, repeatable deployment that can be opened and closed by front-line staff with minimal intervention.
 
-### 1. Prepare the hub
+### 1. Deploy the hub with Docker Compose
 
-This section is for the single Raspberry Pi that will host the dashboard and coordinate all nodes.
+The hub runs inside a container alongside an Eclipse Mosquitto MQTT broker. Nodes remain on bare Raspberry Pi OS due to GPIO/I2C hardware requirements.
 
-1. Unbox the Raspberry Pi that will be the hub.
-2. Flash Raspberry Pi OS Lite onto its microSD card.
-3. Insert the card, connect the hub to power and the local network, and boot it.
-4. Connect a monitor and keyboard for first setup, or enable SSH if you manage Raspberry Pis remotely.
-5. Log into the hub and clone this repository into `/opt/echotrace`:
-   ```
-   cd /opt
-   sudo git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git echotrace
-   sudo chown -R "$USER":"$USER" /opt/echotrace
-   ```
-6. Change into `/opt/echotrace`.
-7. Create a Python virtual environment and install dependencies:
-   ```
-   python3 -m venv .venv
-   . .venv/bin/activate
-   make install
-   ```
-8. Configure administrator credentials in the environment used by the hub service, including:
-   - `ECHOTRACE_ADMIN_USER`
-   - `ECHOTRACE_ADMIN_PASS`
-9. Install and enable Mosquitto on the hub:
-   ```
-   sudo apt install mosquitto mosquitto-clients
-   sudo systemctl enable --now mosquitto
-   ```
-10. Confirm the hub is reachable on the museum’s local network.
-11. Note the hub IP address by running:
-   ```
-   hostname -I
-   ```
+**Prerequisites:** Docker and Docker Compose installed on the hub Raspberry Pi. These steps require an active internet connection on the Pi, but this is only needed for initial setup. To install them, run these commands on the hub before continuing:
 
-At the end of this section, you should have one working Raspberry Pi that can host the dashboard and MQTT broker.
+```
+sudo apt update
+sudo apt install -y docker.io docker-compose-plugin
+sudo usermod -aG docker $USER
+```
+
+After running those commands, disconnect and reconnect to your SSH session (or reboot the Pi) for the Docker group change to take effect. You can verify the installation worked by running `docker compose version`. It should print a version number without errors.
+
+1. Clone this repository onto the hub:
+    ```
+    cd /opt
+    sudo git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git echotrace
+    sudo chown -R "$USER":"$USER" /opt/echotrace
+    cd /opt/echotrace
+    ```
+
+2. Create the environment file from the template and set your admin credentials:
+    ```
+    cp .env.example .env
+    ```
+
+    Open `.env` in a text editor (for example, `nano .env`) and replace the placeholder values with your own username and password. The file should look something like this after editing:
+
+    ```
+    ECHOTRACE_ADMIN_USER=galleryadmin
+    ECHOTRACE_ADMIN_PASS=S3cur3P@ssw0rd
+    ```
+
+    Save the file when done. These credentials protect the dashboard via HTTP Basic Auth.
+
+3. Start all services in detached mode (running in the background so you can keep using the terminal):
+    ```
+    docker compose up -d
+    ```
+
+    On the first run, Docker will download the hub image and Mosquitto broker image from the internet. This may take several minutes depending on your connection speed. Subsequent runs are much faster because the images are already cached locally.
+
+4. Verify everything is running:
+    ```
+    docker compose ps
+    curl http://localhost:8080/health
+    ```
+
+    `docker compose ps` should list both the hub and mosquitto containers with a status of "healthy" or "up". The health check command should return a response without errors. If it hangs or returns an error, wait another 30 seconds and try again. Docker containers can take a moment to fully start up.
+
+5. Open the dashboard at `http://<hub-ip>:8080/` in a browser and sign in with the admin credentials from `.env`.
+
+To stop all services and remove stored data (including Mosquitto broker state and analytics):
+```
+docker compose down -v
+```
+
+To restart after changes:
+```
+docker compose up -d --force-recreate
+```
 
 ### 2. Prepare each node
 
@@ -333,23 +364,25 @@ Prepare one node at a time. Do not try to configure all five at once.
 3. Insert the card, connect the node to power and the same local network as the hub, and boot it.
 4. Connect the speaker, distance sensor, LED, and optional haptic hardware.
 5. Clone this repository onto the node, typically at `/opt/echotrace-node`:
-   ```
-   cd /opt
-   sudo git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git echotrace-node
-   sudo chown -R "$USER":"$USER" /opt/echotrace-node
-   ```
+    ```
+    cd /opt
+    sudo git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git echotrace-node
+    sudo chown -R "$USER":"$USER" /opt/echotrace-node
+    ```
 6. Change into `/opt/echotrace-node`.
 7. Create a Python virtual environment and install dependencies:
-   ```
-   python3 -m venv .venv
-   . .venv/bin/activate
-   make install
-   ```
+    ```
+    python3 -m venv .venv
+    . .venv/bin/activate
+    make install
+    ```
+
+    The `make install` command reads the project's Makefile and runs `pip install -r requirements.txt`, which installs all Python packages needed by the node software.
 8. Review `pi_nodes/node_config.yaml` and set:
-   - the correct `node_id`
-   - the correct role for that device
-   - the correct GPIO pin assignments
-   - the hub hostname or IP for the MQTT broker
+    - the correct `node_id`
+    - the correct role for that device
+    - the correct GPIO pin assignments
+    - the hub hostname or IP for the MQTT broker (the Mosquitto container on the hub; you can find this by running `hostname -I` on the hub Pi)
 9. Label the physical node so its case matches the `node_id`.
 10. Repeat this section for each remaining node.
 
@@ -357,45 +390,41 @@ At the end of this section, each node should know its own identity and how to re
 
 ### 3. Configure services to start automatically
 
-Copy the provided systemd unit files, adjust paths if needed, and enable them:
+The hub runs via Docker Compose and does not use systemd (the Linux service manager that controls background processes). On each node, copy the provided systemd unit file, adjust paths if needed, and enable it so the node service starts automatically after reboot:
 
 ```
 sudo systemctl daemon-reload
-sudo systemctl enable --now echotrace-hub
 sudo systemctl enable --now echotrace-node
 ```
 
 For clarity:
 
-1. On the hub, copy `system/hub.service` to `/etc/systemd/system/echotrace-hub.service`.
-2. On each node, copy `system/node.service` to `/etc/systemd/system/echotrace-node.service`.
-3. Reload systemd with `sudo systemctl daemon-reload`.
-4. Enable the correct service on each device.
+1. On each node, copy `system/node.service` to `/etc/systemd/system/echotrace-node.service`.
+2. Reload systemd with `sudo systemctl daemon-reload`.
+3. Enable the service on each device.
 
 After enabling services, confirm success:
 
-1. Reboot the hub once and confirm the dashboard returns automatically.
+1. Confirm the hub dashboard is reachable at `http://<hub-ip>:8080/` and all nodes appear in the dashboard.
 2. Reboot a sample node once and confirm it reconnects and appears in the dashboard.
 3. If a device does not return automatically, run:
-   ```
-   sudo systemctl status echotrace-hub
-   ```
-   on the hub, or:
-   ```
-   sudo systemctl status echotrace-node
-   ```
-   on a node.
+    ```
+    sudo systemctl status echotrace-node
+    ```
+    on a node.
 
 ### 4. Load exhibit content
 
-1. Add content packs under `content-packs/`.
+Content packs are placed on the hub host filesystem under `content-packs/`. The Docker Compose setup creates a bind mount, which means the container reads files directly from that folder on the Pi rather than copying them inside the image. Any pack you add to that folder is immediately visible inside the container. There is no need to copy anything into a container.
+
+1. Add content packs under `content-packs/` on the hub (the host filesystem).
 2. Confirm each pack contains:
-   - `pack.yaml`
-   - audio files for each assigned node
-   - transcript HTML files for each assigned node and language
+    - `pack.yaml`
+    - audio files for each assigned node
+    - transcript HTML files for each assigned node and language
 3. Open **Change Story** in the dashboard and activate the pack.
 4. Review the validation checklist shown by the dashboard.
-   If files are missing, correct the pack before opening the exhibit.
+    If files are missing, correct the pack before opening the exhibit.
 
 At the end of this section, you should be able to sign into the dashboard and see at least one valid story pack.
 
@@ -432,10 +461,17 @@ If something goes wrong during the day:
 
 For regular operations:
 
-1. Export analytics CSV files periodically for reporting.
-2. Back up content packs and staff settings after major exhibition changes.
+1. Export analytics CSV files periodically for reporting (stored in the `hub_logs` Docker volume at `/app/hub/logs`).
+2. Back up content packs and staff settings after major exhibition changes. Content packs live on the host filesystem under `content-packs/`; Mosquitto broker data is stored in a Docker volume (run `docker compose run --rm mosquitto tar czf /tmp/mosquitto-backup.tar.gz -C /mosquitto/data .` to create a backup archive at `/tmp/mosquitto-backup.tar.gz` on the Pi, which you can copy elsewhere for safekeeping).
 3. Reprint visitor cards whenever a pack or language assignment changes.
 4. Review `docs/admin_playbook.md` and `docs/operator_cheat_sheet.md` for daily routines and troubleshooting guidance.
+
+To troubleshoot container issues:
+
+- View hub logs: `docker compose logs hub`
+- View Mosquitto broker logs: `docker compose logs mosquitto`
+- Restart just the hub (preserves Mosquitto state): `docker compose restart hub`
+- Rebuild after code changes: `docker compose up -d --force-recreate --build`
 
 ## License
 

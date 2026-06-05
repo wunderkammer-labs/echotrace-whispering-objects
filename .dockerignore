@@ -1,0 +1,35 @@
+# Git & version control
+.git/
+.gitignore
+.github/
+
+# Python caches
+*.pyc
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage*
+htmlcov/
+
+# Node / frontend
+node_modules/
+
+# Documentation (not needed in image)
+docs/
+CHANGELOG.md
+
+# Non-hub directories
+pi_nodes/
+system/
+fabrication/
+
+# IDE & editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker files (avoid recursive context bleed)
+docker-compose*.yml
+!.env.example

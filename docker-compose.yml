@@ -1,0 +1,46 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: echotrace-mosquitto
+    volumes:
+      - mosquitto_data:/mosquitto/data
+      - ./hub/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    expose:
+      - "1883"
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-t", "_test/", "-C", "1", "-W", "2"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  hub:
+    build:
+      context: .
+      dockerfile: hub/Dockerfile
+    container_name: echotrace-hub
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      - ECHOTRACE_ADMIN_USER=${ECHOTRACE_ADMIN_USER}
+      - ECHOTRACE_ADMIN_PASS=${ECHOTRACE_ADMIN_PASS}
+    volumes:
+      - ./content-packs:/app/content-packs:ro
+      - ./hub/config.yaml:/app/hub/config.yaml:ro
+      - hub_logs:/app/hub/logs
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  hub_logs:
+  mosquitto_data:
