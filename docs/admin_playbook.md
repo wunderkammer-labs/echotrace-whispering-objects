@@ -4,6 +4,10 @@ This playbook covers daily routines, accessibility management, troubleshooting, 
 
 This version assumes a small museum team with limited technical support. If you are unsure where to start during the day, begin with **Open Exhibit**. If something looks wrong, begin with **Fix an Issue**.
 
+**What is Mosquitto?**
+
+Mosquitto is an open-source message broker that runs as a background service on the hub computer. In this project it acts as the communication backbone between the hub dashboard and all Raspberry Pi node devices. The hub publishes commands through Mosquitto, and nodes publish their status, sensor readings, and trigger events back to the hub through it. If Mosquitto is not running, the dashboard cannot communicate with any objects in the gallery.
+
 ## Daily Start-Up Checklist
 
 1. **Inspect hardware**: Ensure Raspberry Pi nodes, sensors, speakers, and power supplies are connected and strain-free.
@@ -48,6 +52,8 @@ Start with the least disruptive action first.
 | Audio is distorted or silent | Confirm speaker wiring and amplifier power. Then open **Change Story** and confirm the active story pack is valid. If the pack is valid, lower the volume through **Support Visitors** for that object. |
 | The mystery object never unlocks | Open **Reports** and confirm that enough different whisper objects were triggered. If not, test the missing objects. If yes, review the `required_fragments_to_unlock` setting in `hub/config.yaml`. |
 | The dashboard will not open at all | On the hub, run `sudo systemctl status echotrace-hub` and `sudo systemctl status mosquitto`. If the hub service is running, confirm you are visiting the correct hub IP address. |
+| MQTT banner appears on every page (red warning about broker) | The hub cannot reach Mosquitto, the message broker that connects it to all gallery objects. See "What is Mosquitto?" above for context. Run `sudo systemctl status mosquitto` to check if it is running. If it shows as stopped, run `sudo systemctl start mosquitto`. If it keeps crashing, check the logs with `journalctl -u mosquitto --since "1 hour ago"`. |
+| Hub service fails to start with error about MQTT broker | The hub requires Mosquitto (the message broker described above) before it can start. First confirm mosquitto is running: `sudo systemctl status mosquitto`. If it is not running, start it with `sudo systemctl start mosquitto` and then restart the hub with `sudo systemctl restart echotrace-hub`. |
 | An object triggers even when nobody is nearby | Reposition the sensor to reduce reflections first. If the problem continues, adjust the node’s distance thresholds. |
 
 When in doubt:

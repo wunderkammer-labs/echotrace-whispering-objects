@@ -49,6 +49,7 @@ from .staff_settings import (
     push_undo_snapshot,
     save_staff_settings,
 )
+from .mqtt_health import get_mqtt_status
 
 ALLOWED_NODE_TEST_ACTIONS = frozenset({"sound", "light", "sensor", "reconnect"})
 
@@ -811,6 +812,18 @@ class DashboardContext:
             )
             return {}
 
+    def mqtt_status(self) -> dict:
+        """Return MQTT broker connectivity status."""
+        try:
+            return get_mqtt_status(self.config)
+        except Exception as exc:  # pragma: no cover - defensive
+            logging.getLogger(__name__).warning("Failed to check MQTT status: %s", exc)
+            return {
+                "connected": False,
+                "broker": f"{self.config.broker_host}:{self.config.broker_port}",
+                "error": str(exc),
+            }
+
 
 def create_app(config: HubConfig | None = None, hub_controller: Any | None = None) -> Flask:
     """Create and configure the Flask application."""
@@ -1000,6 +1013,7 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
             status_banner=ctx.status_banner(),
             recommended_task=ctx.recommended_task(),
             commissioning_status=ctx.commissioning_status(),
+            mqtt_status=ctx.mqtt_status(),
             title="Overview",
         )
 
@@ -1174,7 +1188,15 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
     @require_auth
     def api_health() -> Response:
         ctx = get_context()
-        return jsonify({"nodes": ctx.health_snapshot()})
+        mqtt_status = ctx.mqtt_status()
+        nodes = ctx.health_snapshot()
+        status = "degraded" if not mqtt_status.get("connected", False) else "ok"
+        return jsonify({
+            "status": status,
+            "mqtt_broker": mqtt_status,
+            "nodes": nodes,
+            "narrative_unlocked": bool(ctx.state_snapshot().get("unlocked")),
+        })
 
     @app.route("/api/state")
     @require_auth

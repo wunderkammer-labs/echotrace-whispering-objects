@@ -145,13 +145,32 @@ class HubListener:
 
     def start(self) -> None:
         """Connect to the MQTT broker and begin processing messages."""
-        LOGGER.info(
-            "Connecting to MQTT broker at %s:%s",
-            self._config.broker_host,
-            self._config.broker_port,
-        )
-        self._client.connect(self._config.broker_host, self._config.broker_port, keepalive=60)
-        self._client.loop_start()
+        max_retries = 3
+        backoff_s = 2.0
+        host = self._config.broker_host
+        port = self._config.broker_port
+        for attempt in range(1, max_retries + 1):
+            LOGGER.info(
+                "Connecting to MQTT broker at %s:%s (attempt %d/%d)",
+                host, port, attempt, max_retries,
+            )
+            try:
+                self._client.connect(host, port, keepalive=60)
+                self._client.loop_start()
+                LOGGER.info("MQTT broker at %s:%s is reachable.", host, port)
+                break
+            except Exception as exc:  # pragma: no cover - requires broker
+                LOGGER.warning(
+                    "MQTT broker at %s:%s is not reachable. Attempt %d/%d — %s",
+                    host, port, attempt, max_retries, exc,
+                )
+                if attempt < max_retries:
+                    time.sleep(backoff_s)
+        else:
+            raise RuntimeError(
+                f"Cannot start hub: MQTT broker at {host}:{port} is unavailable. "
+                f"Ensure mosquitto is installed and running."
+            )
         self._reconcile_stop.clear()
         self._reconcile_thread = threading.Thread(
             target=self._reconcile_loop,
@@ -169,6 +188,28 @@ class HubListener:
             self._reconcile_thread.join(timeout=1.0)
             self._reconcile_thread = None
         self._event_logger.close()
+
+    def _schedule_reconnect(self) -> None:
+        """Schedule a background reconnection attempt if MQTT is unavailable."""
+        reconnect_interval_s = 30.0
+
+        def _try_reconnect() -> None:
+            try:
+                self._client.connect(
+                    self._config.broker_host,
+                    self._config.broker_port,
+                    keepalive=60,
+                )
+                LOGGER.info("Reconnected to MQTT broker at %s:%s.",
+                            self._config.broker_host, self._config.broker_port)
+            except Exception as exc:  # pragma: no cover - requires broker
+                LOGGER.warning(
+                    "Reconnection attempt failed (%s). Retrying in %.0fs.",
+                    exc, reconnect_interval_s,
+                )
+                threading.Timer(reconnect_interval_s, _try_reconnect).start()
+
+        threading.Timer(reconnect_interval_s, _try_reconnect).start()
 
     def run_forever(self) -> None:
         """Run the listener until interrupted."""
@@ -355,7 +396,8 @@ class HubListener:
         del client
         code = _reason_code_value(reason_code)
         if code != 0:
-            LOGGER.warning("Unexpected disconnection from MQTT broker (rc=%s).", reason_code)
+            LOGGER.warning("Unexpected disconnection from MQTT broker (rc=%s). Scheduling reconnection.", reason_code)
+            self._schedule_reconnect()
         else:
             LOGGER.info("Disconnected from MQTT broker.")
 

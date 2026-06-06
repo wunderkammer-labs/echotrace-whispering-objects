@@ -12,6 +12,7 @@
 - Read the red cards first.
 - Follow the action sentence shown on each card.
 - If a node is stale, wait for auto-retry or press **Reconnect**.
+- If you see a red banner about Mosquitto at the top of the page, check that it is running. See the Admin Playbook for details.
 
 ## Common tasks
 - Rename objects: **Setup Wizard**

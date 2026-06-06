@@ -1,6 +1,16 @@
 {% extends 'base.html' %}
 {% block content %}
 <div class="dashboard-priority">
+{% if mqtt_status and not mqtt_status.connected %}
+<div class="alert-banner mt-sm" role="alert">
+    <span class="status-dot danger dot-sm"></span>
+    <div class="flex-1">
+        <p class="fs-13 text-danger fw-600 mb-025">MQTT broker is not connected</p>
+        <p class="text-muted-sm mt-025">{{ mqtt_status.error or "The hub cannot communicate with nodes." }}</p>
+    </div>
+    <a class="button-link secondary btn-sm" href="{{ url_for('problems_page') }}">Troubleshoot</a>
+</div>
+{% endif %}
     <article class="priority-action">
         <h2>{{ recommended_task.title }}</h2>
         <p class="text-muted-sm max-w-56ch">{{ recommended_task.detail }}</p>

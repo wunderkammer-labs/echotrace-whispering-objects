@@ -341,13 +341,30 @@ class NodeService:
             return
         broker_host = str(self._raw_config.get("broker_host", "localhost"))
         broker_port = int(self._raw_config.get("broker_port", 1883))
-        LOGGER.info("Connecting to MQTT broker at %s:%s", broker_host, broker_port)
-        try:
-            self._mqtt.connect(broker_host, broker_port, keepalive=60)
-            if hasattr(self._mqtt, "loop_start"):
-                self._mqtt.loop_start()
-        except Exception as exc:  # pragma: no cover - requires broker
-            LOGGER.error("Failed to connect to MQTT broker: %s", exc)
+        max_retries = 3
+        backoff_s = 2.0
+        for attempt in range(1, max_retries + 1):
+            LOGGER.info(
+                "Connecting to MQTT broker at %s:%s (attempt %d/%d)",
+                broker_host, broker_port, attempt, max_retries,
+            )
+            try:
+                self._mqtt.connect(broker_host, broker_port, keepalive=60)
+                if hasattr(self._mqtt, "loop_start"):
+                    self._mqtt.loop_start()
+                LOGGER.info("Connected to MQTT broker at %s:%s.", broker_host, broker_port)
+                return
+            except Exception as exc:  # pragma: no cover - requires broker
+                LOGGER.warning(
+                    "MQTT connection attempt %d/%d failed: %s",
+                    attempt, max_retries, exc,
+                )
+                if attempt < max_retries:
+                    time.sleep(backoff_s)
+        LOGGER.warning(
+            "MQTT broker unreachable at %s:%s. Node will continue running but cannot receive commands or report status.",
+            broker_host, broker_port,
+        )
 
     def _on_connect(
         self,
