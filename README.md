@@ -355,65 +355,145 @@ To restart after changes:
 docker compose up -d --force-recreate
 ```
 
-### 2. Prepare each node
+### 2. Provision each node
 
-Prepare one node at a time. Do not try to configure all five at once.
+Use the automated provisioning script to set up each Raspberry Pi node in one step. The script handles system packages, user creation, application installation, configuration, and systemd service setup — running it twice will not break anything or duplicate work.
 
-1. Unbox one Raspberry Pi node.
-2. Flash Raspberry Pi OS Lite onto its microSD card.
-3. Insert the card, connect the node to power and the same local network as the hub, and boot it.
-4. Connect the speaker, distance sensor, LED, and optional haptic hardware.
-5. Clone this repository onto the node, typically at `/opt/echotrace-node`:
-    ```
-    cd /opt
-    sudo git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git echotrace-node
-    sudo chown -R "$USER":"$USER" /opt/echotrace-node
-    ```
-6. Change into `/opt/echotrace-node`.
-7. Create a Python virtual environment and install dependencies:
-    ```
-    python3 -m venv .venv
-    . .venv/bin/activate
-    make install
-    ```
+**Prerequisites for each node:**
 
-    The `make install` command reads the project's Makefile and runs `pip install -r requirements.txt`, which installs all Python packages needed by the node software.
-8. Review `pi_nodes/node_config.yaml` and set:
-    - the correct `node_id`
-    - the correct role for that device
-    - the correct GPIO pin assignments
-    - the hub hostname or IP for the MQTT broker (the Mosquitto container on the hub; you can find this by running `hostname -I` on the hub Pi)
-9. Label the physical node so its case matches the `node_id`.
-10. Repeat this section for each remaining node.
+1. Flash **Raspberry Pi OS Lite** onto the microSD card using the [Raspberry Pi Imager tool](https://www.raspberrypi.com/software/).
+2. Before writing the image, click the gear icon (Settings) in Raspberry Pi Imager and enable SSH. Choose "Use password authentication" and set a password you will remember. If you are not using Imager, create an empty file named `ssh` (no extension) on the boot partition of the flashed card.
+3. Insert the card into the Raspberry Pi and connect it to power and the same local network as the hub.
+4. Boot the Pi and note its IP address (run `hostname -I` on the device, or check your router's DHCP table).
 
-At the end of this section, each node should know its own identity and how to reach the hub.
+**Getting the provisioning script onto the node:**
 
-### 3. Configure services to start automatically
+Choose one of these methods before running the script:
 
-The hub runs via Docker Compose and does not use systemd (the Linux service manager that controls background processes). On each node, copy the provided systemd unit file, adjust paths if needed, and enable it so the node service starts automatically after reboot:
-
-```
-sudo systemctl daemon-reload
-sudo systemctl enable --now echotrace-node
+**Option A — Clone from GitHub (requires internet on the node network):**
+```bash
+sudo git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git /opt/echotrace-provision
 ```
 
-For clarity:
+**Option B — Copy from a USB drive (for air-gapped networks):**
+Insert the USB drive containing the repository. Raspberry Pi OS usually mounts it under `/media/$USER/<volume_name>/`. Find the mount point with `ls /media/$USER/`, then copy the script:
+```bash
+sudo cp /media/$USER/<usb-volume>/echotrace-whispering-objects/scripts/provision-node.sh /tmp/
+sudo chmod +x /tmp/provision-node.sh
+```
 
-1. On each node, copy `system/node.service` to `/etc/systemd/system/echotrace-node.service`.
-2. Reload systemd with `sudo systemctl daemon-reload`.
-3. Enable the service on each device.
+If the drive does not auto-mount, plug it in and run `lsblk` to find the device name (e.g., `/dev/sda1`), then mount it manually:
+```bash
+sudo mkdir -p /mnt/usb
+sudo mount /dev/sda1 /mnt/usb
+```
 
-After enabling services, confirm success:
+**Provisioning modes:**
 
-1. Confirm the hub dashboard is reachable at `http://<hub-ip>:8080/` and all nodes appear in the dashboard.
-2. Reboot a sample node once and confirm it reconnects and appears in the dashboard.
-3. If a device does not return automatically, run:
-    ```
-    sudo systemctl status echotrace-node
-    ```
-    on a node.
+The script supports two modes of operation: interactive (prompts for each setting) and non-interactive (all values provided via flags). Choose whichever fits your workflow.
 
-### 4. Load exhibit content
+#### Interactive provisioning (recommended for first-time setup)
+
+SSH into the node, change to the directory where you placed the script, then run:
+
+```bash
+sudo bash /opt/echotrace-provision/scripts/provision-node.sh
+```
+
+The script will prompt you for:
+
+| Prompt | Default | Notes |
+|--------|---------|-------|
+| Node ID | _(required)_ | Unique identifier for this object (e.g., `object1`, `mystery-chapter`) |
+| MQTT Broker address | _(empty)_ | Hub's LAN IP — find it with `hostname -I` on the hub Pi |
+| LED GPIO pin | `18` | Must be a PWM-capable pin (a pin that supports variable brightness control, such as GPIO 12 or 18) |
+| Haptic motor GPIO pin | `23` or `none` | Set to `none` if no haptic motor is installed |
+
+After provisioning completes, you'll see a summary of the configuration and service status.
+
+#### Non-interactive provisioning (recommended for bulk setup)
+
+When setting up multiple nodes or automating deployment, provide all values via flags:
+
+```bash
+sudo bash /opt/echotrace-provision/scripts/provision-node.sh \
+  --node-id object1 \
+  --broker-host 192.168.1.42 \
+  --led-pin 18 \
+  --haptic-pin 23
+```
+
+Available flags:
+
+| Flag | Description |
+|------|-------------|
+| `--node-id ID` | Set the node's unique identifier |
+| `--broker-host HOST` | MQTT broker address (hub IP on LAN) |
+| `--led-pin PIN` | GPIO pin number for the LED |
+| `--haptic-pin PIN` | GPIO pin number for the haptic motor, or `none` |
+| `--local PATH` | Use a local copy of the repository instead of cloning from git (for air-gapped deployment) |
+| `--dry-run` | Show what would be done without making any changes |
+
+#### Air-gapped deployment
+
+If your museum has no internet access on the node network, prepare a local copy of the repository on a USB drive or shared folder, then provision with:
+
+```bash
+sudo bash /opt/echotrace-provision/scripts/provision-node.sh \
+  --node-id object2 \
+  --broker-host 192.168.1.42 \
+  --led-pin 18 \
+  --haptic-pin none \
+  --local /mnt/usb/echotrace-whispering-objects
+```
+
+#### Dry-run mode
+
+Before running provisioning on a real node, test the script with `--dry-run` to verify it would work correctly:
+
+```bash
+sudo bash /opt/echotrace-provision/scripts/provision-node.sh --dry-run
+```
+
+This runs all checks and prints every command that would be executed, without modifying the system. Useful for validating the script works on your OS version before committing to a full provisioning run.
+
+#### What the script does
+
+The provisioning script performs these steps in order:
+
+1. **Preflight checks** — Detects Raspberry Pi hardware, confirms Debian-based OS, verifies Python 3.10+, checks disk space (>2 GB free), and confirms root privileges.
+2. **System packages** — Installs git, build-essential, mosquitto client libraries, i2c-tools, GPIO utilities, and other dependencies via apt.
+3. **I2C/UART enablement** — Edits `/boot/firmware/config.txt` (Bookworm) to enable I2C for the VL53L1X sensor and UART serial communication.
+4. **User creation** — Creates a limited `echotrace-node` system user with access to i2c, gpio, and dialout groups.
+5. **Application install** — Clones (or copies) the repository to `/opt/echotrace-node`, creates a Python virtual environment at `.venv`, and installs node-specific dependencies from `scripts/node-requirements.txt`.
+6. **Configuration generation** — Creates `pi_nodes/node_config.yaml` with your settings and sensible defaults for proximity thresholds, audio volume, and accessibility options.
+7. **Systemd service** — Installs the service unit file to `/etc/systemd/system/echotrace-node.service`, enables it on boot, and starts the service immediately.
+
+Every step is safe to repeat: running the script a second time will detect existing resources (user, venv, service) and skip them rather than failing or duplicating work.
+
+#### Verifying provisioning
+
+After provisioning completes on each node:
+
+```bash
+# Check that the service is running
+sudo systemctl status echotrace-node
+
+# Follow live logs (press Ctrl+C to return to your prompt)
+sudo journalctl -u echotrace-node --follow
+```
+
+Then confirm the node appears in the hub dashboard at `http://<hub-ip>:8080/`. If a node does not appear after a few minutes, check:
+
+- The node and hub are on the same network
+- The broker host in `node_config.yaml` matches the hub's IP address
+- Firewall rules allow MQTT traffic on port 1883 between nodes and hub
+
+#### Repeat for each node
+
+Prepare one node at a time. Do not try to configure all five simultaneously. After provisioning is complete for all nodes, proceed to **Load exhibit content** below.
+
+### 3. Load exhibit content
 
 Content packs are placed on the hub host filesystem under `content-packs/`. The Docker Compose setup creates a bind mount, which means the container reads files directly from that folder on the Pi rather than copying them inside the image. Any pack you add to that folder is immediately visible inside the container. There is no need to copy anything into a container.
 

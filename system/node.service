@@ -8,7 +8,7 @@ Type=simple
 Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-/etc/default/echotrace-node
 WorkingDirectory=/opt/echotrace-node
-ExecStart=/usr/bin/env python3 -m pi_nodes.node_service
+ExecStart=/opt/echotrace-node/.venv/bin/python -m pi_nodes.node_service
 Restart=on-failure
 RestartSec=5
 
