@@ -2,7 +2,7 @@
 
 # echotrace: Whispering Objects
 
-EchoTrace is an interactive storytelling installation designed for museums, galleries, and cultural heritage sites. It transforms objects into whispering narrators that share fragments of a larger story when visitors come near. Each “whisper node” uses a Raspberry Pi, a distance sensor, an LED, and a speaker to respond to movement and create a multisensory experience of curiosity and discovery.
+EchoTrace is an interactive storytelling installation designed for museums, galleries, and cultural heritage sites. It transforms objects into whispering narrators that share fragments of a larger story when visitors come near. Each “whisper node” (a small computer that detects visitors and plays audio) uses a Raspberry Pi, a distance sensor, an LED, and a speaker to respond to movement and create a multisensory experience of curiosity and discovery.
 
 As visitors explore, they hear pieces of a hidden story scattered among several artifacts. When enough fragments have been heard, a “mystery object” plays a final chapter that connects the pieces into a shared conclusion. Every step and pause becomes part of the interpretive process. Visitors learn through movement, listening, and reflection.
 
@@ -11,7 +11,7 @@ For museum staff, EchoTrace is designed to be easy to manage and adaptable to di
 ## Features
 
 - **Distributed architecture (hub and nodes)**  
-  The system includes a central “hub” Raspberry Pi and five “node” devices: four whispering objects and one mystery object. The hub manages coordination, content, and analytics, while each node handles sensing and playback. Communication uses **MQTT (Message Queuing Telemetry Transport)**, a lightweight messaging protocol common in Internet of Things systems. MQTT allows reliable communication across the local network even without internet access.
+  The system includes a central “hub” Raspberry Pi and five “node” devices: four whispering objects and one mystery object. The hub manages coordination, content, and analytics, while each node handles sensing and playback. Communication uses **MQTT (Message Queuing Telemetry Transport)**, a lightweight messaging protocol common in Internet of Things systems. The hub runs an open-source program called Mosquitto to handle this messaging locally. Mosquitto acts as the communication backbone between the dashboard and all Raspberry Pi node devices: the hub publishes commands through it, and nodes send their status, sensor readings, and trigger events back to the hub. MQTT allows reliable communication across the local network even without internet access.
 
 - **Proximity-responsive storytelling**  
   Each node uses a **VL53L1X time-of-flight sensor** to detect distance. At a distance, the object emits a faint whisper. As a visitor approaches, the story becomes clear and audible. This shifting soundscape connects movement and interpretation, making space and curiosity part of the learning experience.
@@ -143,6 +143,32 @@ The admin dashboard provides clear, real-time control over the installation. It 
 ![Analytics](hub/templates/screenshots/analytics.png)  
 *Analytics — Displays engagement statistics including mystery unlock status, triggered fragment count, and recent activity metrics. Administrators can export raw event data as CSV for evaluation and reporting.*
 
+## Documentation
+
+The following guides are organized by who they are for and what you need to do. Use this section to find the right guide before diving into setup or daily operations.
+
+### For technicians building the exhibit
+
+- **Hardware Setup Guide** (`docs/hardware_setup.md`) - Complete wiring diagrams, component list (bill of materials), physical installation steps, and software configuration for both hub and node Raspberry Pis. Start here if you are assembling hardware from scratch.
+
+### For museum staff running the exhibit daily
+
+- **Admin Playbook** (`docs/admin_playbook.md`) - Daily start-up checklist, troubleshooting guide with common problems and solutions, accessibility management, maintenance schedule, backup procedures, and security notes. This is the main reference for day-to-day operations.
+- **Operator Cheat Sheet** (`docs/operator_cheat_sheet.md`) - Quick-reference card for opening the exhibit each morning, handling common issues, and performing routine tasks. Keep this handy during gallery hours.
+
+### For staff creating or changing story content
+
+- **Content Pack Authoring Guide** (`docs/content_pack_guide.md`) - Step-by-step instructions for building a new story pack from scratch: directory layout, YAML metadata schema, audio and transcript authoring tips, naming conventions, and safe deployment workflow. Written for non-programmers who need to create or edit exhibition content.
+
+### For staff configuring accessibility
+
+- **Accessibility Guide** (`docs/accessibility_guide.md`) - Explains global settings (captions, high contrast, sensory-friendly mode, quiet hours), presets for different visitor needs, per-node overrides, and how transcripts and QR codes work with the accessibility system.
+
+### For designers, evaluators, and project partners
+
+- **Interpretive Design** (`docs/interpretive_design.md`) - The learning theory behind EchoTrace: constructivism, embodied cognition, collaborative discovery, and the visitor journey from approach to reflection. Useful for understanding why the system is designed the way it is.
+- **Evaluation Metrics** (`docs/evaluation_metrics.md`) - Explains what data the system collects (heartbeat events, fragment triggers, narrative unlocks), how the dashboard summarizes engagement, privacy safeguards, and recommended evaluation practices for formative assessment.
+
 ## Hardware Checklist
 
 | Role | Core Hardware |
@@ -210,7 +236,7 @@ If you do not yet have Raspberry Pi OS installed, Docker configured on the hub, 
 ### Quick Start for museum staff
 
 1. Power on the hub Raspberry Pi first.
-    Wait about one minute for Docker to start the dashboard and Mosquitto containers. If this is the first time you have run `docker compose up`, it may take longer because Docker needs to download the container images from the internet.
+    Wait about one minute for Docker (a tool that packages software into isolated environments called containers) to start the dashboard and Mosquitto containers. If this is the first time you have run `docker compose up`, it may take longer because Docker needs to download the container images from the internet.
 
 2. Power on each node Raspberry Pi.
     The nodes should begin checking in automatically after boot.
@@ -544,7 +570,7 @@ For regular operations:
 1. Export analytics CSV files periodically for reporting (stored in the `hub_logs` Docker volume at `/app/hub/logs`).
 2. Back up content packs and staff settings after major exhibition changes. Content packs live on the host filesystem under `content-packs/`; Mosquitto broker data is stored in a Docker volume (run `docker compose run --rm mosquitto tar czf /tmp/mosquitto-backup.tar.gz -C /mosquitto/data .` to create a backup archive at `/tmp/mosquitto-backup.tar.gz` on the Pi, which you can copy elsewhere for safekeeping).
 3. Reprint visitor cards whenever a pack or language assignment changes.
-4. Review `docs/admin_playbook.md` and `docs/operator_cheat_sheet.md` for daily routines and troubleshooting guidance.
+4. See the **Documentation** section above for a full list of guides organized by audience, or review `docs/admin_playbook.md` and `docs/operator_cheat_sheet.md` for daily routines and troubleshooting guidance.
 
 To troubleshoot container issues:
 
