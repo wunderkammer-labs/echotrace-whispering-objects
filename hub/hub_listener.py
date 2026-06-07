@@ -20,6 +20,7 @@ except ImportError:  # pragma: no cover - executed in environments without paho-
     mqtt = None  # type: ignore[assignment]
 
 from .config_loader import HubConfig, load_config
+from .errors import ConfigPushError
 from .event_logging import CsvEventLogger
 from .mqtt_topics import (
     ack_wildcard,
@@ -52,14 +53,6 @@ def _reason_code_value(reason_code: object) -> int:
     if isinstance(reason_code, int):
         return reason_code
     return int(str(reason_code))
-
-
-class ConfigPushError(RuntimeError):
-    """Raised when a configuration push cannot complete."""
-
-    def __init__(self, message: str, status_code: int = 409) -> None:
-        super().__init__(message)
-        self.status_code = status_code
 
 
 @dataclass
@@ -106,7 +99,7 @@ class HubListener:
         mqtt_client: Optional[mqtt_types.Client] = None,
     ) -> None:
         if mqtt is None:
-            raise RuntimeError("paho-mqtt must be installed to run the hub listener.")
+            raise RuntimeError("mqtt_missing")
 
         self._config = config or load_config()
         self._client = mqtt_client or _build_mqtt_client()
@@ -237,7 +230,7 @@ class HubListener:
         success = results.get(node_id, False)
         if not success:
             raise ConfigPushError(
-                f"Configuration push to {node_id} failed to apply.", status_code=502
+                "config_push_failed", status_code=502, node_id=node_id
             )
         return True
 
@@ -288,7 +281,7 @@ class HubListener:
         with self._ack_lock:
             if node_id in self._ack_events:
                 raise ConfigPushError(
-                    f"Configuration push already in progress for {node_id}.", status_code=409
+                    "config_push_already_in_progress", status_code=409, node_id=node_id
                 )
             self._ack_events[node_id] = ack_event
 
@@ -298,8 +291,7 @@ class HubListener:
             with self._ack_lock:
                 self._ack_events.pop(node_id, None)
             raise ConfigPushError(
-                f"Unable to publish configuration to {node_id} (rc={info.rc}).",
-                status_code=502,
+                "config_publish_error", status_code=502, node_id=node_id
             )
 
         LOGGER.info("Pushed configuration to %s, awaiting acknowledgement.", node_id)
@@ -307,8 +299,7 @@ class HubListener:
             if ack_event.status != "ok":
                 detail = ack_event.detail or ack_event.status
                 raise ConfigPushError(
-                    f"Configuration push to {node_id} failed: {detail}.",
-                    status_code=502,
+                    "config_push_failed", status_code=502, node_id=node_id
                 )
             self._event_logger.record_event("config_push_ok", node_id, message)
             with self._state_lock:
@@ -320,8 +311,7 @@ class HubListener:
         with self._ack_lock:
             self._ack_events.pop(node_id, None)
         raise ConfigPushError(
-            f"Configuration push to {node_id} timed out after {timeout:.1f}s.",
-            status_code=504,
+            "config_push_timeout", status_code=504, node_id=node_id
         )
 
     def reset_state(self) -> None:

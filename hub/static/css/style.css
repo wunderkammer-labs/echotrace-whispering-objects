@@ -963,6 +963,18 @@ form.inline {
     color: var(--danger);
 }
 
+input.field-valid,
+select.field-valid {
+    border-color: var(--success-border);
+    box-shadow: 0 0 0 1px var(--success-border);
+}
+
+input.field-invalid,
+select.field-invalid {
+    border-color: var(--danger-border);
+    box-shadow: 0 0 0 1px var(--danger-border);
+}
+
 form.is-busy button[type="submit"],
 form.is-busy button:not([type]) {
     opacity: 0.8;

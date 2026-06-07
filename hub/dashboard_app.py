@@ -38,7 +38,7 @@ from .accessibility_store import (
 )
 from .config_loader import HubConfig, load_config
 from .content_manager import ContentManager, ContentPack, MediaAsset, PackValidationReport
-from .hub_listener import ConfigPushError
+from .errors import ConfigPushError, resolve_operational_error
 from .event_logging import CsvEventLogger, summarize_events
 from .narrative_state import NarrativeState
 from .staff_settings import (
@@ -728,7 +728,7 @@ class DashboardContext:
     def push_config_to_node(self, node_id: str, payload: dict[str, Any]) -> bool:
         controller = self.hub_controller
         if controller is None:
-            raise ConfigPushError("Hub controller unavailable.", status_code=503)
+            raise ConfigPushError("controller_unavailable", status_code=503)
         try:
             return bool(controller.push_node_config(node_id, payload))
         except ConfigPushError:
@@ -736,8 +736,7 @@ class DashboardContext:
         except Exception as exc:  # pragma: no cover - defensive logging
             logging.getLogger(__name__).warning("Failed to push config to %s: %s", node_id, exc)
             raise ConfigPushError(
-                f"Unexpected error while pushing configuration to {node_id}: {exc}",
-                status_code=502,
+                "unexpected_push_error", status_code=502, node_id=node_id
             ) from exc
 
     def push_accessibility_configs(self) -> dict[str, bool]:
@@ -904,7 +903,7 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
             if request.method in {"POST", "PUT", "PATCH", "DELETE"} and not _is_same_origin_request(
                 request
             ):
-                abort(403, description="Cross-origin requests are not allowed for state changes.")
+                abort(403, description="Please try that action again from the dashboard.")
             expected = get_expected_credentials()
             if not expected:
                 return func(*args, **kwargs)
@@ -1226,13 +1225,14 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         node_id = _require_known_node_id(ctx, _require_field(data, "node_id"))
         payload = data.get("payload")
         if not isinstance(payload, dict):
-            abort(400, description="payload must be an object")
+            abort(400, description="Please try that action again.")
         app.logger.info("Configuration push requested for %s: %s", node_id, payload)
         try:
             acknowledged = ctx.push_config_to_node(node_id, payload)
         except ConfigPushError as exc:
-            app.logger.warning("Configuration push to %s failed: %s", node_id, exc)
-            abort(getattr(exc, "status_code", 409), description=str(exc))
+            app.logger.warning("Config push failed for %s [%s]: %s", node_id, exc.args[0], exc)
+            operational_msg = resolve_operational_error(exc, node_id=node_id)
+            abort(getattr(exc, "status_code", 409), description=operational_msg)
         return jsonify({"ok": acknowledged, "acknowledged": acknowledged, "node_id": node_id})
 
     @app.route("/api/apply-preset", methods=["POST"])
@@ -1254,11 +1254,11 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         elif "global" in data:
             global_settings = data["global"]
             if not isinstance(global_settings, dict):
-                abort(400, description="global must be an object")
+                abort(400, description="Please try that action again.")
             ctx.snapshot_for_undo()
             profiles.setdefault("global", {}).update(global_settings)
         else:
-            abort(400, description="Provide preset_name or global settings to apply.")
+            abort(400, description="Please choose a preset or provide settings to apply.")
 
         try:
             ensure_quiet_hours_valid(profiles.setdefault("global", {}).get("quiet_hours"))
@@ -1284,7 +1284,7 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         node_id = _require_known_node_id(ctx, _require_field(data, "node_id"))
         overrides = data.get("overrides")
         if not isinstance(overrides, dict):
-            abort(400, description="overrides must be an object")
+            abort(400, description="Please try that action again.")
 
         ctx.snapshot_for_undo()
         set_per_node_override(ctx.accessibility, node_id, overrides)
@@ -1384,7 +1384,7 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         data = _require_json(request)
         names = data.get("names")
         if not isinstance(names, dict):
-            abort(400, description="names must be an object")
+            abort(400, description="Please try that action again.")
         ctx.snapshot_for_undo()
         ctx.apply_node_names({str(node_id): str(value) for node_id, value in names.items()})
         return jsonify(
@@ -1406,7 +1406,9 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         try:
             acknowledged = ctx.push_config_to_node(node_id, payload)
         except ConfigPushError as exc:
-            abort(getattr(exc, "status_code", 409), description=str(exc))
+            app.logger.warning("Node test push failed for %s [%s]: %s", node_id, exc.args[0], exc)
+            operational_msg = resolve_operational_error(exc, node_id=node_id)
+            abort(getattr(exc, "status_code", 409), description=operational_msg)
         if acknowledged:
             ctx.note_node_test_success(node_id, action)
         display_name = ctx.display_name_for(
@@ -1436,7 +1438,7 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         try:
             preset = ctx.apply_operation_preset(preset_key)
         except KeyError as exc:
-            abort(404, description=str(exc))
+            abort(404, description="This preset isn't available. Choose a different one.")
         label = str(preset.get("label", preset_key))
         ctx.note_operation_preset_applied(label)
         push_results = ctx.push_accessibility_configs()
@@ -1457,7 +1459,7 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         latest = logger.latest_csv()
         logger.close()
         if latest is None or not latest.exists():
-            abort(404, description="No analytics CSV available yet.")
+            abort(404, description="No analytics data is available yet.")
         return send_file(latest, mimetype="text/csv", as_attachment=True, download_name=latest.name)
 
     @app.route("/api/analytics/summary")
@@ -1510,6 +1512,78 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         response.headers["WWW-Authenticate"] = 'Basic realm="EchoTrace"'
         return cast(WerkzeugResponse, response)
 
+    # --- Global error handlers -----------------------------------------------
+
+    @app.errorhandler(400)
+    def handle_bad_request(exc: Exception) -> Response | tuple[Response, int]:
+        msg = resolve_operational_error(exc) if hasattr(exc, "description") else str(exc)
+        return _error_response(msg, 400)
+
+    @app.errorhandler(403)
+    def handle_forbidden(exc: Exception) -> Response | tuple[Response, int]:
+        return _error_response("Access to that action is not allowed.", 403)
+
+    @app.errorhandler(404)
+    def handle_not_found(exc: Exception) -> Response | tuple[Response, int]:
+        return _error_response("The page you are looking for cannot be found.", 404)
+
+    @app.errorhandler(500)
+    def handle_internal_error(exc: Exception) -> Response | tuple[Response, int]:
+        app.logger.exception("Unhandled server error")
+        return _error_response("Something went wrong on our end. Please try again in a moment.", 500)
+
+    @app.errorhandler(502)
+    def handle_bad_gateway(exc: Exception) -> Response | tuple[Response, int]:
+        return _error_response("The hub is having trouble connecting. Try refreshing the page.", 502)
+
+    @app.errorhandler(503)
+    def handle_unavailable(exc: Exception) -> Response | tuple[Response, int]:
+        return _error_response("The hub is temporarily unavailable. Refresh and try again.", 503)
+
+    @app.errorhandler(504)
+    def handle_gateway_timeout(exc: Exception) -> Response | tuple[Response, int]:
+        return _error_response("The request took too long. Please try again.", 504)
+
+    # --- Node config endpoints -----------------------------------------------
+
+    @app.route("/api/node-config/validate", methods=["POST"])
+    @require_auth
+    def api_validate_node_config() -> Response:
+        from pi_nodes.config_validator import validate_node_config as _validate
+
+        data = _require_json(request)
+        node_id = data.get("node_id")
+        config = data.get("config")
+        if not isinstance(config, dict):
+            abort(400, description="Configuration must be provided as an object.")
+        valid, errors = _validate(config)
+        result: dict[str, Any] = {"valid": valid, "errors": errors}
+        if valid and node_id:
+            known_ids = get_context().known_node_ids()
+            if not known_ids or str(node_id) in known_ids:
+                result["message"] = "Configuration is ready to push."
+        return jsonify(result)
+
+    @app.route("/api/node-config/<path:node_id>/current")
+    @require_auth
+    def api_get_current_config(node_id: str) -> Response | tuple[Response, int]:
+        ctx = get_context()
+        controller = ctx.hub_controller
+        if controller is None:
+            return jsonify({"error": "Hub controller unavailable."}), 503
+        # Try to get the last pushed config from the controller's state.
+        desired_configs = getattr(controller, "_desired_configs", {})
+        current_config = desired_configs.get(node_id)
+        if current_config is None:
+            return jsonify({"error": "No configuration found for this object yet."}), 404
+        return jsonify({"node_id": node_id, "config": current_config})
+
+    def _error_response(message: str, status_code: int) -> Response | tuple[Response, int]:
+        """Return JSON for API requests or an HTML error page otherwise."""
+        if request.content_type and "application/json" in request.content_type:
+            return jsonify({"error": message}), status_code
+        return render_template("error.html", title="Error", error_message=message, status_code=status_code), status_code
+
     return app
 
 
@@ -1521,17 +1595,17 @@ def _auth_required_response() -> WerkzeugResponse:
 
 def _require_json(req: Request) -> dict[str, Any]:
     if not req.is_json:
-        abort(400, description="Expected JSON body.")
+        abort(400, description=resolve_operational_error(ValueError("json_required")))
     data = req.get_json()
     if not isinstance(data, dict):
-        abort(400, description="JSON body must be an object.")
+        abort(400, description=resolve_operational_error(ValueError("json_required")))
     return data
 
 
 def _require_field(data: dict[str, Any], field_name: str) -> str:
     value: object = data.get(field_name)
     if not isinstance(value, str) or not value:
-        abort(400, description=f"Field '{field_name}' is required.")
+        abort(400, description=resolve_operational_error(ValueError("field_required")))
     return value
 
 
@@ -1539,7 +1613,7 @@ def _require_pack_validation(ctx: DashboardContext, pack_name: str) -> PackValid
     try:
         return ctx.pack_validation(pack_name)
     except FileNotFoundError:
-        abort(404, description=f"Content pack '{pack_name}' not found.")
+        abort(404, description=resolve_operational_error(ValueError("node_not_found")))
     except ValueError as exc:
         abort(400, description=str(exc))
 
@@ -1547,15 +1621,14 @@ def _require_pack_validation(ctx: DashboardContext, pack_name: str) -> PackValid
 def _require_node_test_action(data: dict[str, Any]) -> str:
     action = _require_field(data, "action").strip().lower()
     if action not in ALLOWED_NODE_TEST_ACTIONS:
-        allowed = ", ".join(sorted(ALLOWED_NODE_TEST_ACTIONS))
-        abort(400, description=f"Field 'action' must be one of: {allowed}.")
+        abort(400, description=resolve_operational_error(ValueError("invalid_action")))
     return action
 
 
 def _require_known_node_id(ctx: DashboardContext, node_id: str) -> str:
     known_node_ids = ctx.known_node_ids()
     if known_node_ids and node_id not in known_node_ids:
-        abort(404, description=f"Node '{node_id}' is not known to the current exhibit.")
+        abort(404, description=resolve_operational_error(ValueError("node_not_found")))
     return node_id
 
 

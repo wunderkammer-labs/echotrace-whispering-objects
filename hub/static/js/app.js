@@ -390,5 +390,190 @@
                 form.addEventListener('submit', submitApiForm);
             });
         }
+
+        // --- Node config form ---------------------------------------------------
+
+        const configFieldMap = [
+            { inputId: 'cfg-node-id', name: 'node_id' },
+            { inputId: 'cfg-role', name: 'role' },
+            { inputId: 'cfg-led-pin', name: 'gpio.led_pin' },
+            { inputId: 'cfg-haptic-pin', name: 'gpio.haptic_pin' },
+            { inputId: 'cfg-prox-min', name: 'proximity.min_mm' },
+            { inputId: 'cfg-prox-max', name: 'proximity.max_mm' },
+            { inputId: 'cfg-story-threshold', name: 'proximity.story_threshold_mm' },
+            { inputId: 'cfg-hysteresis', name: 'proximity.hysteresis_mm' },
+            { inputId: 'cfg-volume', name: 'audio.volume' },
+            { inputId: 'cfg-pace', name: 'accessibility.pace' },
+            { inputId: 'cfg-repeat', name: 'accessibility.repeat' },
+        ];
+
+        function getFieldValue(input) {
+            if (!input || !input.name) return undefined;
+            const val = input.value.trim();
+            if (val === '') return undefined;
+            // Try numeric conversion for number-type inputs
+            if (input.type === 'number') {
+                const num = Number(val);
+                return Number.isNaN(num) ? val : num;
+            }
+            return val;
+        }
+
+        function buildConfigObject() {
+            const obj = {};
+            configFieldMap.forEach(({ inputId, name }) => {
+                const input = document.getElementById(inputId);
+                if (!input) return;
+                const value = getFieldValue(input);
+                if (value !== undefined) {
+                    setNestedValue(obj, name, value);
+                }
+            });
+            // Also grab the hidden node_id field
+            const nodeIdInput = document.getElementById('config-node-id');
+            if (nodeIdInput && nodeIdInput.value) {
+                obj.node_id = nodeIdInput.value;
+            }
+            return obj;
+        }
+
+        function populateFormFromConfig(config, nodeId) {
+            if (!config || typeof config !== 'object') return;
+            configFieldMap.forEach(({ inputId, name }) => {
+                const input = document.getElementById(inputId);
+                if (!input) return;
+                const val = getNestedValue(config, name);
+                if (val !== undefined && val !== null) {
+                    input.value = String(val);
+                } else {
+                    input.value = '';
+                }
+            });
+            const nodeIdInput = document.getElementById('config-node-id');
+            if (nodeIdInput) {
+                nodeIdInput.value = nodeId || '';
+            }
+        }
+
+        function getNestedValue(target, path) {
+            if (!target || typeof target !== 'object') return undefined;
+            const parts = path.split('.');
+            let current = target;
+            for (const part of parts) {
+                if (!(part in current)) return undefined;
+                current = current[part];
+            }
+            return current;
+        }
+
+        async function loadNodeConfig(nodeId) {
+            const feedbackEl = document.getElementById('config-feedback');
+            const pushBtn = document.getElementById('push-config-btn');
+            if (!nodeId || !feedbackEl || !pushBtn) return;
+
+            try {
+                const url = `/api/node-config/${encodeURIComponent(nodeId)}/current`;
+                const response = await fetch(url, {
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                if (!response.ok) {
+                    feedbackEl.textContent = 'No configuration found for this object yet.';
+                    feedbackEl.className = 'form-feedback error';
+                    pushBtn.disabled = true;
+                    return;
+                }
+
+                const data = await response.json();
+                populateFormFromConfig(data.config, data.node_id);
+                clearFieldFeedback();
+            } catch (_error) {
+                feedbackEl.textContent = 'Could not load configuration. Try again.';
+                feedbackEl.className = 'form-feedback error';
+                pushBtn.disabled = true;
+            }
+        }
+
+        function clearFieldFeedback() {
+            configFieldMap.forEach(({ inputId }) => {
+                const input = document.getElementById(inputId);
+                if (input) {
+                    input.classList.remove('field-valid', 'field-invalid');
+                    input.removeAttribute('aria-describedby');
+                }
+            });
+        }
+
+        async function validateNodeConfigForm() {
+            const feedbackEl = document.getElementById('config-feedback');
+            const pushBtn = document.getElementById('push-config-btn');
+            if (!feedbackEl || !pushBtn) return;
+
+            const configObj = buildConfigObject();
+            const nodeIdInput = document.getElementById('config-select');
+            const nodeId = nodeIdInput ? nodeIdInput.value : '';
+
+            try {
+                const response = await fetch('/api/node-config/validate', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ node_id: nodeId, config: configObj })
+                });
+
+                if (!response.ok) {
+                    feedbackEl.textContent = 'Validation request failed. Please try again.';
+                    feedbackEl.className = 'form-feedback error';
+                    pushBtn.disabled = true;
+                    return;
+                }
+
+                const data = await response.json();
+                if (data.valid && data.errors.length === 0) {
+                    clearFieldFeedback();
+                    feedbackEl.textContent = data.message || 'Configuration is valid and ready to push.';
+                    feedbackEl.className = 'form-feedback success';
+                    pushBtn.disabled = false;
+                } else {
+                    feedbackEl.textContent = data.errors[0] || 'Please fix the errors below.';
+                    feedbackEl.className = 'form-feedback error';
+                    pushBtn.disabled = true;
+
+                    // Show individual field errors if available
+                    configFieldMap.forEach(({ inputId }) => {
+                        const input = document.getElementById(inputId);
+                        if (input) {
+                            input.classList.remove('field-valid', 'field-invalid');
+                        }
+                    });
+                }
+            } catch (_error) {
+                feedbackEl.textContent = 'Could not validate configuration. Try again.';
+                feedbackEl.className = 'form-feedback error';
+                pushBtn.disabled = true;
+            }
+        }
+
+        function bindNodeConfigForm() {
+            const selectEl = document.getElementById('config-select');
+            if (!selectEl) return;
+
+            // Load config when node is selected
+            selectEl.addEventListener('change', () => {
+                loadNodeConfig(selectEl.value);
+            });
+
+            // Validate on blur for each field
+            configFieldMap.forEach(({ inputId }) => {
+                const input = document.getElementById(inputId);
+                if (input) {
+                    input.addEventListener('blur', validateNodeConfigForm);
+                }
+            });
+        }
+
+        bindNodeConfigForm();
     });
 })();

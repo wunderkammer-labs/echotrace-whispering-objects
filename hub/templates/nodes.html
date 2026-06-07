@@ -86,4 +86,108 @@
     </ul>
 </section>
 {% endif %}
+
+<section class="mt-lg">
+    <div class="section-header section-header--compact">
+        <h2 class="fs-15">Node Configuration</h2>
+    </div>
+
+    <p class="text-muted-sm mt-xs max-w-64ch">Edit and validate the configuration for a specific object before pushing it. Changes are checked before they reach the hardware.</p>
+
+    {% if nodes %}
+    <form id="node-config-form" data-api="{{ url_for('api_push_config') }}" data-json-fields="payload" class="mt-md form-narrow">
+        <input type="hidden" name="node_id" id="config-node-id">
+        <input type="hidden" name="payload" id="config-payload">
+
+        <div class="form-grid mt-sm">
+            <label>
+                Select object
+                <select id="config-select" required>
+                    <option value="">Choose an object...</option>
+                    {% for nid in nodes %}
+                    <option value="{{ nid }}">{{ display_names.get(nid, nid) }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>
+                Object name
+                <input type="text" id="cfg-node-id" name="node_id" placeholder="e.g. object-1" data-validate-field="node_id">
+                <span class="field-help">Letters, numbers, and hyphens only.</span>
+            </label>
+
+            <label>
+                Object role
+                <select id="cfg-role" name="role" data-validate-field="role">
+                    <option value="">Choose a role...</option>
+                    <option value="whisper">Whisper — proximity storytelling</option>
+                    <option value="mystery">Mystery — narrative-driven</option>
+                    <option value="guide">Guide — interactive helper</option>
+                </select>
+            </label>
+
+            <label>
+                LED pin (BCM)
+                <input type="number" id="cfg-led-pin" name="gpio.led_pin" min="0" max="27" placeholder="18" data-validate-field="gpio.led_pin">
+                <span class="field-help">BCM pin number between 0 and 27.</span>
+            </label>
+
+            <label>
+                Haptic motor pin (BCM)
+                <input type="number" id="cfg-haptic-pin" name="gpio.haptic_pin" min="0" max="27" placeholder="23" data-validate-field="gpio.haptic_pin">
+                <span class="field-help">Leave blank if no haptic motor is installed.</span>
+            </label>
+
+            <label>
+                Min distance (mm)
+                <input type="number" id="cfg-prox-min" name="proximity.min_mm" min="1" placeholder="100" data-validate-field="proximity.min_mm">
+            </label>
+
+            <label>
+                Max distance (mm)
+                <input type="number" id="cfg-prox-max" name="proximity.max_mm" min="1" placeholder="1200" data-validate-field="proximity.max_mm">
+            </label>
+
+            <label>
+                Story trigger (mm)
+                <input type="number" id="cfg-story-threshold" name="proximity.story_threshold_mm" min="1" placeholder="700" data-validate-field="proximity.story_threshold_mm">
+                <span class="field-help">Distance at which the story plays.</span>
+            </label>
+
+            <label>
+                Re-trigger buffer (mm)
+                <input type="number" id="cfg-hysteresis" name="proximity.hysteresis_mm" min="0" placeholder="50" data-validate-field="proximity.hysteresis_mm">
+            </label>
+
+            <label>
+                Volume
+                <input type="number" id="cfg-volume" name="audio.volume" step="0.05" min="0" max="1" placeholder="0.7" data-validate-field="audio.volume">
+                <span class="field-help">Between 0 (silent) and 1 (full volume).</span>
+            </label>
+
+            <label>
+                Playback speed
+                <input type="number" id="cfg-pace" name="accessibility.pace" step="0.05" min="0.85" max="1.15" placeholder="1.0" data-validate-field="accessibility.pace">
+                <span class="field-help">Between 0.85x and 1.15x.</span>
+            </label>
+
+            <label>
+                Repeat count
+                <input type="number" id="cfg-repeat" name="accessibility.repeat" min="0" max="2" placeholder="0" data-validate-field="accessibility.repeat">
+                <span class="field-help">0, 1, or 2 times.</span>
+            </label>
+        </div>
+
+        <p id="config-feedback" class="form-feedback mt-sm" role="status" aria-live="polite"></p>
+
+        <div class="action-grid compact mt-md">
+            <button type="submit" id="push-config-btn" disabled>Push to Node</button>
+        </div>
+    </form>
+    {% else %}
+    <div class="mt-md">
+        <p class="text-muted-sm max-w-56ch">No objects are configured yet. Add a story pack and connect your Raspberry Pis first.</p>
+    </div>
+    {% endif %}
+</section>
 {% endblock %}

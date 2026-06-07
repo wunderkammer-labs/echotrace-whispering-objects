@@ -79,18 +79,18 @@ The admin dashboard provides clear, real-time control over the installation. It 
    Provides a simple opening routine for front-line staff. It surfaces the current system status, highlights any blockers that need attention, confirms the day’s operating mode, and offers one-click sound, light, sensor, and reconnect tests.
 
 4. **Object Status**  
-   Lists all active objects with their staff-facing names, roles, and current status. Each entry includes quick tools to test light, audio, and sensor behavior, along with reconnect controls. Technical details and advanced configuration tools are still available in Technician View.
+    Lists all active objects with their staff-facing names, roles, and current status. Each entry includes quick tools to test light, audio, and sensor behavior, along with reconnect controls. Select an object from the dropdown to view and edit its full configuration through a form with real-time validation. No SSH access required.
 
 5. **Support Visitors**  
-   Helps staff work from broad support changes to narrow ones. Presets can be applied first, whole-gallery settings can be adjusted when needed, and per-object support settings can be used only when one object needs special handling. All updates take effect immediately.
+    Helps staff work from broad support changes to narrow ones. Presets can be applied first, whole-gallery settings can be adjusted when needed, and per-object support settings can be used only when one object needs special handling. All updates take effect immediately.
 
 6. **Change Story**  
-   Allows staff to activate new content packs, review language availability, and confirm that required audio and transcript files exist before going live. Story packs are summarized in operational language so staff can tell whether a pack is ready for visitors or needs technician attention.
+    Allows staff to activate new content packs, review language availability, and confirm that required audio and transcript files exist before going live. Story packs are summarized in operational language so staff can tell whether a pack is ready for visitors or needs technician attention.
 
 7. **Fix an Issue and Print Visitor Cards**  
-   The Fix an Issue view lists problems in plain language and offers direct next steps such as reconnecting an object or returning to the relevant workflow. The Print Visitor Cards view prepares object names, default languages, and transcript links in a print-friendly layout for visitor cards and local QR label workflows.
+    The Fix an Issue view lists problems in plain language and offers direct next steps such as reconnecting an object or returning to the relevant workflow. The Print Visitor Cards view prepares object names, default languages, and transcript links in a print-friendly layout for visitor cards and local QR label workflows.
 
-8. **Analytics**  
+8. **Analytics**
    Displays engagement statistics such as number of interactions, completion rates, and average time between triggers. CSV data can be exported for evaluation and reporting. The dashboard provides insights into how visitors are engaging without tracking individuals.
 
 ## Admin Dashboard Screenshots
@@ -116,7 +116,7 @@ The admin dashboard provides clear, real-time control over the installation. It 
 ---
 
 ![Object Status](hub/templates/screenshots/nodes.png)  
-*Object Status — Lists every exhibit object with its staff-facing name, current health status, and quick-action buttons for sound, light, and sensor tests. Technical details and advanced configuration tools are available in Technician View.*
+*Object Status — Lists every exhibit object with its staff-facing name, current health status, and quick-action buttons for sound, light, and sensor tests. Select an object to open the Node Configuration form where you can edit GPIO pins, proximity thresholds, audio volume, and accessibility settings with real-time validation.*
 
 ---
 

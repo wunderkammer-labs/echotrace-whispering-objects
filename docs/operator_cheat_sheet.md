@@ -16,6 +16,7 @@
 
 ## Common tasks
 - Rename objects: **Setup Wizard**
+- Edit object settings: **Object Status**, select an object from the dropdown, then fill in the Node Configuration form and press **Push to Node**. The dashboard validates every field before sending changes.
 - Change story pack: **Content**
 - Change accessibility mode: **Accessibility**
 - Print transcript cards: **Transcript Cards**

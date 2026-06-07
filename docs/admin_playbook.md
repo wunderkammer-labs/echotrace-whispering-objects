@@ -41,6 +41,7 @@ Start with the least disruptive action first.
 - Use **Fix an Issue** before using deeper pages. It is the fastest route when something is wrong.
 - Use **Object Status** only when one specific object needs closer inspection.
 - Use **Support Visitors** if accessibility needs change during the day. Reapply a preset before changing per-object settings.
+- Use **Object Status** to edit individual object settings such as GPIO pins, proximity thresholds, or audio volume. The form validates fields before pushing changes so mistakes are caught early.
 - Open **Reports** only when you want to review patterns or export data. It is not required for normal front-line operation.
 
 ## Troubleshooting
@@ -54,7 +55,8 @@ Start with the least disruptive action first.
 | The dashboard will not open at all | On the hub, run `sudo systemctl status echotrace-hub` and `sudo systemctl status mosquitto`. If the hub service is running, confirm you are visiting the correct hub IP address. |
 | MQTT banner appears on every page (red warning about broker) | The hub cannot reach Mosquitto, the message broker that connects it to all gallery objects. See "What is Mosquitto?" above for context. Run `sudo systemctl status mosquitto` to check if it is running. If it shows as stopped, run `sudo systemctl start mosquitto`. If it keeps crashing, check the logs with `journalctl -u mosquitto --since "1 hour ago"`. |
 | Hub service fails to start with error about MQTT broker | The hub requires Mosquitto (the message broker described above) before it can start. First confirm mosquitto is running: `sudo systemctl status mosquitto`. If it is not running, start it with `sudo systemctl start mosquitto` and then restart the hub with `sudo systemctl restart echotrace-hub`. |
-| An object triggers even when nobody is nearby | Reposition the sensor to reduce reflections first. If the problem continues, adjust the node’s distance thresholds. |
+| An object triggers even when nobody is nearby | Reposition the sensor to reduce reflections first. If the problem continues, adjust the node's distance thresholds through **Object Status** and the Node Configuration form. |
+| An object needs different distance thresholds, volume, or haptic settings | Open **Object Status**, select that object from the dropdown, and use the Node Configuration form. The dashboard validates every field before sending changes to the node. You do not need SSH access for routine adjustments. |
 
 When in doubt:
 

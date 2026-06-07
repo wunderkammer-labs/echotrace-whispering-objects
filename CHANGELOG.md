@@ -24,5 +24,15 @@
 - Added dashboard API tests for missing packs, unsupported node test actions, and missing-heartbeat rendering.
 - Added a node persistence test to verify failed writes preserve the last known-good config file.
 
+### Features
+- Added a Node Configuration form on the Object Status page that lets staff edit GPIO pins, proximity thresholds, audio volume, and accessibility settings through the dashboard without SSH access. All fields are validated in real time before changes are pushed to nodes.
+- Added `POST /api/node-config/validate` endpoint for server-side configuration validation with human-readable error messages.
+- Added `GET /api/node-config/{node_id}/current` endpoint that returns the last known configuration for a node.
+
+### Operator Experience
+- Replaced SSH-based configuration editing with an in-dashboard form. Staff can now adjust object settings directly from the browser.
+- All API error responses now use staff-friendly language instead of technical messages. For example, timeout errors say "The object is not responding. Move closer or check if it is powered on." instead of showing raw timeout details.
+- Added an error page template that shows operational messages with a collapsible panel for technical details when needed.
+
 ### Notes / Deferred
 - Remaining low-risk warning: `paho-mqtt` callback API v1 deprecation in `hub/hub_listener.py`.

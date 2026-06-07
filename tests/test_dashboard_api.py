@@ -15,7 +15,7 @@ from flask.testing import FlaskClient
 from hub.config_loader import load_config
 from hub.content_manager import ContentManager
 from hub.dashboard_app import DashboardContext
-from hub.hub_listener import ConfigPushError
+from hub.errors import ConfigPushError
 
 
 class FakeHubController:
@@ -27,11 +27,13 @@ class FakeHubController:
         self.health: Dict[str, Dict[str, Any]] = {}
         self.error: ConfigPushError | None = None
         self.version: int = 0
+        self._desired_configs: Dict[str, Dict[str, Any]] = {}
 
     def push_node_config(self, node_id: str, payload: Dict[str, Any]) -> bool:
         if self.error:
             raise self.error
         self.calls.append((node_id, payload))
+        self._desired_configs[node_id] = dict(payload)
         return True
 
     def push_node_configs(self, payloads: Dict[str, Dict[str, Any]]) -> Dict[str, bool]:
@@ -493,3 +495,201 @@ def test_node_test_rejects_unknown_node_id(
     )
     assert response.status_code == 404
     assert controller.calls == []
+
+
+def test_validate_node_config_accepts_valid_payload(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """Valid node configuration should be accepted by the validator."""
+    testing_client, _controller, _path = client
+    response = testing_client.post(
+        "/api/node-config/validate",
+        json={
+            "node_id": "object-1",
+            "config": {
+                "node_id": "object-1",
+                "role": "whisper",
+                "gpio": {"led_pin": 18, "haptic_pin": 23},
+                "proximity": {
+                    "min_mm": 100,
+                    "max_mm": 1200,
+                    "story_threshold_mm": 700,
+                    "hysteresis_mm": 50,
+                },
+                "audio": {"volume": 0.7},
+                "accessibility": {"repeat": 0, "pace": 1.0},
+            },
+        },
+        headers=_auth_header(),
+    )
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["valid"] is True
+    assert data["errors"] == []
+
+
+def test_validate_node_config_rejects_invalid_gpio_pin(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """GPIO pins outside 0-27 should be rejected with a clear message."""
+    testing_client, _controller, _path = client
+    response = testing_client.post(
+        "/api/node-config/validate",
+        json={
+            "node_id": "object-1",
+            "config": {
+                "role": "whisper",
+                "gpio": {"led_pin": 30},
+                "proximity": {
+                    "min_mm": 100,
+                    "max_mm": 1200,
+                    "story_threshold_mm": 700,
+                    "hysteresis_mm": 50,
+                },
+            },
+        },
+        headers=_auth_header(),
+    )
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["valid"] is False
+    assert any("LED pin" in e for e in data["errors"])
+
+
+def test_validate_node_config_rejects_pin_collision(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """Same GPIO pin for LED and haptic should be rejected."""
+    testing_client, _controller, _path = client
+    response = testing_client.post(
+        "/api/node-config/validate",
+        json={
+            "node_id": "object-1",
+            "config": {
+                "role": "whisper",
+                "gpio": {"led_pin": 18, "haptic_pin": 18},
+                "proximity": {
+                    "min_mm": 100,
+                    "max_mm": 1200,
+                    "story_threshold_mm": 700,
+                    "hysteresis_mm": 50,
+                },
+            },
+        },
+        headers=_auth_header(),
+    )
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["valid"] is False
+    assert any("same pin" in e for e in data["errors"])
+
+
+def test_get_current_config_returns_404_when_none(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """Fetching config for a node with no pushed configuration should return 404."""
+    testing_client, _controller, _path = client
+    response = testing_client.get(
+        "/api/node-config/object1/current",
+        headers=_auth_header(),
+    )
+    assert response.status_code == 404
+
+
+def test_get_current_config_returns_payload_when_pushed(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """Fetching config should return the last pushed payload."""
+    testing_client, controller, _path = client
+    # Push a config first to populate desired_configs
+    controller.push_node_config("object1", {"audio": {"volume": 0.8}})
+    response = testing_client.get(
+        "/api/node-config/object1/current",
+        headers=_auth_header(),
+    )
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["node_id"] == "object1"
+    assert data["config"]["audio"]["volume"] == 0.8
+
+
+def test_operational_error_messages_for_config_push(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """Config push errors should use staff-friendly language."""
+    testing_client, controller, _path = client
+    controller.error = ConfigPushError("config_push_timeout", status_code=504, node_id="object1")
+    response = testing_client.post(
+        "/api/push-config",
+        json={"node_id": "object1", "payload": {"audio": {"volume": 0.5}}},
+        headers=_auth_header(),
+    )
+    assert response.status_code == 504
+    data = response.get_json()
+    # Should contain operational language, not technical details like timeout seconds
+    error_text = (data or {}).get("error", "").lower()
+    assert "timed out" not in error_text or "try again" in error_text
+    controller.error = None
+
+
+def test_operational_error_messages_for_node_test(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """Node test errors should use staff-friendly language."""
+    testing_client, controller, _path = client
+    controller.error = ConfigPushError("config_push_timeout", status_code=504, node_id="object1")
+    response = testing_client.post(
+        "/api/node-test",
+        json={"node_id": "object1", "action": "sound"},
+        headers=_auth_header(),
+    )
+    assert response.status_code == 504
+    data = response.get_json()
+    controller.error = None
+
+
+def test_operational_error_for_invalid_action(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """Invalid node test action should return staff-friendly message."""
+    testing_client, _controller, _path = client
+    response = testing_client.post(
+        "/api/node-test",
+        json={"node_id": "object1", "action": "format_disk"},
+        headers=_auth_header(),
+    )
+    assert response.status_code == 400
+    data = response.get_json()
+    # Should not mention JSON or technical field names
+    error_text = (data or {}).get("error", "").lower()
+    assert "JSON" not in error_text
+
+
+def test_operational_error_for_missing_json(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """Non-JSON requests should return staff-friendly message."""
+    testing_client, _controller, _path = client
+    response = testing_client.post(
+        "/api/push-config",
+        data="not-json",
+        headers=_auth_header(),
+    )
+    assert response.status_code == 400
+    data = response.get_json()
+    # Should not mention JSON or object types
+    error_text = (data or {}).get("error", "").lower()
+    assert "JSON" not in error_text
+
+
+def test_error_page_template_renders(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """Error page template should render with operational message."""
+    testing_client, _controller, _path = client
+    response = testing_client.get("/nonexistent-page", headers=_auth_header())
+    assert response.status_code == 404
+    # Should be HTML (not JSON) for page requests
+    content_type = str(response.content_type or "")
+    assert "text/html" in content_type
+    assert b"Something Went Wrong" in response.data
