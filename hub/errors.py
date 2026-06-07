@@ -28,6 +28,10 @@ OPERATIONAL_ERRORS: dict[str, dict[str, object]] = {
         "message": "Something went wrong while updating this object. Try again in a moment.",
         "action_url": "/problems",
     },
+    "mqtt_disconnected": {
+        "message": "The hub can't talk to the objects. Checking connection...",
+        "action_url": "/problems",
+    },
     "mqtt_missing": {
         "message": "The hub is missing a required component. Reinstall the hub software.",
         "action_url": None,

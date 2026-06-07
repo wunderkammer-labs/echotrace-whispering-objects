@@ -1516,8 +1516,7 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
 
     @app.errorhandler(400)
     def handle_bad_request(exc: Exception) -> Response | tuple[Response, int]:
-        msg = resolve_operational_error(exc) if hasattr(exc, "description") else str(exc)
-        return _error_response(msg, 400)
+        return _error_response(str(exc), 400)
 
     @app.errorhandler(403)
     def handle_forbidden(exc: Exception) -> Response | tuple[Response, int]:
@@ -1525,24 +1524,40 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
 
     @app.errorhandler(404)
     def handle_not_found(exc: Exception) -> Response | tuple[Response, int]:
-        return _error_response("The page you are looking for cannot be found.", 404)
+        return _error_response("The page you are looking for cannot be found.", 404, action_url="/")
 
     @app.errorhandler(500)
     def handle_internal_error(exc: Exception) -> Response | tuple[Response, int]:
         app.logger.exception("Unhandled server error")
-        return _error_response("Something went wrong on our end. Please try again in a moment.", 500)
+        return _error_response(
+            "Something went wrong on our end. Please try again in a moment.",
+            500,
+            action_url="/problems",
+        )
 
     @app.errorhandler(502)
     def handle_bad_gateway(exc: Exception) -> Response | tuple[Response, int]:
-        return _error_response("The hub is having trouble connecting. Try refreshing the page.", 502)
+        return _error_response(
+            "The hub is having trouble connecting. Try refreshing the page.",
+            502,
+            action_url="/problems",
+        )
 
     @app.errorhandler(503)
     def handle_unavailable(exc: Exception) -> Response | tuple[Response, int]:
-        return _error_response("The hub is temporarily unavailable. Refresh and try again.", 503)
+        return _error_response(
+            "The hub is temporarily unavailable. Refresh and try again.",
+            503,
+            action_url="/",
+        )
 
     @app.errorhandler(504)
     def handle_gateway_timeout(exc: Exception) -> Response | tuple[Response, int]:
-        return _error_response("The request took too long. Please try again.", 504)
+        return _error_response(
+            "The request took too long. Please try again.",
+            504,
+            action_url="/problems",
+        )
 
     # --- Node config endpoints -----------------------------------------------
 
@@ -1578,11 +1593,25 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
             return jsonify({"error": "No configuration found for this object yet."}), 404
         return jsonify({"node_id": node_id, "config": current_config})
 
-    def _error_response(message: str, status_code: int) -> Response | tuple[Response, int]:
+    def _error_response(
+        message: str,
+        status_code: int,
+        *,
+        action_url: str | None = None,
+    ) -> Response | tuple[Response, int]:
         """Return JSON for API requests or an HTML error page otherwise."""
         if request.content_type and "application/json" in request.content_type:
-            return jsonify({"error": message}), status_code
-        return render_template("error.html", title="Error", error_message=message, status_code=status_code), status_code
+            body: dict[str, object] = {"error": message}
+            if action_url is not None:
+                body["action_url"] = action_url
+            return jsonify(body), status_code
+        return render_template(
+            "error.html",
+            title="Error",
+            error_message=message,
+            status_code=status_code,
+            action_url=action_url,
+        ), status_code
 
     return app
 

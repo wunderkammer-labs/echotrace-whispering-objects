@@ -2,11 +2,10 @@
 {% block content %}
 <section>
     <div class="section-header section-header--compact">
-        <h2 class="fs-15">Something Went Wrong</h2>
+        <h2 class="fs-15">{{ error_message }}</h2>
     </div>
 
     <article class="node-card card-pad-md mt-md" style="border-left: 4px solid var(--danger);">
-        <p class="mb-xs"><strong>{{ error_message }}</strong></p>
         {% if museum_staff_mode %}
         <details>
             <summary>Technical details</summary>
@@ -16,12 +15,14 @@
                 {% if request.url %}<p><strong>URL:</strong> {{ request.url }}</p>{% endif %}
             </div>
         </details>
+        {% else %}
+        <p class="mb-xs mt-025">{{ error_message }}</p>
         {% endif %}
     </article>
 
     <div class="action-grid compact mt-lg">
         <a class="button-link" href="{{ url_for('index') }}">Back to Dashboard</a>
-        <a class="button-link secondary" href="{{ url_for('problems_page') }}">View Troubleshooting</a>
+        {% if action_url %}<a class="button-link secondary" href="{{ action_url }}">View Troubleshooting</a>{% endif %}
     </div>
 </section>
 {% endblock %}

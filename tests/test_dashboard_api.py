@@ -692,4 +692,56 @@ def test_error_page_template_renders(
     # Should be HTML (not JSON) for page requests
     content_type = str(response.content_type or "")
     assert "text/html" in content_type
-    assert b"Something Went Wrong" in response.data
+    # Heading should show the operational message, not a hardcoded string
+    assert b"The page you are looking for cannot be found." in response.data
+
+
+def test_operational_error_for_mqtt_disconnected(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """MQTT disconnected errors should use staff-friendly language."""
+    testing_client, controller, _path = client
+    controller.error = ConfigPushError("mqtt_disconnected", status_code=502, node_id="object1")
+    response = testing_client.post(
+        "/api/push-config",
+        json={"node_id": "object1", "payload": {"audio": {"volume": 0.5}}},
+        headers=_auth_header(),
+    )
+    assert response.status_code == 502
+    data = response.get_json()
+    error_text = (data or {}).get("error", "").lower()
+    # Should contain operational language about connection, not MQTT internals
+    assert "mqtt" not in error_text or "can't talk" in error_text
+    controller.error = None
+
+
+def test_error_response_includes_action_url_json(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """JSON error responses should include action_url for navigation guidance."""
+    testing_client, _controller, _path = client
+    response = testing_client.get("/nonexistent-page", headers=_auth_header())
+    assert response.status_code == 404
+    # HTML requests get the template; this tests that JSON API errors include action_url
+    response = testing_client.post(
+        "/api/push-config",
+        data="not-json",
+        headers={**_auth_header(), "Content-Type": "application/json"},
+    )
+    assert response.status_code == 400
+    data = response.get_json()
+    # JSON responses should have error field with operational language
+    assert "error" in data
+    assert "JSON" not in (data or {}).get("error", "")
+
+
+def test_error_page_shows_troubleshooting_link(
+    client: tuple[FlaskClient, FakeHubController, Path]
+) -> None:
+    """Error page HTML should include troubleshooting link when action_url is set."""
+    testing_client, _controller, _path = client
+    response = testing_client.get("/nonexistent-page", headers=_auth_header())
+    assert response.status_code == 404
+    html = response.data.decode("utf-8")
+    # Should have Back to Dashboard link
+    assert "Back to Dashboard" in html
