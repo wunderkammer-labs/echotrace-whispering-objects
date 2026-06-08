@@ -40,6 +40,7 @@ class CsvEventLogger:
         self._file_path: Optional[Path] = None
         self._file_obj: Optional[TextIO] = None
         self._writer: Optional[csv.DictWriter] = None
+        self._last_rotation_timestamp: float | None = None
 
     def record_event(self, event: str, node_id: Optional[str], detail: str) -> None:
         """Record a single event entry to the current CSV file."""
@@ -117,6 +118,8 @@ class CsvEventLogger:
         # Enforce total size limit if still over.
         self._enforce_size_limit(active_file)
 
+        self._last_rotation_timestamp = time.time()
+
     def _enforce_size_limit(self, active_file: Path) -> None:
         """Delete oldest files until total size is under the configured limit."""
         csv_files = sorted(
@@ -145,17 +148,25 @@ class CsvEventLogger:
                 "total_size_mb": 0.0,
                 "oldest_file": None,
                 "newest_file": None,
+                "last_rotation": None,
             }
 
         total_size = sum(f.stat().st_size for f in csv_files)
         oldest = str(csv_files[0].name)
         newest = str(csv_files[-1].name)
 
+        last_rotation: str | None = None
+        if self._last_rotation_timestamp is not None:
+            last_rotation = dt.datetime.fromtimestamp(
+                self._last_rotation_timestamp, tz=dt.timezone.utc
+            ).isoformat()
+
         return {
             "total_files": len(csv_files),
             "total_size_mb": round(total_size / (1024 * 1024), 2),
             "oldest_file": oldest,
             "newest_file": newest,
+            "last_rotation": last_rotation,
         }
 
     def latest_csv(self) -> Optional[Path]:

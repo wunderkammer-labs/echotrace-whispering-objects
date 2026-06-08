@@ -200,6 +200,7 @@ The hub runs the dashboard and Mosquitto MQTT broker inside Docker containers. N
 - Logged events include `heartbeat_received`, `fragment_triggered`, `narrative_unlocked`, `config_push_ok`, `config_push_timeout`, and `admin_action`.  
 - Dashboard summaries display counts, rates, and timing averages without collecting identifying data.  
 - CSV log files are stored in the `hub_logs` Docker volume, accessible at `/app/hub/logs` on the host filesystem through a Docker volume mount.
+- The system automatically deletes log files older than 90 days and keeps total storage under 500 MB. Staff can view current usage and trigger manual cleanup from the Reports page in the dashboard.
 - Data remain local to the hub unless exported by an administrator for evaluation.
 
 ## Quick Start
@@ -296,14 +297,22 @@ If you are preparing or testing EchoTrace on a workstation:
    pip install -r requirements.txt -r requirements-dev.txt
    ```
 
-2. Run the existing verification suite:
+2. Set up JavaScript linting (for frontend development only):
+   ```
+   npm install
+   ```
+   This installs ESLint for checking `hub/static/js/app.js`. It is not required on the Raspberry Pi — the dashboard runs without Node.js in production.
+
+3. Run the existing verification suite:
    ```
    python3 -m ruff check .
    python3 -m mypy hub pi_nodes shared
    python3 -m pytest -q
+   npm run lint
    ```
+   Or use `make verify-all` to run Python and JavaScript checks together.
 
-3. Run the hub and node services in mock mode:
+4. Run the hub and node services in mock mode:
    - `make run-hub` starts the dashboard and listener in development mode.
    - `make run-node` starts a mocked node service loop using test hardware mocks.
 

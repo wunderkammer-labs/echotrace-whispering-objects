@@ -66,7 +66,7 @@ The Object Status page now shows live system health for each object. You do not 
 | An object triggers even when nobody is nearby | Reposition the sensor to reduce reflections first. If the problem continues, adjust the node's distance thresholds through **Object Status** and the Node Configuration form. |
 | An object needs different distance thresholds, volume, or haptic settings | Open **Object Status**, select that object from the dropdown, and use the Node Configuration form. The dashboard validates every field before sending changes to the node. You do not need SSH access for routine adjustments. |
 | A node shows a yellow or red temperature warning | The Raspberry Pi is running hotter than normal. Yellow means 70–80°C (check ventilation). Red means above 80°C (act quickly — prolonged heat can damage hardware). Open **Object Status**, expand the System Health section for that object, and check airflow around the Pi. Remove any obstructions, ensure vents are clear, and consider adding a small fan if this happens regularly. |
-| Dashboard shows high log storage or disk warning | Open **Reports** and use the "Clean Old Logs" button to remove old analytics files. This frees up space on the hub's storage without affecting exhibit operation. |
+| Dashboard shows high log storage or disk warning | Open **Reports** and scroll to the "Storage Usage" section near the top of the page. Click "Clean Old Logs" to remove old analytics files immediately. This frees up space on the hub's storage without affecting exhibit operation. The system also runs automatic cleanup every night at 3:00 AM, so this is only needed if you see a warning during the day. |
 
 When in doubt:
 
@@ -110,8 +110,18 @@ When persistence is disabled, visitor progress works exactly as it did before �
 
 ## Maintenance Schedule
 
+### How Log Storage Works
+
+The dashboard records visitor interactions as CSV log files on the hub. The system manages these files automatically so you do not need to worry about storage filling up during normal operation.
+
+**Automatic cleanup runs every night at 3:00 AM.** It does two things:
+- Deletes any log file older than 90 days
+- Checks total log size and removes the oldest files if they exceed 500 MB combined
+
+You can see current storage usage on the Reports page under "Storage Usage." This section shows how many log files exist, their total size, and when the last automatic cleanup ran. If you ever see a red warning that storage is over 80% full, click "Clean Old Logs" to remove old files right away instead of waiting for the nightly cleanup.
+
 - **Weekly**: Export analytics CSV, archive it, and inspect cabling and sensor mounts.
-- **Monthly**: Update content packs as needed, review system packages, check disk space and CPU temperature in Object Status > System Health, verify memory usage is stable across all nodes, and open **Reports** to check log storage usage. If the Reports page shows a disk warning, use "Clean Old Logs" to free up space.
+- **Monthly**: Update content packs as needed, review system packages, check disk space and CPU temperature in Object Status > System Health, verify memory usage is stable across all nodes, and open **Reports** to confirm log storage is under 500 MB. The system deletes files older than 90 days automatically each night at 3:00 AM, but you should still check the Reports page occasionally to make sure everything is running as expected.
 - **Quarterly**: Back up `/opt/echotrace` and content packs, then test UPS or power conditioning hardware.
 
 ## Backup and Restore

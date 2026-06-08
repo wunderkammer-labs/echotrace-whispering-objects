@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: install lint typecheck test run-hub run-node
+.PHONY: install lint typecheck test run-hub run-node lint-js verify-js verify-all
 
 install:
 	$(PYTHON) -m pip install --upgrade pip
@@ -23,3 +23,10 @@ run-hub:
 
 run-node:
 	$(PYTHON) -m pi_nodes.node_service
+
+lint-js:
+	npm run lint
+
+verify-js: lint lint-js
+
+verify-all: verify-js typecheck test

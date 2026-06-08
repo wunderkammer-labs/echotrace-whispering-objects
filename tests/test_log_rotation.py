@@ -113,3 +113,25 @@ def test_rotate_preserves_today_file(tmp_path: Path) -> None:
     remaining = list(tmp_path.glob("*_events.csv"))
     assert len(remaining) == 1
     assert today in str(remaining[0])
+
+
+def test_rotate_sets_last_rotation_timestamp(tmp_path: Path) -> None:
+    """After rotation, log_disk_usage should include last_rotation ISO string."""
+    _create_csv(tmp_path, "2025-06-01_events.csv", mtime_offset_days=30)
+
+    logger = CsvEventLogger(tmp_path)
+    logger._rotate_logs()  # noqa: SLF001 - intentional internal call
+    usage = logger.log_disk_usage()
+
+    assert usage["last_rotation"] is not None
+    assert isinstance(usage["last_rotation"], str)
+    # Verify it parses as a valid ISO datetime
+    datetime.fromisoformat(usage["last_rotation"])
+
+
+def test_log_disk_usage_empty_has_null_last_rotation(tmp_path: Path) -> None:
+    """When no rotation has occurred, last_rotation should be null."""
+    logger = CsvEventLogger(tmp_path)
+    usage = logger.log_disk_usage()
+
+    assert usage["last_rotation"] is None

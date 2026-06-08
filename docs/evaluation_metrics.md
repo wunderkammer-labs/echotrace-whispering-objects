@@ -30,7 +30,7 @@ These summaries are recomputed on request; no historical aggregation is stored b
 
 - No visitor identifiers, photos, audio recordings, or typed input are collected.
 - CSV files remain on the Raspberry Pi hub; exporting requires staff action via the dashboard.
-- Staff can clear the CSV directory or archive files between exhibitions if needed.
+- The system automatically deletes log files older than 90 days and keeps total storage under 500 MB. Staff only need to export or archive files manually when preparing evaluation reports between exhibitions.
 - Data is intended for formative evaluation: identifying popular objects, diagnosing node failures, and monitoring the pacing of collaborative discovery.
 
 ## Recommended Evaluation Practice
@@ -38,6 +38,6 @@ These summaries are recomputed on request; no historical aggregation is stored b
 1. **Baseline observation**: Run the installation for one day and export CSV logs to capture typical traffic.
 2. **Intervention tracking**: When changing content packs, accessibility presets, or layout, add an `admin_action` note and compare before/after logs.
 3. **Reflective debrief**: Pair summary metrics with floor observations to interpret collaboration and dwell patterns.
-4. **Retention policy**: Store exported CSV files securely, label context (date, exhibition, facilitator), and delete local hub copies after transfer.
+4. **Retention policy**: The system automatically removes log files older than 90 days. Export and archive CSV files for evaluation before they are deleted, store them securely with labels showing the date, exhibition name, and facilitator, then delete local copies after transfer if you no longer need them on the hub.
 
 Use these metrics with observational notes to tune the experience while keeping privacy constraints intact.

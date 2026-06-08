@@ -1,0 +1,11 @@
+{
+  "name": "echotrace-whispering-objects",
+  "private": true,
+  "scripts": {
+    "lint": "eslint hub/static/js/",
+    "lint:fix": "eslint hub/static/js/ --fix"
+  },
+  "devDependencies": {
+    "eslint": "^8.56.0"
+  }
+}

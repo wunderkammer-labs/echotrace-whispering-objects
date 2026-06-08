@@ -1,0 +1,23 @@
+{
+  "env": {
+    "browser": true,
+    "es2022": true
+  },
+  "parserOptions": {
+    "ecmaVersion": 2022,
+    "sourceType": "script"
+  },
+  "rules": {
+    "no-console": "warn",
+    "prefer-const": "error",
+    "no-var": "error",
+    "eqeqeq": ["error", "always"],
+    "curly": ["error", "all"],
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+    "max-len": ["warn", 120]
+  },
+  "ignorePatterns": [
+    "node_modules/",
+    ".venv/"
+  ]
+}

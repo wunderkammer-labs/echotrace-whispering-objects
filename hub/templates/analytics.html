@@ -42,6 +42,34 @@
                 </div>
             </div>
         </div>
+
+        <section id="storage-usage-section" style="display:none;">
+            <div class="section-header mt-lg">
+                <div>
+                    <h3 class="fs-15 mb-none">Storage Usage</h3>
+                </div>
+                <button type="button" class="button-link secondary btn-xs" id="clean-logs-btn">Clean Old Logs</button>
+            </div>
+            <div class="analytics-grid mt-md">
+                <div class="metric-strip-item">
+                    <p class="metric-label">Log Files</p>
+                    <p class="metric-value" id="storage-file-count">0</p>
+                </div>
+                <div class="metric-strip-item">
+                    <p class="metric-label">Total Size</p>
+                    <p class="metric-value" id="storage-total-size">0 MB</p>
+                </div>
+                <div class="metric-strip-item">
+                    <p class="metric-label">Oldest File</p>
+                    <p class="metric-value fs-13" id="storage-oldest">—</p>
+                </div>
+                <div class="metric-strip-item">
+                    <p class="metric-label">Newest File</p>
+                    <p class="metric-value fs-13" id="storage-newest">—</p>
+                </div>
+            </div>
+            <p class="mt-sm text-muted-sm" id="storage-last-rotation"></p>
+        </section>
     </div>
 </section>
 
@@ -100,12 +128,48 @@ document.addEventListener('DOMContentLoaded', () => {
                 tableBody.appendChild(row);
             }
 
+            function formatStorageUsage(storage) {
+                if (!storage || storage.files === 0) {
+                    return;
+                }
+                const sectionEl = document.getElementById('storage-usage-section');
+                sectionEl.style.display = 'block';
+                document.getElementById('storage-file-count').textContent = storage.files;
+                document.getElementById('storage-total-size').textContent = storage.total_size_mb.toFixed(1) + ' MB';
+
+                if (storage.oldest_file) {
+                    document.getElementById('storage-oldest').textContent = storage.oldest_file;
+                } else {
+                    document.getElementById('storage-oldest').textContent = '—';
+                }
+                if (storage.newest_file) {
+                    document.getElementById('storage-newest').textContent = storage.newest_file;
+                } else {
+                    document.getElementById('storage-newest').textContent = '—';
+                }
+
+                const lastRotEl = document.getElementById('storage-last-rotation');
+                if (storage.last_rotation) {
+                    const rotDate = new Date(storage.last_rotation);
+                    lastRotEl.textContent = 'Last rotation: ' + rotDate.toLocaleString();
+                } else {
+                    lastRotEl.textContent = 'No rotation has been performed yet.';
+                }
+
+                if (storage.disk_warning) {
+                    lastRotEl.classList.add('text-error');
+                    lastRotEl.textContent += ' — Storage usage exceeds 80% of limit.';
+                }
+            }
+
+            formatStorageUsage(data.log_storage);
+
             document.getElementById('total-triggers').textContent = data.total_triggers;
             document.getElementById('narrative-unlocks').textContent = data.narrative_unlocks;
-            
+
             const completionRate = (data.completion_rate * 100).toFixed(1);
             document.getElementById('completion-rate').textContent = completionRate + '%';
-            
+
             const circumference = 2 * Math.PI * 34;
             const offset = circumference - (data.completion_rate * circumference);
             document.getElementById('completion-ring-fill').style.strokeDashoffset = offset;
@@ -127,6 +191,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     event.node_id || '',
                     event.detail || '',
                 ]);
+            });
+
+            document.getElementById('clean-logs-btn').addEventListener('click', () => {
+                const btn = document.getElementById('clean-logs-btn');
+                btn.disabled = true;
+                btn.textContent = 'Cleaning...';
+                fetch('{{ url_for("api_analytics_clean_logs") }}', {
+                    method: 'POST',
+                    credentials: 'include'
+                })
+                    .then((response) => response.json())
+                    .then(() => {
+                        window.location.reload();
+                    })
+                    .catch(() => {
+                        btn.disabled = false;
+                        btn.textContent = 'Clean Old Logs';
+                        alert('Failed to clean logs. Please try again.');
+                    });
             });
         })
         .catch(() => {

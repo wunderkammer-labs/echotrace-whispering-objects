@@ -107,6 +107,11 @@
             );
         }
 
+        /**
+         * Display a flash message to the user with optional auto-dismiss.
+         * @param {string} message - The message text to display.
+         * @param {'info'|'success'|'error'} [level='info'] - Visual style level.
+         */
         function setFlash(message, level = 'info') {
             if (!flash) {
                 return;
@@ -181,6 +186,11 @@
             });
         }
 
+        /**
+         * Handle form submission by sending an AJAX request to the configured API endpoint.
+         * Reads form data, applies type coercion based on dataset attributes, and displays results.
+         * @param {Event} event - The submit event from the form element.
+         */
         async function submitApiForm(event) {
             event.preventDefault();
             const form = event.currentTarget;
@@ -239,13 +249,18 @@
             } catch (error) {
                 setFlash('Network error while contacting the hub.', 'error');
                 setLocalFeedback(form, 'Network error while contacting the hub.', 'error');
-                // eslint-disable-next-line no-console
                 console.error(error);
             } finally {
                 setBusyState(form, false);
             }
         }
 
+        /**
+         * Build a JSON payload from form field values with type coercion.
+         * Supports boolean, integer, float, JSON, and list field types via dataset attributes.
+         * @param {HTMLFormElement} form - The form element to serialize.
+         * @returns {object|null} The constructed payload object, or null on validation error.
+         */
         function buildRequestBody(form) {
             const booleanFields = extractCsv(form.dataset.booleans);
             const jsonFields = extractCsv(form.dataset.jsonFields);
@@ -408,9 +423,9 @@
         ];
 
         function getFieldValue(input) {
-            if (!input || !input.name) return undefined;
+            if (!input || !input.name) {return undefined;}
             const val = input.value.trim();
-            if (val === '') return undefined;
+            if (val === '') {return undefined;}
             // Try numeric conversion for number-type inputs
             if (input.type === 'number') {
                 const num = Number(val);
@@ -423,7 +438,7 @@
             const obj = {};
             configFieldMap.forEach(({ inputId, name }) => {
                 const input = document.getElementById(inputId);
-                if (!input) return;
+                if (!input) {return;}
                 const value = getFieldValue(input);
                 if (value !== undefined) {
                     setNestedValue(obj, name, value);
@@ -438,10 +453,10 @@
         }
 
         function populateFormFromConfig(config, nodeId) {
-            if (!config || typeof config !== 'object') return;
+            if (!config || typeof config !== 'object') {return;}
             configFieldMap.forEach(({ inputId, name }) => {
                 const input = document.getElementById(inputId);
-                if (!input) return;
+                if (!input) {return;}
                 const val = getNestedValue(config, name);
                 if (val !== undefined && val !== null) {
                     input.value = String(val);
@@ -456,11 +471,11 @@
         }
 
         function getNestedValue(target, path) {
-            if (!target || typeof target !== 'object') return undefined;
+            if (!target || typeof target !== 'object') {return undefined;}
             const parts = path.split('.');
             let current = target;
             for (const part of parts) {
-                if (!(part in current)) return undefined;
+                if (!(part in current)) {return undefined;}
                 current = current[part];
             }
             return current;
@@ -469,7 +484,7 @@
         async function loadNodeConfig(nodeId) {
             const feedbackEl = document.getElementById('config-feedback');
             const pushBtn = document.getElementById('push-config-btn');
-            if (!nodeId || !feedbackEl || !pushBtn) return;
+            if (!nodeId || !feedbackEl || !pushBtn) {return;}
 
             try {
                 const url = `/api/node-config/${encodeURIComponent(nodeId)}/current`;
@@ -507,7 +522,7 @@
         async function validateNodeConfigForm() {
             const feedbackEl = document.getElementById('config-feedback');
             const pushBtn = document.getElementById('push-config-btn');
-            if (!feedbackEl || !pushBtn) return;
+            if (!feedbackEl || !pushBtn) {return;}
 
             const configObj = buildConfigObject();
             const nodeIdInput = document.getElementById('config-select');
@@ -558,7 +573,7 @@
 
         function bindNodeConfigForm() {
             const selectEl = document.getElementById('config-select');
-            if (!selectEl) return;
+            if (!selectEl) {return;}
 
             // Load config when node is selected
             selectEl.addEventListener('change', () => {
