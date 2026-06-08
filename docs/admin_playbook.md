@@ -92,8 +92,8 @@ The mystery narrative unlocks after all four whisper objects are triggered. Visi
 ### How to reset exhibit progress
 
 1. Open the dashboard and log in.
-2. Navigate to **Reports**.
-3. Use the "Reset Exhibit Progress" button on the dashboard. This clears both current and saved progress for a fresh visitor run.
+2. Navigate to **Overview** (the main dashboard landing page).
+3. Scroll to the narrative state section near the bottom of the page. Use the **Reset State** button there. This clears which fragments have been triggered and resets the mystery object unlock status for a fresh visitor run.
 
 Do not manually delete files from the hub's storage. Always use the dashboard reset button, which handles everything cleanly.
 

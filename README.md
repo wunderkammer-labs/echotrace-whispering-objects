@@ -145,29 +145,27 @@ The admin dashboard provides clear, real-time control over the installation. It 
 
 ## Documentation
 
-The following guides are organized by who they are for and what you need to do. Use this section to find the right guide before diving into setup or daily operations.
-
-### For technicians building the exhibit
-
-- **Hardware Setup Guide** (`docs/hardware_setup.md`) - Complete wiring diagrams, component list (bill of materials), physical installation steps, and software configuration for both hub and node Raspberry Pis. Start here if you are assembling hardware from scratch.
+Find guides organized by your role and what you need to do. The full index with descriptions is at [docs/README.md](docs/README.md).
 
 ### For museum staff running the exhibit daily
 
-- **Admin Playbook** (`docs/admin_playbook.md`) - Daily start-up checklist, troubleshooting guide with common problems and solutions, accessibility management, maintenance schedule, backup procedures, and security notes. This is the main reference for day-to-day operations.
-- **Operator Cheat Sheet** (`docs/operator_cheat_sheet.md`) - Quick-reference card for opening the exhibit each morning, handling common issues, and performing routine tasks. Keep this handy during gallery hours.
+- **Admin Playbook**: Daily start-up, troubleshooting, accessibility management, maintenance, and backup procedures for day-to-day operations.
+- **Operator Cheat Sheet**: Quick-reference card for opening the exhibit each morning and handling common issues during gallery hours.
 
-### For staff creating or changing story content
+### For tech leads setting up hardware and content
 
-- **Content Pack Authoring Guide** (`docs/content_pack_guide.md`) - Step-by-step instructions for building a new story pack from scratch: directory layout, YAML metadata schema, audio and transcript authoring tips, naming conventions, and safe deployment workflow. Written for non-programmers who need to create or edit exhibition content.
+- **Hardware Setup Guide**: Wiring diagrams, component list, physical installation steps, and software configuration for hub and node Raspberry Pis.
+- **Content Pack Authoring Guide**: Step-by-step instructions for building a new story pack: directory layout, YAML metadata, audio and transcript authoring tips.
 
-### For staff configuring accessibility
+### For evaluators and project partners
 
-- **Accessibility Guide** (`docs/accessibility_guide.md`) - Explains global settings (captions, high contrast, sensory-friendly mode, quiet hours), presets for different visitor needs, per-node overrides, and how transcripts and QR codes work with the accessibility system.
+- **Evaluation Metrics**: What data the system collects, how engagement is summarized, privacy safeguards, and recommended evaluation practices.
+- **Interpretive Design**: The learning theory behind EchoTrace and the visitor journey from approach to reflection.
 
-### For designers, evaluators, and project partners
+### For developers contributing to the codebase
 
-- **Interpretive Design** (`docs/interpretive_design.md`) - The learning theory behind EchoTrace: constructivism, embodied cognition, collaborative discovery, and the visitor journey from approach to reflection. Useful for understanding why the system is designed the way it is.
-- **Evaluation Metrics** (`docs/evaluation_metrics.md`) - Explains what data the system collects (heartbeat events, fragment triggers, narrative unlocks), how the dashboard summarizes engagement, privacy safeguards, and recommended evaluation practices for formative assessment.
+- **System Architecture**: Diagram of hub services, MQTT broker, and node device communication.
+- **Accessibility Guide**: Global settings, presets for different visitor needs, per-node overrides, transcripts, and QR codes.
 
 ## Hardware Checklist
 
@@ -496,13 +494,13 @@ This runs all checks and prints every command that would be executed, without mo
 
 The provisioning script performs these steps in order:
 
-1. **Preflight checks** — Detects Raspberry Pi hardware, confirms Debian-based OS, verifies Python 3.10+, checks disk space (>2 GB free), and confirms root privileges.
-2. **System packages** — Installs git, build-essential, mosquitto client libraries, i2c-tools, GPIO utilities, and other dependencies via apt.
-3. **I2C/UART enablement** — Edits `/boot/firmware/config.txt` (Bookworm) to enable I2C for the VL53L1X sensor and UART serial communication.
-4. **User creation** — Creates a limited `echotrace-node` system user with access to i2c, gpio, and dialout groups.
-5. **Application install** — Clones (or copies) the repository to `/opt/echotrace-node`, creates a Python virtual environment at `.venv`, and installs node-specific dependencies from `scripts/node-requirements.txt`.
-6. **Configuration generation** — Creates `pi_nodes/node_config.yaml` with your settings and sensible defaults for proximity thresholds, audio volume, and accessibility options.
-7. **Systemd service** — Installs the service unit file to `/etc/systemd/system/echotrace-node.service`, enables it on boot, and starts the service immediately.
+1. **Preflight checks**: Detects Raspberry Pi hardware, confirms Debian-based OS, verifies Python 3.10+, checks disk space (>2 GB free), and confirms root privileges.
+2. **System packages**: Installs git, build-essential, mosquitto client libraries, i2c-tools, GPIO utilities, and other dependencies via apt.
+3. **I2C/UART enablement**: Edits `/boot/firmware/config.txt` (Bookworm) to enable I2C for the VL53L1X sensor and UART serial communication.
+4. **User creation**: Creates a limited `echotrace-node` system user with access to i2c, gpio, and dialout groups.
+5. **Application install**: Clones (or copies) the repository to `/opt/echotrace-node`, creates a Python virtual environment at `.venv`, and installs node-specific dependencies from `scripts/node-requirements.txt`.
+6. **Configuration generation**: Creates `pi_nodes/node_config.yaml` with your settings and sensible defaults for proximity thresholds, audio volume, and accessibility options.
+7. **Systemd service**: Installs the service unit file to `/etc/systemd/system/echotrace-node.service`, enables it on boot, and starts the service immediately.
 
 Every step is safe to repeat: running the script a second time will detect existing resources (user, venv, service) and skip them rather than failing or duplicating work.
 
@@ -579,7 +577,7 @@ For regular operations:
 1. Export analytics CSV files periodically for reporting (stored in the `hub_logs` Docker volume at `/app/hub/logs`).
 2. Back up content packs and staff settings after major exhibition changes. Content packs live on the host filesystem under `content-packs/`; Mosquitto broker data is stored in a Docker volume (run `docker compose run --rm mosquitto tar czf /tmp/mosquitto-backup.tar.gz -C /mosquitto/data .` to create a backup archive at `/tmp/mosquitto-backup.tar.gz` on the Pi, which you can copy elsewhere for safekeeping).
 3. Reprint visitor cards whenever a pack or language assignment changes.
-4. See the **Documentation** section above for a full list of guides organized by audience, or review `docs/admin_playbook.md` and `docs/operator_cheat_sheet.md` for daily routines and troubleshooting guidance.
+4. See [docs/README.md](docs/README.md) for the full list of guides organized by audience, including daily routines and troubleshooting guidance.
 
 To troubleshoot container issues:
 
