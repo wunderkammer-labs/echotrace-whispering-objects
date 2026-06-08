@@ -91,7 +91,7 @@ The admin dashboard provides clear, real-time control over the installation. It 
     The Fix an Issue view lists problems in plain language and offers direct next steps such as reconnecting an object or returning to the relevant workflow. The Print Visitor Cards view prepares object names, default languages, and transcript links in a print-friendly layout for visitor cards and local QR label workflows.
 
 8. **Analytics**
-   Displays engagement statistics such as number of interactions, completion rates, and average time between triggers. CSV data can be exported for evaluation and reporting. The dashboard provides insights into how visitors are engaging without tracking individuals.
+    Displays engagement statistics such as number of interactions, completion rates, and average time between triggers. CSV data can be exported for reporting. The dashboard provides insights into how visitors are engaging without tracking individuals.
 
 ## Admin Dashboard Screenshots
 
@@ -141,31 +141,36 @@ The admin dashboard provides clear, real-time control over the installation. It 
 ---
 
 ![Analytics](hub/templates/screenshots/analytics.png)  
-*Analytics — Displays engagement statistics including mystery unlock status, triggered fragment count, and recent activity metrics. Administrators can export raw event data as CSV for evaluation and reporting.*
+*Analytics — Displays engagement statistics including mystery unlock status, triggered fragment count, and recent activity metrics. Administrators can export raw event data as CSV for reporting.*
 
 ## Documentation
 
 Find guides organized by your role and what you need to do. The full index with descriptions is at [docs/README.md](docs/README.md).
 
-### For museum staff running the exhibit daily
+### Getting started with EchoTrace
 
-- **Admin Playbook**: Daily start-up, troubleshooting, accessibility management, maintenance, and backup procedures for day-to-day operations.
-- **Operator Cheat Sheet**: Quick-reference card for opening the exhibit each morning and handling common issues during gallery hours.
+- **[Getting Started](docs/getting_started.md)**: Quick checklist for first-time setup — power on the hub, connect nodes, open the dashboard, and run your first exhibit. Takes about 15 minutes if hardware is already assembled.
 
-### For tech leads setting up hardware and content
+### Running the exhibit daily
 
-- **Hardware Setup Guide**: Wiring diagrams, component list, physical installation steps, and software configuration for hub and node Raspberry Pis.
-- **Content Pack Authoring Guide**: Step-by-step instructions for building a new story pack: directory layout, YAML metadata, audio and transcript authoring tips.
+- **[Operator Cheat Sheet](docs/operator_cheat_sheet.md)**: One-page reference for opening the exhibit each morning, handling common issues during gallery hours, and performing routine tasks like renaming objects or changing story content.
+- **[Operations Guide](docs/operations.md)**: Detailed guide to daily start-up routines, accessibility management, visitor support presets, transcript printing, and troubleshooting during gallery hours.
 
-### For evaluators and project partners
+### Setting up hardware and content
 
-- **Evaluation Metrics**: What data the system collects, how engagement is summarized, privacy safeguards, and recommended evaluation practices.
-- **Interpretive Design**: The learning theory behind EchoTrace and the visitor journey from approach to reflection.
+- **[Hardware Setup Guide](docs/hardware_setup.md)**: Wiring diagrams, component list (bill of materials), physical installation steps, and software configuration for hub and node Raspberry Pis.
+- **[Content & Settings Guide](docs/content_and_settings.md)**: How to create story packs, manage audio files, write transcripts, configure accessibility presets, and set up visitor cards with QR codes.
+- **[Maintenance Guide](docs/maintenance.md)**: Log management, backups, system updates, hardware checks, security notes, and procedures for extended closures.
 
-### For developers contributing to the codebase
+### Troubleshooting
 
-- **System Architecture**: Diagram of hub services, MQTT broker, and node device communication.
-- **Accessibility Guide**: Global settings, presets for different visitor needs, per-node overrides, transcripts, and QR codes.
+- **[Troubleshooting Guide](docs/troubleshooting.md)**: Common problems organized by category — Docker, network, hardware, content, dashboard — with step-by-step fixes.
+- **[FAQ](docs/faq.md)**: Answers to frequently asked questions about setup, operation, and maintenance.
+
+### For developers contributing code
+
+- **[Developer Guide](docs/developer_guide.md)**: Local development setup, MQTT topic reference, code structure deep dive, testing guidelines, and how to extend features.
+- **[System Architecture](docs/architecture.md)**: Diagram of hub services, MQTT broker, node device communication, content packs, and analytics storage.
 
 ## Hardware Checklist
 
@@ -199,7 +204,7 @@ The hub runs the dashboard and Mosquitto MQTT broker inside Docker containers. N
 - Dashboard summaries display counts, rates, and timing averages without collecting identifying data.  
 - CSV log files are stored in the `hub_logs` Docker volume, accessible at `/app/hub/logs` on the host filesystem through a Docker volume mount.
 - The system automatically deletes log files older than 90 days and keeps total storage under 500 MB. Staff can view current usage and trigger manual cleanup from the Reports page in the dashboard.
-- Data remain local to the hub unless exported by an administrator for evaluation.
+- Data remain local to the hub unless exported by an administrator for reporting.
 
 ## Quick Start
 
@@ -303,15 +308,15 @@ If you are preparing or testing EchoTrace on a workstation:
    This installs ESLint for checking `hub/static/js/app.js`. It is not required on the Raspberry Pi — the dashboard runs without Node.js in production.
 
 3. Run the existing verification suite:
-   ```
-   python3 -m ruff check .
-   python3 -m mypy hub pi_nodes shared
-   python3 -m pytest -q
-   npm run lint
-   ```
-    Or use `make verify-all` to run Python and JavaScript checks together.
+    ```
+    python3 -m ruff check .
+    python3 -m mypy hub pi_nodes shared
+    python3 -m pytest -q
+    npm run lint
+    ```
+     Or use `make verify-all` to run Python and JavaScript checks together.
 
-3. Run the hub and node services in mock mode:
+4. Run the hub and node services in mock mode:
     - `make run-hub` starts the dashboard and listener in development mode.
     - `make run-node` starts a mocked node service loop using test hardware mocks.
 

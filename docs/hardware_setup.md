@@ -207,6 +207,26 @@ At the end of this section:
 - each node should reconnect automatically after a reboot (systemd path only)
 - the dashboard should begin listing nodes once they check in
 
+## Network Troubleshooting
+
+If nodes are not appearing in the dashboard after setup, check these items in order:
+
+1. **All devices on the same network.** Confirm that every Raspberry Pi (hub and all five nodes) is connected to the same local network. Mixed networks (for example, some devices on Wi-Fi and others on a separate IoT VLAN with firewall rules blocking port 1883) will prevent communication.
+
+2. **Broker host matches hub IP.** On each node, open `/opt/echotrace-node/pi_nodes/node_config.yaml` and check the `broker_host:` value. This must match the hub's current IP address (find it on the hub with `hostname -I`). If the hub's IP changed since setup, update this value on every node.
+
+3. **MQTT port is open.** EchoTrace uses port 1883 for internal communication between nodes and the hub. If your museum network has firewall rules or VLAN segmentation, ensure traffic on port 1883 is allowed between all node devices and the hub.
+
+4. **Service is running on each node.** SSH into a node and run `sudo systemctl status echotrace-node`. The output should show "active (running)". If it shows "failed" or "inactive", check logs with `journalctl -u echotrace-node --no-pager -n 50` for error messages.
+
+5. **Hub Mosquitto is running.** On the hub, run `docker compose ps`. The mosquitto container should show as healthy or up. If it is not running, restart it with `docker compose restart mosquitto`.
+
+6. **Node can reach the hub.** From a node terminal, test connectivity to the hub's MQTT broker:
+   ```
+   telnet <hub-ip-address> 1883
+   ```
+   If the connection fails or hangs, there is a network-level issue (firewall, wrong IP, different subnet) that needs to be resolved before EchoTrace will work.
+
 ## Calibration Tips
 
 - Use the dashboard's **Calibration** view to note baseline distances. Adjust `story_threshold_mm` or `hysteresis_mm` via overrides if nodes trigger prematurely.

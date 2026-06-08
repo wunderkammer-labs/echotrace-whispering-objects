@@ -1,38 +1,46 @@
 # EchoTrace Documentation Index
 
-Use this guide to find the right documentation for your needs. Each document is written for a specific audience and describes what you will do, step by step. If you are not sure where to start, look at the Quick Links section below or check which role matches your work with the exhibit.
+Use this guide to find the right documentation for your needs. Each document is organized by task, not by audience. Audience notes tell you who each guide is written for so you can skip ahead if something is too technical or too basic.
 
-## For Museum Staff (Daily Operations)
+## Getting Started
 
-These documents cover the tasks you will do each day while running the exhibit for visitors. They assume you know how to use a web browser and follow instructions but do not require any technical background.
+**[Getting Started](getting_started.md)** — Quick checklist for first-time setup. Power on the hub, connect nodes, open the dashboard, and run your first exhibit. Takes about 15 minutes if hardware is already assembled.
+*Audience: All three groups. Museum staff should read this first.*
 
-- **[Operator Cheat Sheet](operator_cheat_sheet.md)**: Quick reference card for opening the exhibit each morning, handling common issues during gallery hours, and performing routine tasks like renaming objects or changing story content. Keep this handy while working in the gallery.
+## Running the Exhibit Daily
 
-- **[Admin Playbook](admin_playbook.md)**: Complete guide to daily start-up routines, troubleshooting common problems, managing accessibility settings, maintenance schedules, backup procedures, and security notes for running an exhibition day-to-day. Use this when you need detailed instructions or are dealing with a problem that is not covered by the cheat sheet.
+**[Operator Cheat Sheet](operator_cheat_sheet.md)** — One-page reference for opening the exhibit each morning, handling common issues during gallery hours, and performing routine tasks like renaming objects or changing story content. Keep this handy while working in the gallery.
+*Audience: Museum staff (Group 1). Tech staff may also find it useful as a quick reminder.*
 
-## For Tech Leads (Setup & Maintenance)
+**[Operations Guide](operations.md)** — Detailed guide to daily start-up routines, accessibility management, visitor support presets, transcript printing, and troubleshooting during gallery hours. Covers what to do when something goes wrong while visitors are in the room.
+*Audience: Museum staff (Group 1). Tech staff should read this too for context on how their work affects daily operations.*
 
-These documents cover hardware assembly, software configuration, and content creation tasks. They assume you can follow technical steps but explain every term and command so staff without coding experience can complete them.
+**[Maintenance Guide](maintenance.md)** — Log management, backups, system updates, hardware checks, security notes, and procedures for extended closures. These are not daily tasks — most happen weekly, monthly, or quarterly.
+*Audience: Tech staff (Group 2). Museum staff should know this exists but do not need to read it in detail.*
 
-- **[Hardware Setup Guide](hardware_setup.md)**: Wiring diagrams, component list (bill of materials), physical installation steps, and software configuration for both hub and node Raspberry Pis. Start here when assembling hardware from scratch or replacing a failed node. The guide walks you through each connection and configuration file change with clear explanations.
+## Setting Up Hardware and Content
 
-- **[Content Pack Authoring Guide](content_pack_guide.md)**: Step-by-step instructions for building a new story pack from scratch: directory layout, YAML metadata structure, audio and transcript authoring tips, naming conventions, and safe deployment workflow. Written for non-programmers who need to create or edit exhibition content without touching any code.
+**[Hardware Setup Guide](hardware_setup.md)** — Wiring diagrams, component list (bill of materials), physical installation steps, and software configuration for hub and node Raspberry Pis. Start here when assembling hardware from scratch or replacing a failed node.
+*Audience: Tech staff (Group 2). Museum staff who want to understand the physical setup can read the first few sections.*
 
-## For Evaluators (Research & Metrics)
+**[Content & Settings Guide](content_and_settings.md)** — How to create story packs, manage audio files, write transcripts, configure accessibility presets, and set up visitor cards with QR codes. Covers everything from basic content authoring to advanced settings like mystery object unlock thresholds.
+*Audience: All three groups. Museum staff should focus on the "Creating a Story Pack" section. Tech staff should read the full guide.*
 
-These documents explain what data the system collects and why it is designed that way. They are useful for project partners, researchers, and staff preparing evaluation reports between exhibitions.
+## Troubleshooting
 
-- **[Evaluation Metrics](evaluation_metrics.md)**: Explains what data the system collects (heartbeat events, fragment triggers, narrative unlocks), how the dashboard summarizes engagement, privacy safeguards, and recommended practices for formative assessment of visitor behavior. No personally identifiable information is collected at any point.
+**[Troubleshooting Guide](troubleshooting.md)** — Common problems organized by category (Docker, network, hardware, content, dashboard) with step-by-step fixes. Use this when something goes wrong and you need to find a solution quickly.
+*Audience: All three groups. Museum staff should start here for common issues; tech staff will use it more extensively.*
 
-- **[Interpretive Design](interpretive_design.md)**: The learning theory behind EchoTrace: constructivism, embodied cognition, collaborative discovery, and the visitor journey from approach to reflection. Useful for understanding why the system is designed the way it is and how to explain its value to stakeholders.
+**[FAQ](faq.md)** — Answers to frequently asked questions about setup, operation, maintenance, and content. Organized by topic rather than chronologically so you can jump to what you need.
+*Audience: All three groups.*
 
-## For Developers (Architecture & Accessibility)
+## For Developers Contributing Code
 
-These documents are for contributors who will modify the codebase or need a technical reference for system behavior. They include diagrams, configuration details, and implementation notes.
+**[Developer Guide](developer_guide.md)** — Local development setup, MQTT topic reference, code structure deep dive, testing guidelines, and how to extend features. Written for people who will modify the codebase or build on top of EchoTrace.
+*Audience: Developers (Group 3). Not relevant for museum staff or tech-only roles.*
 
-- **[System Architecture](architecture.mmd)**: Detailed explanation of how EchoTrace is built, including hub services, MQTT messaging, node devices, content packs, and analytics storage. Includes a visual diagram showing how all components communicate with each other.
-
-- **[Accessibility Guide](accessibility_guide.md)**: Explains global settings (captions, high contrast, sensory-friendly mode, quiet hours), presets for different visitor needs, per-node overrides, and how transcripts and QR codes work with the accessibility system. Written for both staff who configure accessibility during gallery hours and developers who extend these features.
+**[System Architecture](architecture.md)** — Diagram of hub services, MQTT broker, node device communication, content packs, and analytics storage. Explains how all components fit together and what happens when a piece fails.
+*Audience: Developers (Group 3). Tech staff may find it useful for understanding system behavior during troubleshooting.*
 
 ## Glossary of Technical Terms
 
@@ -75,19 +83,3 @@ This glossary defines technical terms used throughout the EchoTrace documentatio
 - **Virtual Environment (.venv)**: An isolated Python environment that keeps project dependencies separate from other software on the computer. Each EchoTrace node uses its own virtual environment so that different projects do not interfere with each other.
 
 - **YAML**: A human-readable file format used for configuration files and metadata in EchoTrace. Content pack definitions, node settings, and accessibility profiles are all stored as YAML files because they are easy to read and edit without specialized tools.
-
-## Quick Links
-
-Common tasks you may need to complete quickly. Each link goes directly to the relevant guide.
-
-- **Getting Started**: [Admin Playbook](admin_playbook.md): Daily start-up checklist, status monitoring, and troubleshooting for opening the exhibit each morning.
-
-- **Installing Hardware**: [Hardware Setup Guide](hardware_setup.md): Wiring diagrams, component list, physical installation steps, and software configuration for hub and node Raspberry Pis.
-
-- **Adding New Stories**: [Content Pack Authoring Guide](content_pack_guide.md): Creating a new content pack from scratch: directory layout, metadata structure, audio and transcript authoring, and safe deployment workflow.
-
-- **Configuring Accessibility**: [Accessibility Guide](accessibility_guide.md): Presets for different visitor needs, per-node overrides, quiet hours, and sensory-friendly modes.
-
-- **Understanding the System**: [System Architecture](architecture.mmd): Detailed explanation of how all system components communicate with each other, including a visual diagram.
-
-- **Evaluation & Research**: [Evaluation Metrics](evaluation_metrics.md): What data is collected, privacy safeguards, and recommended evaluation practices for formative assessment.

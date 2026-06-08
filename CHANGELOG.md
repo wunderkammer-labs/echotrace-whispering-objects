@@ -30,4 +30,4 @@ This changelog is organized so that different readers can find what matters to t
 - **Improvements**: Fixes and refinements to existing features that make the system more reliable or easier to use
 - **For Developers**: Technical changes that affect code contributors but not daily operators
 
-If you are a museum staff member, focus on New Features and Improvements. If you are evaluating the system for research purposes, note any Improvements that might affect data collection behavior between versions.
+If you are a museum staff member, focus on New Features and Improvements. If you are a developer contributing code, see the For Developers section for technical changes that affect how you build or test the system.
