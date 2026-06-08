@@ -110,6 +110,7 @@ class DashboardContext:
     staff_settings: dict[str, Any]
     current_pack: ContentPack | None = None
     hub_controller: HubControllerProtocol | None = None
+    narrative_save_path: Path | None = None
 
     def select_pack(self, pack_name: str) -> ContentPack:
         pack = self.content_manager.load_pack(pack_name)
@@ -877,6 +878,14 @@ class DashboardContext:
             return {}
         try:
             controller.reset_state()
+            # Delete persisted narrative state file so the next load starts fresh.
+            save_path = self.narrative_save_path
+            if save_path is not None and save_path.exists():
+                try:
+                    save_path.unlink()
+                    LOGGER.info("Deleted persisted narrative state file: %s", save_path)
+                except OSError as exc:
+                    LOGGER.warning("Failed to delete narrative state file %s: %s", save_path, exc)
             return self.state_snapshot()
         except Exception as exc:  # pragma: no cover - defensive logging
             logging.getLogger(__name__).warning(
@@ -915,8 +924,13 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         app.logger.warning("Falling back to default accessibility profiles: %s", exc)
         accessibility = {"global": {}, "presets": {}, "per_node_overrides": {}}
     staff_settings = load_staff_settings(STAFF_SETTINGS_PATH)
+    narrative_save_path: Path | None = None
+    if hub_config.narrative.persist_state:
+        narrative_save_path = hub_config.logs_dir / "narrative_state.yaml"
     narrative_state = NarrativeState(
-        required_fragments=hub_config.narrative.required_fragments_to_unlock
+        required_fragments=hub_config.narrative.required_fragments_to_unlock,
+        persist_path=narrative_save_path,
+        save_interval_seconds=60.0,
     )
     controller = hub_controller or InProcessHubController(narrative_state)
 
@@ -926,6 +940,7 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         accessibility=accessibility,
         staff_settings=staff_settings,
         hub_controller=controller,
+        narrative_save_path=narrative_save_path,
     )
 
     available_packs = context.content_manager.list_packs()
@@ -1579,16 +1594,50 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         summary = summarize_events(ctx.config.logs_dir)
         if summary is None:
             return jsonify({"ok": False, "message": "No analytics available."}), 404
+
+        logger = CsvEventLogger(
+            ctx.config.logs_dir,
+            max_age_days=ctx.config.analytics.max_age_days,
+            max_total_size_mb=ctx.config.analytics.max_total_size_mb,
+        )
+        disk_usage = logger.log_disk_usage()
+        max_bytes = int(ctx.config.analytics.max_total_size_mb * 1024 * 1024)
+        total_mb = disk_usage.get("total_size_mb", 0.0) or 0.0
+        disk_warning = (total_mb / ctx.config.analytics.max_total_size_mb) > 0.8 if ctx.config.analytics.max_total_size_mb > 0 else False
+
+        result: dict[str, Any] = {
+            "ok": True,
+            "by_node": summary.by_node,
+            "heartbeat_by_node": summary.heartbeat_by_node,
+            "narrative_unlocks": summary.narrative_unlocks,
+            "total_triggers": summary.total_triggers,
+            "completion_rate": summary.completion_rate,
+            "mean_trigger_interval_seconds": summary.mean_trigger_interval_seconds,
+            "recent_events": summary.recent_events,
+            "log_storage": {
+                "files": disk_usage.get("total_files", 0),
+                "total_size_mb": total_mb,
+                "disk_warning": bool(disk_warning),
+            },
+        }
+        logger.close()
+        return jsonify(result)
+
+    @app.route("/api/analytics/clean-logs", methods=["POST"])
+    @require_auth
+    def api_analytics_clean_logs() -> Response:
+        ctx = get_context()
+        logger = CsvEventLogger(
+            ctx.config.logs_dir,
+            max_age_days=ctx.config.analytics.max_age_days,
+            max_total_size_mb=ctx.config.analytics.max_total_size_mb,
+        )
+        logger._rotate_logs()  # noqa: SLF001 - intentional internal call
+        logger.close()
         return jsonify(
             {
                 "ok": True,
-                "by_node": summary.by_node,
-                "heartbeat_by_node": summary.heartbeat_by_node,
-                "narrative_unlocks": summary.narrative_unlocks,
-                "total_triggers": summary.total_triggers,
-                "completion_rate": summary.completion_rate,
-                "mean_trigger_interval_seconds": summary.mean_trigger_interval_seconds,
-                "recent_events": summary.recent_events,
+                "message": "Log rotation completed.",
             }
         )
 

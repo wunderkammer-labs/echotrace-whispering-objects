@@ -20,6 +20,8 @@ class AnalyticsConfig:
 
     enable_csv: bool = True
     rotation_daily: bool = True
+    max_age_days: int = 90
+    max_total_size_mb: float = 500.0
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,7 @@ class NarrativeConfig:
     """Parameters that control the narrative unlock behaviour."""
 
     required_fragments_to_unlock: int = 4
+    persist_state: bool = True
 
 
 @dataclass(frozen=True)
@@ -104,13 +107,30 @@ def _load_analytics(section: Any) -> AnalyticsConfig:
     data = _coerce_mapping(section, "analytics")
     enable_csv = _require_bool(data, "enable_csv", default=True)
     rotation_daily = _require_bool(data, "rotation_daily", default=True)
-    return AnalyticsConfig(enable_csv=enable_csv, rotation_daily=rotation_daily)
+    max_age_days = _require_int(data, "max_age_days", default=90, minimum=1)
+    max_total_size_mb_raw = data.get("max_total_size_mb")
+    if max_total_size_mb_raw is None:
+        max_total_size_mb = 500.0
+    elif isinstance(max_total_size_mb_raw, (int, float)):
+        max_total_size_mb = float(max_total_size_mb_raw)
+    else:
+        raise ConfigError("Configuration key 'max_total_size_mb' must be a number.")
+    return AnalyticsConfig(
+        enable_csv=enable_csv,
+        rotation_daily=rotation_daily,
+        max_age_days=max_age_days,
+        max_total_size_mb=max_total_size_mb,
+    )
 
 
 def _load_narrative(section: Any) -> NarrativeConfig:
     data = _coerce_mapping(section, "narrative")
     required = _require_int(data, "required_fragments_to_unlock", default=4, minimum=1)
-    return NarrativeConfig(required_fragments_to_unlock=required)
+    persist_state = _require_bool(data, "persist_state", default=True)
+    return NarrativeConfig(
+        required_fragments_to_unlock=required,
+        persist_state=persist_state,
+    )
 
 
 def _load_security(section: Any) -> SecurityConfig:

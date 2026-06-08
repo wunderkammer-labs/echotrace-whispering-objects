@@ -9,6 +9,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -18,6 +19,8 @@ try:  # pragma: no cover - executed when paho-mqtt is installed
     import paho.mqtt.client as mqtt
 except ImportError:  # pragma: no cover - executed in environments without paho-mqtt
     mqtt = None  # type: ignore[assignment]
+
+import schedule
 
 from .config_loader import HubConfig, load_config
 from .errors import ConfigPushError
@@ -147,10 +150,19 @@ class HubListener:
         self._client.on_message = self._on_message
 
         self._runtime = HubRuntimeState()
+        narrative_path: Path | None = None
+        if self._config.narrative.persist_state:
+            narrative_path = self._config.logs_dir / "narrative_state.yaml"
         self._narrative = NarrativeState(
             required_fragments=self._config.narrative.required_fragments_to_unlock,
+            persist_path=narrative_path,
+            save_interval_seconds=60.0,
         )
-        self._event_logger = CsvEventLogger(self._config.logs_dir)
+        self._event_logger = CsvEventLogger(
+            self._config.logs_dir,
+            max_age_days=self._config.analytics.max_age_days,
+            max_total_size_mb=self._config.analytics.max_total_size_mb,
+        )
 
         self._state_lock = threading.RLock()
         self._ack_events: dict[str, PendingAck] = {}
@@ -211,6 +223,11 @@ class HubListener:
         )
         self._reconcile_thread.start()
 
+        # Start scheduled log rotation if enabled.
+        if self._config.analytics.rotation_daily:
+            schedule.every().day.at("03:00").do(self._event_logger._rotate_logs)
+            LOGGER.info("Scheduled daily log rotation at 03:00.")
+
     def stop(self) -> None:
         """Stop the MQTT listener and close resources."""
         self._client.loop_stop()
@@ -219,6 +236,8 @@ class HubListener:
         if self._reconcile_thread is not None:
             self._reconcile_thread.join(timeout=1.0)
             self._reconcile_thread = None
+        # Persist narrative state before shutting down.
+        self._narrative.stop_persistence()
         self._event_logger.close()
 
     def _schedule_reconnect(self) -> None:

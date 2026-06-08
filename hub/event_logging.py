@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import os
+import time
 
 import fcntl
 import logging
@@ -23,9 +25,17 @@ _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 class CsvEventLogger:
     """Append EchoTrace events to a daily CSV file with automatic rotation."""
 
-    def __init__(self, logs_dir: Path) -> None:
+    def __init__(
+        self,
+        logs_dir: Path,
+        *,
+        max_age_days: int = 90,
+        max_total_size_mb: float = 500.0,
+    ) -> None:
         self._logs_dir = logs_dir
         self._logs_dir.mkdir(parents=True, exist_ok=True)
+        self._max_age_days = max_age_days
+        self._max_total_size_bytes = int(max_total_size_mb * 1024 * 1024)
         self._current_date: Optional[dt.date] = None
         self._file_path: Optional[Path] = None
         self._file_obj: Optional[TextIO] = None
@@ -64,6 +74,89 @@ class CsvEventLogger:
         self._file_obj = None
         self._writer = None
         self._current_date = None
+
+    def _rotate_logs(self) -> None:
+        """Remove old CSV files and enforce the total size limit.
+
+        Deletes any ``*_events.csv`` older than *max_age_days* (based on file
+        modification time).  If the remaining files exceed *max_total_size_mb*,
+        the oldest files are deleted first until the total is under the limit.
+        The currently active log file (today's) is never removed.
+        """
+        now = time.time()
+        age_cutoff = now - (self._max_age_days * 86400)
+
+        csv_files = sorted(self._logs_dir.glob("*_events.csv"))
+        if not csv_files:
+            return
+
+        # Identify today's active file so we never delete it.
+        today_name = f"{dt.date.today().isoformat()}_events.csv"
+        active_file = self._logs_dir / today_name
+
+        to_delete: list[Path] = []
+
+        for csv_file in csv_files:
+            if csv_file == active_file:
+                continue
+            try:
+                mtime = csv_file.stat().st_mtime
+                if mtime < age_cutoff:
+                    to_delete.append(csv_file)
+            except OSError:
+                pass
+
+        # Delete files that are too old.
+        for path in to_delete:
+            try:
+                path.unlink()
+                LOGGER.info("Deleted old log file: %s", path.name)
+            except OSError as exc:
+                LOGGER.warning("Failed to delete %s: %s", path, exc)
+
+        # Enforce total size limit if still over.
+        self._enforce_size_limit(active_file)
+
+    def _enforce_size_limit(self, active_file: Path) -> None:
+        """Delete oldest files until total size is under the configured limit."""
+        csv_files = sorted(
+            (f for f in self._logs_dir.glob("*_events.csv") if f != active_file),
+            key=lambda p: p.stat().st_mtime,
+        )
+
+        while True:
+            total_size = sum(f.stat().st_size for f in csv_files)
+            if total_size <= self._max_total_size_bytes or not csv_files:
+                break
+
+            oldest = csv_files.pop(0)
+            try:
+                oldest.unlink()
+                LOGGER.info("Deleted log file to free space: %s", oldest.name)
+            except OSError as exc:
+                LOGGER.warning("Failed to delete %s: %s", oldest, exc)
+
+    def log_disk_usage(self) -> dict[str, object]:
+        """Return current log storage metrics for dashboard display."""
+        csv_files = sorted(self._logs_dir.glob("*_events.csv"))
+        if not csv_files:
+            return {
+                "total_files": 0,
+                "total_size_mb": 0.0,
+                "oldest_file": None,
+                "newest_file": None,
+            }
+
+        total_size = sum(f.stat().st_size for f in csv_files)
+        oldest = str(csv_files[0].name)
+        newest = str(csv_files[-1].name)
+
+        return {
+            "total_files": len(csv_files),
+            "total_size_mb": round(total_size / (1024 * 1024), 2),
+            "oldest_file": oldest,
+            "newest_file": newest,
+        }
 
     def latest_csv(self) -> Optional[Path]:
         """Return the most recent CSV file in the logs directory."""
