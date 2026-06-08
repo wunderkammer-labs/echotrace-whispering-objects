@@ -674,6 +674,79 @@ class DashboardContext:
                     }
                 )
 
+        for node_id, health_row in self.health_snapshot().items():
+            warnings = health_row.get("warnings", [])
+            if not warnings:
+                continue
+            meta = (self.current_pack.nodes or {}).get(node_id, {})
+            display_name = self.display_name_for(node_id, meta)
+
+            for warning in warnings:
+                if "cpu_temperature_critical" in warning:
+                    temp = health_row.get("health", {}).get("cpu_temperature_c")
+                    temp_str = f"{temp:.1f}" if isinstance(temp, (int, float)) else "?"
+                    problems.append(
+                        {
+                            "severity": "red",
+                            "title": f"{display_name} CPU temperature is critical ({temp_str}°C).",
+                            "action": (
+                                "Check ventilation and airflow around the Raspberry Pi immediately. "
+                                "Prolonged operation above 80°C can cause throttling or hardware damage."
+                            ),
+                            "node_id": node_id,
+                            "link_href": url_for("nodes"),
+                            "link_label": "Open Object Status",
+                        }
+                    )
+                elif "cpu_temperature_warning" in warning:
+                    temp = health_row.get("health", {}).get("cpu_temperature_c")
+                    temp_str = f"{temp:.1f}" if isinstance(temp, (int, float)) else "?"
+                    problems.append(
+                        {
+                            "severity": "yellow",
+                            "title": f"{display_name} CPU temperature is elevated ({temp_str}°C).",
+                            "action": (
+                                "Check ventilation and airflow around the Raspberry Pi. "
+                                "Temperatures between 70-80°C can cause performance throttling."
+                            ),
+                            "node_id": node_id,
+                            "link_href": url_for("nodes"),
+                            "link_label": "Open Object Status",
+                        }
+                    )
+                elif "disk_space_low" in warning:
+                    disk = health_row.get("health", {}).get("disk", {})
+                    pct = disk.get("percent_used", "?") if isinstance(disk, dict) else "?"
+                    problems.append(
+                        {
+                            "severity": "yellow",
+                            "title": f"{display_name} disk usage is high ({pct}%).",
+                            "action": (
+                                "Free up space on the SD card or replace it before it fills up. "
+                                "Check logs and old content packs for large files."
+                            ),
+                            "node_id": node_id,
+                            "link_href": url_for("nodes"),
+                            "link_label": "Open Object Status",
+                        }
+                    )
+                elif "memory_usage_high" in warning:
+                    mem = health_row.get("health", {}).get("memory", {})
+                    pct = mem.get("used_percent", "?") if isinstance(mem, dict) else "?"
+                    problems.append(
+                        {
+                            "severity": "yellow",
+                            "title": f"{display_name} memory usage is high ({pct}%).",
+                            "action": (
+                                "High memory usage may indicate a long-running process leak. "
+                                "Consider rebooting the node if this persists."
+                            ),
+                            "node_id": node_id,
+                            "link_href": url_for("nodes"),
+                            "link_label": "Open Object Status",
+                        }
+                    )
+
         if not self.setup_complete():
             problems.append(
                 {
@@ -1038,6 +1111,12 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
             node_id: _format_age_seconds(health_row.get("age"))
             for node_id, health_row in health.items()
         }
+        uptime_display = {}
+        for node_id, health_row in health.items():
+            health_data = health_row.get("health", {}) or {}
+            uptime_secs = health_data.get("uptime_seconds")
+            if isinstance(uptime_secs, (int, float)):
+                uptime_display[node_id] = _format_uptime(uptime_secs)
         assignments: dict[str, MediaAsset] = {}
         object_statuses = {
             node_id: ctx.object_status(node_id, meta) for node_id, meta in nodes.items()
@@ -1052,6 +1131,7 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
             nodes=nodes,
             health=health,
             heartbeat_ages=heartbeat_ages,
+            uptime_display=uptime_display,
             assignments=assignments,
             object_statuses=object_statuses,
             commissioning_status=ctx.commissioning_status(),
@@ -1189,12 +1269,42 @@ def create_app(config: HubConfig | None = None, hub_controller: Any | None = Non
         ctx = get_context()
         mqtt_status = ctx.mqtt_status()
         nodes = ctx.health_snapshot()
+
+        max_temp: float | None = None
+        disk_warning_count = 0
+        memory_warning_count = 0
+        critical_nodes: list[str] = []
+
+        for node_id, row in nodes.items():
+            warnings = row.get("warnings", [])
+            health_data = row.get("health", {}) or {}
+            cpu_temp = health_data.get("cpu_temperature_c")
+            if isinstance(cpu_temp, (int, float)):
+                if max_temp is None or cpu_temp > max_temp:
+                    max_temp = cpu_temp
+            if "disk_space_low" in warnings:
+                disk_warning_count += 1
+            if "memory_usage_high" in warnings:
+                memory_warning_count += 1
+            for w in warnings:
+                if "cpu_temperature_critical" in w or "disk_space_low" in w:
+                    critical_nodes.append(node_id)
+                    break
+
+        health_summary = {
+            "max_cpu_temperature_c": round(max_temp, 1) if max_temp is not None else None,
+            "nodes_with_disk_warnings": disk_warning_count,
+            "nodes_with_memory_warnings": memory_warning_count,
+            "critical_nodes": critical_nodes,
+        }
+
         status = "degraded" if not mqtt_status.get("connected", False) else "ok"
         return jsonify({
             "status": status,
             "mqtt_broker": mqtt_status,
             "nodes": nodes,
             "narrative_unlocked": bool(ctx.state_snapshot().get("unlocked")),
+            "health_summary": health_summary,
         })
 
     @app.route("/api/state")
@@ -1665,6 +1775,24 @@ def _format_age_seconds(age: object) -> str:
     if isinstance(age, (int, float)):
         return f"{age:.1f} s"
     return "—"
+
+
+def _format_uptime(seconds: object) -> str:
+    """Convert uptime seconds to a human-readable string like '3 days, 2 hours'."""
+    if not isinstance(seconds, (int, float)) or seconds < 0:
+        return "—"
+    total = int(seconds)
+    days, remainder = divmod(total, 86400)
+    hours, remainder = divmod(remainder, 3600)
+    minutes, _ = divmod(remainder, 60)
+    parts: list[str] = []
+    if days > 0:
+        parts.append(f"{days} day{'s' if days != 1 else ''}")
+    if hours > 0:
+        parts.append(f"{hours} hour{'s' if hours != 1 else ''}")
+    if minutes > 0 or not parts:
+        parts.append(f"{minutes} minute{'s' if minutes != 1 else ''}")
+    return ", ".join(parts)
 
 
 def _is_same_origin_request(req: Request) -> bool:

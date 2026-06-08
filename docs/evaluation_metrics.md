@@ -6,7 +6,7 @@ EchoTrace collects lightweight analytics so facilitators can tune visitor suppor
 
 The hub records the following event types in `hub/logs/YYYY-MM-DD_events.csv`:
 
-- `heartbeat_received`: Node health beacons for uptime and disconnect detection.
+- `heartbeat_received`: Node health beacons for uptime and disconnect detection. Each heartbeat now also carries system telemetry including CPU temperature, disk usage, memory usage, and process uptime. This data helps staff identify hardware issues (overheating, full SD cards) before they cause outages.
 - `fragment_triggered`: Proximity events that start whisper audio.
 - `narrative_unlocked`: Moments when enough fragments were triggered to unlock the mystery object.
 - `config_push_ok` / `config_push_timeout`: Dashboard configuration pushes and acknowledgement status.

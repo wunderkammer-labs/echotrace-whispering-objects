@@ -39,6 +39,12 @@ _HEALTH_PREFIX = health_topic("")
 _TRIGGER_PREFIX = f"{trigger_wildcard().rsplit('/', 1)[0]}/"
 _ACK_PREFIX = node_ack_topic("")
 
+# Health threshold constants for node monitoring
+CPU_TEMP_WARNING_C = 70.0
+CPU_TEMP_CRITICAL_C = 80.0
+DISK_USAGE_WARNING_PCT = 85.0
+MEMORY_USAGE_WARNING_PCT = 90.0
+
 
 def _build_mqtt_client() -> mqtt_types.Client:
     if mqtt is None:
@@ -72,11 +78,44 @@ class HubRuntimeState:
         now = datetime.now(tz=timezone.utc)
         result = {}
         for node_id, seen in self.last_seen.items():
+            telemetry_data = self.telemetry.get(node_id, {})
+            health_data = telemetry_data.get("health", {})
+            warnings = _evaluate_health_warnings(health_data)
             result[node_id] = {
                 "age": (now - seen).total_seconds(),
-                **self.telemetry.get(node_id, {}),
+                **telemetry_data,
+                "warnings": warnings,
             }
         return result
+
+
+def _evaluate_health_warnings(health_data: dict[str, Any]) -> list[str]:
+    """Evaluate health metrics against thresholds and return warning codes."""
+    if not isinstance(health_data, dict):
+        return []
+
+    warnings: list[str] = []
+
+    cpu_temp = health_data.get("cpu_temperature_c")
+    if isinstance(cpu_temp, (int, float)):
+        if cpu_temp >= CPU_TEMP_CRITICAL_C:
+            warnings.append("cpu_temperature_critical")
+        elif cpu_temp >= CPU_TEMP_WARNING_C:
+            warnings.append("cpu_temperature_warning")
+
+    disk = health_data.get("disk", {})
+    if isinstance(disk, dict):
+        percent_used = disk.get("percent_used")
+        if isinstance(percent_used, (int, float)) and percent_used >= DISK_USAGE_WARNING_PCT:
+            warnings.append("disk_space_low")
+
+    memory = health_data.get("memory", {})
+    if isinstance(memory, dict):
+        used_percent = memory.get("used_percent")
+        if isinstance(used_percent, (int, float)) and used_percent >= MEMORY_USAGE_WARNING_PCT:
+            warnings.append("memory_usage_high")
+
+    return warnings
 
 
 @dataclass
@@ -451,6 +490,7 @@ class HubListener:
             "rssi": data.get("rssi", 0),
             "sensor_status": data.get("sensor_status", "unknown"),
             "fragment_file": data.get("fragment_file", ""),
+            "health": data.get("health", {}),
         }
         config_version = data.get("config_version")
         if isinstance(config_version, int) and config_version >= 0:

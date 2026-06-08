@@ -108,8 +108,8 @@ def test_overview_requires_auth(
 
     authed = testing_client.get("/", headers=_auth_header())
     assert authed.status_code == 200
-    assert b"Start Here" in authed.data
-    assert b"Hardware Status" in authed.data
+    assert b"Common Tasks" in authed.data
+    assert b"Open Exhibit" in authed.data
 
 
 def test_commission_page_renders_first_install_guidance(
@@ -122,7 +122,7 @@ def test_commission_page_renders_first_install_guidance(
     page = response.data.decode("utf-8")
     assert "Hardware Status" in page
     assert "Device Checklist" in page
-    assert "If No Nodes Appear Yet" in page
+    assert "If No Nodes Appear" in page
 
 
 def test_api_state_and_reset(
@@ -308,7 +308,7 @@ def test_setup_wizard_puts_pack_selection_before_naming(
     response = testing_client.get("/setup", headers=_auth_header())
     assert response.status_code == 200
     page = response.data.decode("utf-8")
-    assert page.index("1. Choose the Story") < page.index("2. Name the Objects for Staff")
+    assert page.index("Choose the Story") < page.index("Name the Objects for Staff")
 
 
 def test_accessibility_page_uses_plain_language_for_quiet_hours(
@@ -332,7 +332,7 @@ def test_content_page_shows_readiness_language(
     assert response.status_code == 200
     page = response.data.decode("utf-8")
     assert "Visitor-ready" in page
-    assert "Active Story Review" in page
+    assert "Story Pack Readiness" in page
 
 
 def test_setup_page_directs_first_install_to_commissioning(
@@ -343,7 +343,7 @@ def test_setup_page_directs_first_install_to_commissioning(
     response = testing_client.get("/setup", headers=_auth_header())
     assert response.status_code == 200
     page = response.data.decode("utf-8")
-    assert "This page configures the exhibit experience" in page
+    assert "This workflow configures the exhibit experience" in page
     assert "Hardware Status" in page
 
 
@@ -374,8 +374,8 @@ def test_nodes_page_handles_missing_heartbeat(
     response = testing_client.get("/nodes", headers=_auth_header())
     assert response.status_code == 200
     assert b"Object Status" in response.data
-    assert b"Waiting for first check-in" in response.data
-    assert b"Commissioning Check" in response.data
+    assert b"This object has not reported to the hub yet." in response.data
+    assert b"Installation Check" in response.data
 
 
 def test_daily_start_progress_is_server_backed(

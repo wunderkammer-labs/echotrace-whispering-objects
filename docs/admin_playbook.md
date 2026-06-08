@@ -44,6 +44,14 @@ Start with the least disruptive action first.
 - Use **Object Status** to edit individual object settings such as GPIO pins, proximity thresholds, or audio volume. The form validates fields before pushing changes so mistakes are caught early.
 - Open **Reports** only when you want to review patterns or export data. It is not required for normal front-line operation.
 
+### Monitoring Node Health During Gallery Hours
+
+The Object Status page now shows live system health for each object. You do not need to take action on every yellow indicator, but you should check it during your daily walk-through:
+
+- **Green** means the node is operating normally — no action needed.
+- **Yellow** (CPU temperature 70–80°C, disk usage above 85%, or memory above 90%) means you should investigate during your next gallery walkthrough. Check that vents are unobstructed and consider rebooting the node if the reading seems unusual.
+- **Red** (CPU temperature above 80°C) means immediate attention is needed. Open Fix an Issue for guidance, or check ventilation and airflow around that object right away. Prolonged operation at this temperature can cause the Raspberry Pi to slow down or shut off to protect itself.
+
 ## Troubleshooting
 
 | Symptom | Action |
@@ -57,6 +65,7 @@ Start with the least disruptive action first.
 | Hub service fails to start with error about MQTT broker | The hub requires Mosquitto (the message broker described above) before it can start. First confirm mosquitto is running: `sudo systemctl status mosquitto`. If it is not running, start it with `sudo systemctl start mosquitto` and then restart the hub with `sudo systemctl restart echotrace-hub`. |
 | An object triggers even when nobody is nearby | Reposition the sensor to reduce reflections first. If the problem continues, adjust the node's distance thresholds through **Object Status** and the Node Configuration form. |
 | An object needs different distance thresholds, volume, or haptic settings | Open **Object Status**, select that object from the dropdown, and use the Node Configuration form. The dashboard validates every field before sending changes to the node. You do not need SSH access for routine adjustments. |
+| A node shows a yellow or red temperature warning | The Raspberry Pi is running hotter than normal. Yellow means 70–80°C (check ventilation). Red means above 80°C (act quickly — prolonged heat can damage hardware). Open **Object Status**, expand the System Health section for that object, and check airflow around the Pi. Remove any obstructions, ensure vents are clear, and consider adding a small fan if this happens regularly. |
 
 When in doubt:
 
@@ -78,7 +87,7 @@ Overrides persist in `hub/accessibility_profiles.yaml`.
 ## Maintenance Schedule
 
 - **Weekly**: Export analytics CSV, archive it, and inspect cabling and sensor mounts.
-- **Monthly**: Update content packs as needed, review system packages, and check free disk space.
+- **Monthly**: Update content packs as needed, review system packages, check disk space and CPU temperature in Object Status > System Health, and verify memory usage is stable across all nodes.
 - **Quarterly**: Back up `/opt/echotrace` and content packs, then test UPS or power conditioning hardware.
 
 ## Backup and Restore

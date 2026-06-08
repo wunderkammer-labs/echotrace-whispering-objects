@@ -28,6 +28,7 @@ from .audio_player import AudioPlayer
 from .haptics import Haptics
 from .led_feedback import LedFeedback
 from .logging_utils import configure_node_logging
+from .system_health import collect as system_health_collect
 from .mqtt_topics import (
     hub_state_topic,
     node_ack_topic,
@@ -708,6 +709,7 @@ class NodeService:
             "sensor_status": self._sensor.status,
             "config_version": self.config.config_version,
             "fragment_file": self.config.audio.fragment_file,
+            "health": system_health_collect(),
         }
         message = json.dumps(payload)
         info = self._mqtt.publish(health_topic(self.config.node_id), message, qos=0)

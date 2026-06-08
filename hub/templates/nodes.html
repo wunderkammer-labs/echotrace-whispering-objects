@@ -28,7 +28,12 @@
             <article class="node-card card-pad-md">
                 <div class="d-flex justify-content-between gap-md mb-xs">
                     <div class="d-flex align-items-center gap-sm">
+                        {% set node_warnings = health_row.get('warnings', []) %}
+                        {% if node_warnings %}
+                        <span class="status-dot dot-sm warning" title="{% for w in node_warnings %}{% if 'cpu_temperature' in w %}CPU temperature alert{% elif 'disk_space_low' in w %}Disk space low{% elif 'memory_usage_high' in w %}Memory usage high{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}">⚠</span>
+                        {% else %}
                         <span class="status-dot dot-sm {% if object_status.get('label') == 'Online' %}success{% elif object_status.get('label') == 'Warning' %}warning{% else %}danger{% endif %}"></span>
+                        {% endif %}
                         <p class="metric-label mb-xs">{{ meta.role }} object</p>
                     </div>
                     {{ node_action_controls(node_id, include_reconnect=True) }}
@@ -37,7 +42,61 @@
                 <h3 class="fs-14 mb-xs">{{ display_names.get(node_id, node_id) }}</h3>
                 <p class="text-muted-sm max-w-56ch">{{ object_status.get('detail', 'No recent status message.') }}</p>
 
+                {% if not museum_staff_mode %}
                 <details class="advanced-panel mt-sm">
+                    <summary>System Health</summary>
+                    <div class="detail-pad d-grid gap-04">
+                        {% set health_data = health_row.get('health', {}) or {} %}
+                        
+                        <p><strong>CPU temperature:</strong></p>
+                        {% set cpu_temp = health_data.get('cpu_temperature_c') %}
+                        {% if cpu_temp is not none and cpu_temp is defined %}
+                            {% set temp_class = 'success' if cpu_temp < 70 else ('warning' if cpu_temp < 80 else 'danger') %}
+                            <div class="d-flex align-items-center gap-sm mt-xxs">
+                                <span class="status-pill {{ temp_class }}">{{ cpu_temp | round(1) }}°C</span>
+                                {% if cpu_temp >= 80 %}
+                                <span class="text-danger-xs" title="CPU temperature is critical. Check ventilation immediately.">Critical — ensure ventilation is unobstructed.</span>
+                                {% elif cpu_temp >= 70 %}
+                                <span class="text-warning-xs" title="CPU temperature is elevated. Check airflow around the Raspberry Pi.">Elevated</span>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <span class="text-muted-sm">Not available (non-Pi hardware)</span>
+                        {% endif %}
+
+                        <p class="mt-xs"><strong>Disk usage:</strong></p>
+                        {% set disk = health_data.get('disk', {}) %}
+                        {% if disk and disk is mapping %}
+                            {% set disk_pct = disk.get('percent_used', 0) %}
+                            {% set disk_class = 'success' if disk_pct < 85 else ('warning' if disk_pct < 95 else 'danger') %}
+                            <div class="health-bar mt-xxs">
+                                <div class="health-bar-fill {{ disk_class }}" style="width: {{ [disk_pct, 100] | min }}%"></div>
+                            </div>
+                            <p class="text-muted-xs mt-xxs">{{ disk.get('used_gb', '—') }} / {{ disk.get('total_gb', '—') }} GB used ({{ disk_pct }}%)</p>
+                        {% else %}
+                            <span class="text-muted-sm">Not available</span>
+                        {% endif %}
+
+                        <p class="mt-xs"><strong>Memory usage:</strong></p>
+                        {% set memory = health_data.get('memory', {}) %}
+                        {% if memory and memory is mapping %}
+                            {% set mem_pct = memory.get('used_percent', 0) %}
+                            {% set mem_class = 'success' if mem_pct < 90 else ('warning' if mem_pct < 95 else 'danger') %}
+                            <div class="health-bar mt-xxs">
+                                <div class="health-bar-fill {{ mem_class }}" style="width: {{ [mem_pct, 100] | min }}%"></div>
+                            </div>
+                            <p class="text-muted-xs mt-xxs">{{ memory.get('available_mb', '—') }} MB available of {{ memory.get('total_mb', '—') }} MB</p>
+                        {% else %}
+                            <span class="text-muted-sm">Not available</span>
+                        {% endif %}
+
+                        <p class="mt-xs"><strong>Uptime:</strong></p>
+                        <p>{{ uptime_display.get(node_id, '—') }}</p>
+                    </div>
+                </details>
+                {% endif %}
+
+                <details class="advanced-panel mt-025">
                     <summary>Technical details</summary>
                     <div class="detail-pad d-grid gap-04">
                         <p><strong>Last heartbeat:</strong> {{ heartbeat_ages.get(node_id, '—') }}</p>

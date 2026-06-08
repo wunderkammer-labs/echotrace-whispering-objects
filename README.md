@@ -79,7 +79,7 @@ The admin dashboard provides clear, real-time control over the installation. It 
    Provides a simple opening routine for front-line staff. It surfaces the current system status, highlights any blockers that need attention, confirms the day’s operating mode, and offers one-click sound, light, sensor, and reconnect tests.
 
 4. **Object Status**  
-    Lists all active objects with their staff-facing names, roles, and current status. Each entry includes quick tools to test light, audio, and sensor behavior, along with reconnect controls. Select an object from the dropdown to view and edit its full configuration through a form with real-time validation. No SSH access required.
+     Lists all active objects with their staff-facing names, roles, and current status. Each entry includes a System Health panel showing CPU temperature, disk usage, memory usage, and uptime at a glance. Color-coded indicators (green, yellow, red) help you spot overheating or storage issues before they cause problems. Quick tools to test light, audio, and sensor behavior are available along with reconnect controls. Select an object from the dropdown to view and edit its full configuration through a form with real-time validation. No SSH access required.
 
 5. **Support Visitors**  
     Helps staff work from broad support changes to narrow ones. Presets can be applied first, whole-gallery settings can be adjusted when needed, and per-object support settings can be used only when one object needs special handling. All updates take effect immediately.

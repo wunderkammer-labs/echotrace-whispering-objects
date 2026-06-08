@@ -1207,6 +1207,24 @@ code {
     color: var(--text);
 }
 
+/* Health bar for disk/memory usage */
+.health-bar {
+    height: 10px;
+    border-radius: 5px;
+    background: var(--border);
+    overflow: hidden;
+}
+
+.health-bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.6s ease-out;
+}
+
+.health-bar-fill.success { background: var(--success); }
+.health-bar-fill.warning { background: var(--warning); }
+.health-bar-fill.danger  { background: var(--danger); }
+
 /* Improved section spacing rhythm — uses gap on workspace-main, not margins */
 .workspace-main > section {
     margin-bottom: 0;
