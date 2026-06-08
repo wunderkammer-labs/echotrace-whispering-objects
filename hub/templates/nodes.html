@@ -110,7 +110,7 @@
 
                 {% if not museum_staff_mode %}
                 <details class="advanced-panel mt-025">
-                    <summary>Technician tools</summary>
+                    <summary>Advanced tools</summary>
                     <form class="inline detail-pad" data-api="{{ url_for('api_push_config') }}" data-json-fields="payload" data-clear="true">
                         <input type="hidden" name="node_id" value="{{ node_id }}">
                         <textarea name="payload" placeholder='{"audio": {"volume": 0.7}}' class="min-h-80"></textarea>

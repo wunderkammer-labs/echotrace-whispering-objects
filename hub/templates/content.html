@@ -58,7 +58,7 @@
             {{ report.missing_assets | length }} missing files · 
             {{ report.missing_nodes | length }} objects missing media
             {% if not report.valid %}
-            <br><span class="text-muted-xs">This pack needs technician or content-author attention before it goes live.</span>
+            <br><span class="text-muted-xs">This pack needs review before it goes live.</span>
             {% endif %}
         </li>
         {% endfor %}
@@ -122,7 +122,7 @@
 
     {% if report and report.missing_assets %}
     <details class="advanced-panel mt-md">
-        <summary>Technician details</summary>
+        <summary>Advanced details</summary>
         <ul class="checklist detail-pad">
             {% for item in report.missing_assets %}
             <li>{{ item }}</li>
