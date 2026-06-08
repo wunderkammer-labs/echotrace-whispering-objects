@@ -21,8 +21,8 @@ You need to install an operating system on every microSD card before any of the 
 
 1. On a separate computer (not one of the Pis), download the [Raspberry Pi Imager tool](https://www.raspberrypi.com/software/) and install it.
 2. Insert a microSD card into your computer using an SD card reader or adapter.
-3. Open Raspberry Pi Imager and select **Choose OS** → **Raspberry Pi OS (other)** → **Raspberry Pi OS Lite (64-bit)**. This is the lightweight version without a graphical desktop — it is all you need for EchoTrace.
-4. Click **Choose Storage** and select your microSD card. Be careful to pick the right drive — this will erase everything on the card.
+3. Open Raspberry Pi Imager and select **Choose OS** → **Raspberry Pi OS (other)** → **Raspberry Pi OS Lite (64-bit)**. This is the lightweight version without a graphical desktop: it is all you need for EchoTrace.
+4. Click **Choose Storage** and select your microSD card. Be careful to pick the right drive: this will erase everything on the card.
 5. Before clicking Write, click the gear icon (Settings) in the bottom-left corner of Raspberry Pi Imager and enable these options:
    - **Enable SSH**: Check "Use password authentication" and set a password you will remember. This lets you connect to the Pi from another computer later.
    - **Configure wireless LAN** (optional): If your museum uses Wi-Fi, enter your network SSID and password here so the Pi connects automatically when powered on.
@@ -32,7 +32,7 @@ You need to install an operating system on every microSD card before any of the 
 ## Step 2: Boot Each Raspberry Pi
 
 1. Insert a flashed microSD card into a Raspberry Pi.
-2. Connect power, network cable (or Wi-Fi if configured), and — for initial setup only — a keyboard and monitor to the Pi.
+2. Connect power, network cable (or Wi-Fi if configured), and: for initial setup only: a keyboard and monitor to the Pi.
 3. Power on the Pi and wait about one minute for it to boot.
 4. Note its IP address by running:
    ```
@@ -43,7 +43,7 @@ You need to install an operating system on every microSD card before any of the 
 
 ## Step 3: Set Up the Hub with Docker Compose
 
-The hub runs inside Docker containers. This is the central computer that manages everything — the dashboard, message broker, and communication with all five node devices.
+The hub runs inside Docker containers. This is the central computer that manages everything: the dashboard, message broker, and communication with all five node devices.
 
 1. SSH into the hub Pi from another computer on the same network:
    ```
@@ -57,7 +57,7 @@ The hub runs inside Docker containers. This is the central computer that manages
    sudo apt install -y docker.io docker-compose-plugin
    sudo usermod -aG docker $USER
    ```
-   After running those commands, disconnect and reconnect to your SSH session (or reboot the Pi) for the Docker group change to take effect. Verify it worked by running `docker compose version` — it should print a version number without errors.
+   After running those commands, disconnect and reconnect to your SSH session (or reboot the Pi) for the Docker group change to take effect. Verify it worked by running `docker compose version`: it should print a version number without errors.
 
 3. Clone this repository onto the hub:
    ```
@@ -85,7 +85,7 @@ The hub runs inside Docker containers. This is the central computer that manages
    docker compose ps
    curl http://localhost:8080/health
    ```
-   `docker compose ps` should list both the hub and mosquitto containers with a status of "healthy" or "up". The health check command should return a response without errors. If it hangs or returns an error, wait another 30 seconds and try again — Docker containers can take a moment to fully start up.
+   `docker compose ps` should list both the hub and mosquitto containers with a status of "healthy" or "up". The health check command should return a response without errors. If it hangs or returns an error, wait another 30 seconds and try again: Docker containers can take a moment to fully start up.
 
 7. Open the dashboard at `http://<hub-ip>:8080/` in a browser on any device on the same network and sign in with the admin credentials you set in `.env`.
 
@@ -109,7 +109,7 @@ Each node runs directly on Raspberry Pi OS (not inside Docker) because it needs 
    ```
    The script will prompt you for:
    - **Node ID**: A unique identifier for this object (e.g., `object1`, `mystery-chapter`)
-   - **MQTT Broker address**: The hub's LAN IP — find it with `hostname -I` on the hub Pi
+   - **MQTT Broker address**: The hub's LAN IP: find it with `hostname -I` on the hub Pi
    - **LED GPIO pin**: Must be a PWM-capable pin (default is 18)
    - **Haptic motor GPIO pin**: Set to `none` if no haptic motor is installed
 
@@ -118,7 +118,7 @@ Each node runs directly on Raspberry Pi OS (not inside Docker) because it needs 
    sudo systemctl status echotrace-node
    ```
 
-5. Repeat for each of the five nodes. Prepare one node at a time — do not try to configure all five simultaneously.
+5. Repeat for each of the five nodes. Prepare one node at a time: do not try to configure all five simultaneously.
 
 ## Step 5: Load Exhibit Content
 
@@ -126,7 +126,7 @@ Content packs are placed on the hub host filesystem under `content-packs/`. The 
 
 1. Add content packs under `content-packs/` on the hub (the host filesystem). You can copy a pack from another computer using SCP or by placing files on a USB drive connected to the Pi.
 2. Confirm each pack contains:
-   - `pack.yaml` — metadata file that defines nodes, roles, and languages
+   - `pack.yaml`: metadata file that defines nodes, roles, and languages
    - Audio files for each assigned node (MP3 or WAV format)
    - Transcript HTML files for each assigned node and language
 3. Open **Change Story** in the dashboard and activate the pack.
@@ -140,13 +140,13 @@ Content packs are placed on the hub host filesystem under `content-packs/`. The 
 4. Open **Print Visitor Cards** and print updated visitor cards or transcript links.
 5. Open **Fix an Issue** and make sure no red issues remain.
 
-At this point, the system should be ready for daily operation by museum staff. If anything looks wrong, open **Fix an Issue** first — it surfaces the most relevant next steps based on what the system detects.
+At this point, the system should be ready for daily operation by museum staff. If anything looks wrong, open **Fix an Issue** first: it surfaces the most relevant next steps based on what the system detects.
 
 ## What Comes Next
 
-- Read [Operator Cheat Sheet](operator_cheat_sheet.md) for a quick reference to keep handy while working in the gallery.
-- Read [Operations Guide](operations.md) for detailed daily routines and troubleshooting during gallery hours.
-- Read [Maintenance Guide](maintenance.md) for weekly, monthly, and quarterly maintenance tasks.
+- **[Operator Cheat Sheet](operator_cheat_sheet.md)**: Condensed version of the daily routine for quick reference while working in the gallery.
+- **[Operations Guide](operations.md)**: Full daily routines, troubleshooting during gallery hours, closing procedures, and accessibility management. The operator cheat sheet is a condensed subset of this guide.
+- **[Maintenance Guide](maintenance.md)**: Weekly, monthly, and quarterly maintenance tasks (logs, backups, updates).
 - If you are setting up hardware or creating content packs, see [Hardware Setup](hardware_setup.md) and [Content & Settings](content_and_settings.md).
 
 ## Common Problems During Setup

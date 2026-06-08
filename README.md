@@ -189,7 +189,7 @@ The hub runs the dashboard and Mosquitto MQTT broker inside Docker containers. N
 - Each pack defines node roles, languages, and file mappings.  
 - Transcripts are served locally at `/transcripts/<pack>/<filename>.html` and can be linked with QR codes.  
 - When running via Docker Compose, the `content-packs/` folder on the Pi is made available inside the container without copying files. Place packs on the Pi directly with no need to copy them inside a container.
-- See `docs/content_pack_guide.md` for authoring and localization details.
+- See `docs/content_and_settings.md` for authoring and localization details.
 
 ## Accessibility Suite
 

@@ -51,8 +51,8 @@ Back up content packs and settings after major exhibition changes, and at regula
 ### What to Back Up
 
 1. The entire `/opt/echotrace` directory (or at minimum, the `content-packs/` folder)
-2. `hub/staff_settings.yaml` — stores staff-facing settings like selected pack, node display names, daily start state, and operation presets
-3. `hub/accessibility_profiles.yaml` — stores accessibility preset configurations and per-node overrides
+2. `hub/staff_settings.yaml`: stores staff-facing settings like selected pack, node display names, daily start state, and operation presets
+3. `hub/accessibility_profiles.yaml`: stores accessibility preset configurations and per-node overrides
 4. Each node's configuration file at `/opt/echotrace-node/pi_nodes/node_config.yaml` on each node device
 
 ### How to Back Up

@@ -103,7 +103,7 @@ Include English (`en`) plus any additional languages you support (default projec
 Before the dashboard can safely activate a pack, it should have:
 
 1. One `pack.yaml` file.
-2. Five node entries in `nodes:` — four whisper objects and one mystery object.
+2. Five node entries in `nodes:`: four whisper objects and one mystery object.
 3. At least one audio file and one transcript file for every node.
 4. Matching relative paths in the `media:` section.
 5. A valid default language for every node.

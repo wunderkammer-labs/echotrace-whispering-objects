@@ -14,7 +14,7 @@
 2. Read the red cards first.
 3. Follow the action sentence shown on each card.
 4. If a node is stale, wait for auto-retry or press **Reconnect**.
-5. If you see a red banner about Mosquitto at the top of the page, check that it is running. See the Admin Playbook for details.
+5. If you see a red banner about Mosquitto at the top of the page, check that it is running. See the Operations Guide for details.
 
 ## Common tasks
 
@@ -38,4 +38,4 @@ Use these to set the right tone for the day. Apply them on the **Open Exhibit** 
 
 - Use **Quiet Morning** for low-stimulation openings.
 - Use **School Group** when pacing needs to be faster.
-- Leave **Simple View** on unless a technician needs advanced controls.
+- A toggle in the top-right of the dashboard switches between **Simple View** (hides technical diagnostics like CPU temperature, disk usage, and memory) and **Technician View** (shows full diagnostic controls). Leave Simple View on for routine daily operation; switch to Technician View only when you need to inspect system health data or adjust advanced settings.

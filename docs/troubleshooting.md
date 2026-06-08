@@ -1,6 +1,6 @@
 # Troubleshooting Guide
 
-This guide covers common problems you might encounter when setting up or running EchoTrace. Each section is organized by category so you can find the right fix quickly. If your problem is not listed here, check **Fix an Issue** in the dashboard first — it surfaces the most relevant next steps based on what the system detects.
+This guide covers common problems you might encounter when setting up or running EchoTrace. Each section is organized by category so you can find the right fix quickly. If your problem is not listed here, check **Fix an Issue** in the dashboard first: it surfaces the most relevant next steps based on what the system detects.
 
 ## Docker and Container Problems
 

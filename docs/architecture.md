@@ -54,12 +54,12 @@ The hub runs inside Docker containers. This keeps the dashboard and its dependen
 
 The dashboard is built with Flask (Python web framework) and serves a vanilla JavaScript frontend. It uses Waitress as the production WSGI server when available, falling back to Flask's development server for local testing. Key modules include:
 
-- `dashboard_app.py` — Main Flask application with all routes
-- `hub_listener.py` — MQTT message listener that receives node heartbeats and events
-- `content_manager.py` — Content pack loading, validation, and media asset resolution
-- `narrative_state.py` — Tracks which fragments have been triggered; manages mystery object unlock logic
-- `accessibility_store.py` — Loads/saves accessibility profiles, applies presets, derives runtime payloads for nodes
-- `event_logging.py` — CSV-based event logging with daily rotation
+- `dashboard_app.py`: Main Flask application with all routes
+- `hub_listener.py`: MQTT message listener that receives node heartbeats and events
+- `content_manager.py`: Content pack loading, validation, and media asset resolution
+- `narrative_state.py`: Tracks which fragments have been triggered; manages mystery object unlock logic
+- `accessibility_store.py`: Loads/saves accessibility profiles, applies presets, derives runtime payloads for nodes
+- `event_logging.py`: CSV-based event logging with daily rotation
 
 **Mosquitto MQTT Broker**
 - Message broker that routes communication between the dashboard and all node devices
@@ -78,13 +78,13 @@ Each node runs directly on Raspberry Pi OS (not inside Docker) because it needs 
 - Stores its configuration in `pi_nodes/node_config.yaml`
 
 Key node modules:
-- `node_service.py` — Main service loop coordinating proximity sensing, audio playback, LED/haptic feedback, and MQTT messaging
-- `proximity_sensor.py` — VL53L1X sensor reading with distance thresholds and hysteresis
-- `audio_player.py` — Audio fragment loading and playback (pygame-based)
-- `led_feedback.py` — PWM LED control for proximity glow and story pulse effects
-- `haptics.py` — Optional vibration motor control
-- `system_health.py` — Collects CPU temperature, disk usage, memory usage, uptime
-- `config_validator.py` — Validates node configuration YAML
+- `node_service.py`: Main service loop coordinating proximity sensing, audio playback, LED/haptic feedback, and MQTT messaging
+- `proximity_sensor.py`: VL53L1X sensor reading with distance thresholds and hysteresis
+- `audio_player.py`: Audio fragment loading and playback (pygame-based)
+- `led_feedback.py`: PWM LED control for proximity glow and story pulse effects
+- `haptics.py`: Optional vibration motor control
+- `system_health.py`: Collects CPU temperature, disk usage, memory usage, uptime
+- `config_validator.py`: Validates node configuration YAML
 
 **Hardware per node:**
 - Raspberry Pi Zero 2 W (nodes need GPIO/I2C access, which Docker cannot provide easily)

@@ -12,7 +12,7 @@ You need six Raspberry Pi devices total: one hub (the main computer that runs th
 
 ### Can I run EchoTrace without Docker?
 
-The hub is designed to run inside Docker containers (mosquitto broker + Flask dashboard). This keeps dependencies isolated and makes updates simpler. Running it outside Docker would require manual installation of all Python packages, Mosquitto, and their configuration — which defeats the purpose of using Docker in the first place. We do not support or test non-Docker deployments.
+The hub is designed to run inside Docker containers (mosquitto broker + Flask dashboard). This keeps dependencies isolated and makes updates simpler. A manual systemd deployment path also exists for environments where Docker cannot be used, but it receives less testing and support. We recommend Docker Compose unless you have a specific reason not to use it.
 
 ### Can I run EchoTrace without an internet connection?
 
@@ -34,7 +34,7 @@ Any model with GPIO pins will work: Zero 2 W (recommended), Zero W, 3B+, 4, or 5
 
 ### What network setup do I need?
 
-All six Raspberry Pi devices must be on the same local network. They communicate through MQTT on port 1883. No internet connection is needed during normal operation. You can use Wi-Fi or wired Ethernet — wired is more reliable for gallery environments where interference might affect wireless signals.
+All six Raspberry Pi devices must be on the same local network. They communicate through MQTT on port 1883. No internet connection is needed during normal operation. You can use Wi-Fi or wired Ethernet: wired is more reliable for gallery environments where interference might affect wireless signals.
 
 ### Can I put nodes on a different VLAN?
 
@@ -42,7 +42,7 @@ Some museums place IoT devices on separate network segments with firewall rules.
 
 ### What happens if the network goes down?
 
-If the network connection between a node and the hub drops, that node will stop appearing in the dashboard and staff changes through the dashboard will not reach it. The node itself continues running — its sensor still detects visitors and its audio still plays locally. Once the network is restored, the node reconnects automatically within about 30 seconds.
+If the network connection between a node and the hub drops, that node will stop appearing in the dashboard and staff changes through the dashboard will not reach it. The node itself continues running: its sensor still detects visitors and its audio still plays locally. Once the network is restored, the node reconnects automatically within about 30 seconds.
 
 ### Can I use a museum's existing Wi-Fi?
 
@@ -52,7 +52,7 @@ Yes, but be aware that museum Wi-Fi networks can sometimes be unreliable or have
 
 ### What happens if I need to close the exhibit for a holiday?
 
-You do not need to do anything special. The hub Docker containers can stay running overnight or over weeks without issue — they consume minimal power and resources. If you prefer to turn everything off, just follow the closing procedures in [Operations](docs/operations.md). When reopening after an extended closure, power on the hub first, wait two minutes for Docker to start, then power on all nodes.
+You do not need to do anything special. The hub Docker containers can stay running overnight or over weeks without issue: they consume minimal power and resources. If you prefer to turn everything off, just follow the closing procedures in [Operations](docs/operations.md). When reopening after an extended closure, power on the hub first, wait two minutes for Docker to start, then power on all nodes.
 
 ### How do I add a sixth node?
 
@@ -89,7 +89,7 @@ Keep individual audio fragments under 2 minutes to suit gallery dwell times. If 
 
 ### Can I use existing audio recordings?
 
-Yes, as long as they are in MP3 or WAV format. Make sure audio levels are consistent across all objects — the node safety limiter will scale down loud files if needed, but it is better to normalize them during production. Avoid audio with sudden volume spikes or very quiet passages that could be jarring for visitors.
+Yes, as long as they are in MP3 or WAV format. Make sure audio levels are consistent across all objects: the node safety limiter will scale down loud files if needed, but it is better to normalize them during production. Avoid audio with sudden volume spikes or very quiet passages that could be jarring for visitors.
 
 ## Troubleshooting Questions
 
@@ -99,7 +99,7 @@ First check that the node is powered on and its LED is lit. Then verify it is co
 
 ### The mystery object never unlocks even after visitors approach all four whisper objects.
 
-Open **Reports** and check whether enough different whisper objects were actually triggered during visitor sessions. If not, test each object to confirm it responds when approached. If yes, review the `required_fragments_to_unlock` setting in `hub/config.yaml`. The default is four fragments — if you have added more than four whisper objects, you may need to increase this number.
+Open **Reports** and check whether enough different whisper objects were actually triggered during visitor sessions. If not, test each object to confirm it responds when approached. If yes, review the `required_fragments_to_unlock` setting in `hub/config.yaml`. The default is four fragments: if you have added more than four whisper objects, you may need to increase this number.
 
 ### I see a red banner about MQTT on every page of the dashboard.
 
@@ -107,7 +107,7 @@ The hub cannot reach Mosquitto, the message broker that connects it to all galle
 
 ### The dashboard will not open at all.
 
-Wait up to two minutes after starting Docker containers — they need time to initialize on first boot. Then run `docker compose ps` to confirm both hub and mosquitto containers are running. If they show as healthy but the page still does not load, check that you are visiting the correct IP address (find it with `hostname -I` on the hub) and try a different browser or device on the same network.
+Wait up to two minutes after starting Docker containers: they need time to initialize on first boot. Then run `docker compose ps` to confirm both hub and mosquitto containers are running. If they show as healthy but the page still does not load, check that you are visiting the correct IP address (find it with `hostname -I` on the hub) and try a different browser or device on the same network.
 
 ### How do I back up my content packs?
 

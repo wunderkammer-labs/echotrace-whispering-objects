@@ -68,6 +68,8 @@ This is the recommended path for all new installations. The README's Deployment 
 
 #### Alternative path: manual systemd (for non-Docker environments)
 
+**Note:** This path works but receives less testing than the Docker Compose method. If you run into issues, consider reaching out for support or using Docker if possible.
+
 If Docker cannot be used on your network, follow these steps instead:
 
 1. On the hub, install Mosquitto:

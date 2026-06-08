@@ -2,44 +2,54 @@
 
 Use this guide to find the right documentation for your needs. Each document is organized by task, not by audience. Audience notes tell you who each guide is written for so you can skip ahead if something is too technical or too basic.
 
+## First-Time Readers
+
+If you're new to EchoTrace, read these three documents in order:
+
+1. **[Getting Started](getting_started.md)**: Set up hardware and get the system running (~30–60 minutes).
+2. **[Operations Guide](operations.md)**: Daily routines, troubleshooting during gallery hours, closing procedures, and accessibility management.
+3. **[Content & Settings](content_and_settings.md)**: Creating story packs and configuring accessibility settings for your exhibit.
+
+After reading those, use the rest of this index as a reference for specific tasks.
+
 ## Getting Started
 
-**[Getting Started](getting_started.md)** — Quick checklist for first-time setup. Power on the hub, connect nodes, open the dashboard, and run your first exhibit. Takes about 15 minutes if hardware is already assembled.
+**[Getting Started](getting_started.md)**: Quick checklist for first-time setup. Power on the hub, connect nodes, open the dashboard, and run your first exhibit. Takes about 15 minutes if hardware is already assembled.
 *Audience: All three groups. Museum staff should read this first.*
 
 ## Running the Exhibit Daily
 
-**[Operator Cheat Sheet](operator_cheat_sheet.md)** — One-page reference for opening the exhibit each morning, handling common issues during gallery hours, and performing routine tasks like renaming objects or changing story content. Keep this handy while working in the gallery.
+**[Operator Cheat Sheet](operator_cheat_sheet.md)**: Condensed version of the Operations Guide for quick reference while working in the gallery. Covers opening the exhibit, handling common issues during gallery hours, and routine tasks like renaming objects or changing story content. Keep this handy while working in the gallery.
 *Audience: Museum staff (Group 1). Tech staff may also find it useful as a quick reminder.*
 
-**[Operations Guide](operations.md)** — Detailed guide to daily start-up routines, accessibility management, visitor support presets, transcript printing, and troubleshooting during gallery hours. Covers what to do when something goes wrong while visitors are in the room.
+**[Operations Guide](operations.md)**: Full guide to daily start-up routines, accessibility management, closing procedures, and troubleshooting during gallery hours. The operator cheat sheet is a condensed subset of this document.
 *Audience: Museum staff (Group 1). Tech staff should read this too for context on how their work affects daily operations.*
 
-**[Maintenance Guide](maintenance.md)** — Log management, backups, system updates, hardware checks, security notes, and procedures for extended closures. These are not daily tasks — most happen weekly, monthly, or quarterly.
+**[Maintenance Guide](maintenance.md)**: Log management, backups, system updates, hardware checks, security notes, and procedures for extended closures. These are not daily tasks: most happen weekly, monthly, or quarterly.
 *Audience: Tech staff (Group 2). Museum staff should know this exists but do not need to read it in detail.*
 
 ## Setting Up Hardware and Content
 
-**[Hardware Setup Guide](hardware_setup.md)** — Wiring diagrams, component list (bill of materials), physical installation steps, and software configuration for hub and node Raspberry Pis. Start here when assembling hardware from scratch or replacing a failed node.
+**[Hardware Setup Guide](hardware_setup.md)**: Wiring diagrams, component list (bill of materials), physical installation steps, and software configuration for hub and node Raspberry Pis. Start here when assembling hardware from scratch or replacing a failed node.
 *Audience: Tech staff (Group 2). Museum staff who want to understand the physical setup can read the first few sections.*
 
-**[Content & Settings Guide](content_and_settings.md)** — How to create story packs, manage audio files, write transcripts, configure accessibility presets, and set up visitor cards with QR codes. Covers everything from basic content authoring to advanced settings like mystery object unlock thresholds.
+**[Content & Settings Guide](content_and_settings.md)**: How to create story packs, manage audio files, write transcripts, configure accessibility presets, and set up visitor cards with QR codes. Covers everything from basic content authoring to advanced settings like mystery object unlock thresholds.
 *Audience: All three groups. Museum staff should focus on the "Creating a Story Pack" section. Tech staff should read the full guide.*
 
 ## Troubleshooting
 
-**[Troubleshooting Guide](troubleshooting.md)** — Common problems organized by category (Docker, network, hardware, content, dashboard) with step-by-step fixes. Use this when something goes wrong and you need to find a solution quickly.
+**[Troubleshooting Guide](troubleshooting.md)**: Common problems organized by category (Docker, network, hardware, content, dashboard) with step-by-step fixes. Use this when something goes wrong and you need to find a solution quickly.
 *Audience: All three groups. Museum staff should start here for common issues; tech staff will use it more extensively.*
 
-**[FAQ](faq.md)** — Answers to frequently asked questions about setup, operation, maintenance, and content. Organized by topic rather than chronologically so you can jump to what you need.
+**[FAQ](faq.md)**: Answers to frequently asked questions about setup, operation, maintenance, and content. Organized by topic rather than chronologically so you can jump to what you need.
 *Audience: All three groups.*
 
 ## For Developers Contributing Code
 
-**[Developer Guide](developer_guide.md)** — Local development setup, MQTT topic reference, code structure deep dive, testing guidelines, and how to extend features. Written for people who will modify the codebase or build on top of EchoTrace.
+**[Developer Guide](developer_guide.md)**: Local development setup, MQTT topic reference, code structure deep dive, testing guidelines, and how to extend features. Written for people who will modify the codebase or build on top of EchoTrace.
 *Audience: Developers (Group 3). Not relevant for museum staff or tech-only roles.*
 
-**[System Architecture](architecture.md)** — Diagram of hub services, MQTT broker, node device communication, content packs, and analytics storage. Explains how all components fit together and what happens when a piece fails.
+**[System Architecture](architecture.md)**: Diagram of hub services, MQTT broker, node device communication, content packs, and analytics storage. Explains how all components fit together and what happens when a piece fails.
 *Audience: Developers (Group 3). Tech staff may find it useful for understanding system behavior during troubleshooting.*
 
 ## Glossary of Technical Terms
