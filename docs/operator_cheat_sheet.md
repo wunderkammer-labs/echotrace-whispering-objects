@@ -6,7 +6,7 @@
 2. Confirm the top status banner says **System ready**.
 3. Run **Test Sound** and **Test Light** for each object.
 4. Apply the correct operational preset for the day (see presets below).
-5. Print transcript cards if they changed (**Print Cards** in the sidebar).
+5. Print transcript cards if they changed (**Print Visitor Cards** in the sidebar).
 
 ## If something is wrong
 
@@ -22,7 +22,7 @@
 - Edit object settings: Open **Object Status**, select an object from the dropdown, then fill in the Node Configuration form and press **Push to Node**. The dashboard validates every field before sending changes.
 - Change story pack: Open **Change Story** from the sidebar navigation.
 - Change accessibility mode: Open **Support Visitors** from the sidebar navigation.
-- Print transcript cards: Open **Print Cards** from the sidebar navigation.
+- Print transcript cards: Open **Print Visitor Cards** from the sidebar navigation.
 - Undo the last dashboard change: top-right **Undo Last Change**.
 
 ## Operation presets

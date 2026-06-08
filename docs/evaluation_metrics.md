@@ -1,43 +1,67 @@
 # Evaluation Metrics
 
-EchoTrace collects lightweight analytics so facilitators can tune visitor support without capturing personally identifiable information (PII). Metrics remain offline on the hub and can be exported as CSV when needed.
+EchoTrace collects lightweight data so museum staff can understand how visitors interact with the exhibit. This guide explains what is collected, why it matters, and how privacy is protected.
 
-## Logged Events
+## What Data Is Collected
 
-The hub records the following event types in `hub/logs/YYYY-MM-DD_events.csv`:
+The hub records visitor interactions as CSV log files stored locally on the hub computer. Each file is named by date (`YYYY-MM-DD_events.csv`) and contains one row per event. No personal information about visitors is ever recorded.
 
-- `heartbeat_received`: Node health beacons for uptime and disconnect detection. Each heartbeat now also carries system telemetry including CPU temperature, disk usage, memory usage, and process uptime. This data helps staff identify hardware issues (overheating, full SD cards) before they cause outages.
-- `fragment_triggered`: Proximity events that start whisper audio.
-- `narrative_unlocked`: Moments when enough fragments were triggered to unlock the mystery object.
-- `config_push_ok` / `config_push_timeout`: Dashboard configuration pushes and acknowledgement status.
-- `admin_action`: Staff interventions such as manual narrative resets.
+### Event Types
 
-Each line captures the ISO 8601 timestamp, the event name, an optional node identifier, and a detail payload (JSON string or short message).
+- **Heartbeat received**: Each node sends a regular signal to confirm it is still online. These heartbeats also include basic system data like CPU temperature, disk usage, and memory usage. Staff use this information to catch hardware problems before they cause outages.
+- **Fragment triggered**: A visitor approached an object close enough to trigger its audio fragment. This tells staff which objects attract the most attention.
+- **Narrative unlocked**: The mystery object played its final segment because enough fragments had been heard across all objects. This indicates that visitors engaged with multiple pieces of the story.
+- **Config push ok / Config push timeout**: Staff made a change through the dashboard (such as adjusting volume or changing accessibility settings). These events record whether the change was successfully sent to the target node.
+- **Admin action**: A staff member performed an administrative task, such as resetting exhibit progress or activating a new content pack.
 
-## Derived Metrics
+Each log entry includes the date and time of the event, which object it relates to (if any), and a brief description of what happened.
 
-The dashboard summarises the latest log with:
+## What the Dashboard Shows
 
-- **Trigger counts by node**: How often each object triggered during the logging window.
-- **Narrative completion rate**: Ratio of `narrative_unlocked` events to fragment triggers, capped at 100%.
-- **Average trigger interval**: Approximate dwell indicator based on time between consecutive fragment triggers.
-- **Heartbeat tally**: Quick check that nodes remain responsive.
-- **Recent events list**: The ten most recent log entries.
+The dashboard summarizes the latest log data so staff can quickly understand visitor engagement:
 
-These summaries are recomputed on request; no historical aggregation is stored beyond the raw CSVs.
+- **Trigger counts by object**: How many times each exhibit object was triggered during the logging period
+- **Narrative completion rate**: The percentage of sessions that reached the mystery reveal (capped at 100%)
+- **Average time between triggers**: A rough indicator of how long visitors spend at each object before moving on
+- **Heartbeat summary**: A quick check showing whether all nodes are still responding
+- **Recent events list**: The ten most recent log entries for immediate reference
 
-## Privacy and Ethics
+These summaries update when you open the Reports page. They are calculated from the raw CSV files and are not stored separately.
 
-- No visitor identifiers, photos, audio recordings, or typed input are collected.
-- CSV files remain on the Raspberry Pi hub; exporting requires staff action via the dashboard.
-- The system automatically deletes log files older than 90 days and keeps total storage under 500 MB. Staff only need to export or archive files manually when preparing evaluation reports between exhibitions.
-- Data is intended for formative evaluation: identifying popular objects, diagnosing node failures, and monitoring the pacing of collaborative discovery.
+## Privacy Protection
 
-## Recommended Evaluation Practice
+EchoTrace is designed to respect visitor privacy at every level:
 
-1. **Baseline observation**: Run the installation for one day and export CSV logs to capture typical traffic.
-2. **Intervention tracking**: When changing content packs, accessibility presets, or layout, add an `admin_action` note and compare before/after logs.
-3. **Reflective debrief**: Pair summary metrics with floor observations to interpret collaboration and dwell patterns.
-4. **Retention policy**: The system automatically removes log files older than 90 days. Export and archive CSV files for evaluation before they are deleted, store them securely with labels showing the date, exhibition name, and facilitator, then delete local copies after transfer if you no longer need them on the hub.
+- No cameras, microphones, or tracking devices are used
+- No visitor names, photos, audio recordings, or typed information are collected
+- Log files contain only anonymous interaction data (which objects were triggered and when)
+- CSV files stay on the Raspberry Pi hub. They are never automatically sent anywhere
+- Exporting data requires a deliberate action by staff through the dashboard
+- The system automatically deletes log files older than 90 days to limit how long data is retained
 
-Use these metrics with observational notes to tune the experience while keeping privacy constraints intact.
+## How to Use the Data for Evaluation
+
+### Step 1: Establish a baseline
+
+Run the installation for at least one full day of normal operation. Export the CSV logs from the dashboard and save them with a label showing the date, exhibition name, and your initials. This gives you a reference point before making any changes.
+
+### Step 2: Track changes
+
+When you change something about the exhibit (new content pack, different accessibility preset, repositioned objects), note what changed in an admin action log entry. Compare the data from before and after to see if visitor behavior shifted.
+
+### Step 3: Combine numbers with observation
+
+The metrics tell you how many times objects were triggered, but they do not explain why. Pair the dashboard summaries with floor observations to understand patterns. For example, if one object has very few triggers, visitors might be passing it without noticing, or the sensor threshold might need adjustment.
+
+### Step 4: Manage your data responsibly
+
+The system automatically removes log files older than 90 days. If you need the data for a longer evaluation period, export and archive CSV files before they are deleted. Store archived files securely with labels showing the date, exhibition name, and evaluator. Delete local copies after transferring them if you no longer need them on the hub.
+
+## Questions to Consider When Reviewing Metrics
+
+- Which objects attract the most triggers? Are there any that visitors consistently skip?
+- Does the narrative completion rate change when you adjust accessibility settings or reposition objects?
+- Are there time periods (morning vs. afternoon, weekday vs. weekend) with noticeably different engagement patterns?
+- Do certain operational presets (School Group, Quiet Morning, etc.) correlate with higher or lower completion rates?
+
+Use these metrics as a starting point for conversation with your team, not as definitive answers on their own. The numbers tell you what is happening; floor observations and visitor feedback help explain why.

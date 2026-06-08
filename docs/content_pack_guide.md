@@ -48,6 +48,8 @@ This workflow reduces the chance of losing track of which files still need to be
 
 ## pack.yaml Schema
 
+YAML files support comments using the `#` character. You can add notes to your configuration files by placing text after a `#` on any line. These comments are ignored by the system but help you remember what settings mean when you return to edit them later.
+
 ```yaml
 name: sample-pack
 nodes:
@@ -116,7 +118,7 @@ This keeps the files easy to trace during troubleshooting.
 
 ## Audio & Transcript Authoring Tips
 
-- Keep audio files under ~2 minutes to suit gallery dwell times.
+- Keep audio files under 2 minutes to suit gallery dwell times. Longer files tend to lose visitor attention, and the mystery reveal is designed around hearing multiple short fragments rather than one long recording. If a story needs more content, add it as additional whisper objects rather than extending individual files.
 - Normalise audio levels consistently across nodes; the node safety limiter will scale down if required.
 - Write transcripts as short-form HTML documents with descriptive headings and access notes. Avoid inline scripts or external references.
 

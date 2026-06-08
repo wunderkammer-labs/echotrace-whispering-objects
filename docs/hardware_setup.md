@@ -15,27 +15,27 @@ This guide outlines the components and wiring required to deploy EchoTrace in a 
 - Raspberry Pi Zero 2 W per node
 - microSD card (16 GB+)
 - VL53L1X time-of-flight sensor breakout (Adafruit or Pimoroni)
-- Class-D audio amplifier (PAM8302 or similar) + small 4 Ω speaker
-- GPIO-controllable LED with 220 Ω resistor (use PWM-capable pin such as GPIO18)
+- Class-D audio amplifier (PAM8302 or similar) + small 4 ohm speaker
+- GPIO-controllable LED with 220 ohm resistor (use PWM-capable pin such as GPIO18)
 - Optional: coin vibration motor with NPN transistor + flyback diode for haptics
 - 5 V 2 A power supply (USB-C or micro USB depending on model)
 - 3D-printed mounts or laser-cut panels for sensor alignment
 
 ## Wiring Overview
 
-- Connect VL53L1X via I2C: SDA → GPIO2, SCL → GPIO3, VIN → 3V3, GND → GND. Keep wires short and shielded where possible.
-- LED: anode to GPIO18 through a 220 Ω resistor, cathode to GND.
+- Connect VL53L1X via I2C: SDA to GPIO2, SCL to GPIO3, VIN to 3V3, GND to GND. Keep wires short and shielded where possible.
+- LED: anode to GPIO18 through a 220 ohm resistor, cathode to GND.
 - Audio amplifier: Feed from Pi headphone jack (or USB audio dongle), power from 5 V rail, speaker to amplifier output.
-- Haptics (optional): GPIO23 → base of NPN transistor via 1 kΩ resistor, motor between 5 V and collector, emitter to GND, diode across motor.
+- Haptics (optional): GPIO23 to base of NPN transistor via 1 k ohm resistor, motor between 5 V and collector, emitter to GND, diode across motor.
 
 Refer to `fabrication/wiring_fritzing.png` for a starter schematic. Adapt the layout to your mounts and enclosures.
 
 ## Physical Installation
 
-1. Mount sensors at visitor chest height, angled downward (~10–15°) to avoid cross-talk between nodes.
+1. Mount sensors at visitor chest height, angled downward (about 10 to 15 degrees) to avoid cross-talk between nodes.
 2. Use the provided STL files to 3D print bezels and LED holders. Secure with museum-safe adhesives or mechanical fasteners.
 3. Route speaker cables and USB power inside exhibit furniture; strain relief is essential for public galleries.
-4. Label each node with its ID (object1–object4, mystery) to match the configuration files.
+4. Label each node with its ID (object1 through object4, mystery) to match the configuration files.
 
 ## Software Installation
 
@@ -44,76 +44,91 @@ Prepare the hub first, then prepare one node at a time.
 1. Flash Raspberry Pi OS Lite onto each microSD card.
 2. Boot each Raspberry Pi once with a keyboard and monitor attached, or prepare SSH access if that is how your museum manages Raspberry Pis.
 3. On every Raspberry Pi, enable SSH so you can return to the device later:
-   - run `sudo raspi-config`
-   - open **Interface Options**
-   - enable **SSH**
+    - run `sudo raspi-config`
+    - open **Interface Options**
+    - enable **SSH**
 4. On each node Raspberry Pi, also enable I2C for the VL53L1X sensor:
-   - run `sudo raspi-config`
-   - open **Interface Options**
-   - enable **I2C**
+    - run `sudo raspi-config`
+    - open **Interface Options**
+    - enable **I2C**
 5. Confirm that every Raspberry Pi joins the same local network before continuing.
 
 ### Hub software setup
 
+EchoTrace runs the hub inside a Docker container. This guide covers two paths: the recommended Docker Compose method (described in detail in the README's Deployment Steps), and the manual systemd method for situations where Docker is not available. **Use Docker Compose unless you have a specific reason not to.**
+
+#### Recommended path: Docker Compose (from README)
+
+1. Install Docker on the hub Raspberry Pi following the instructions in [README.md](../README.md).
+2. Clone this repository onto the hub at `/opt/echotrace`.
+3. Create `.env` from `.env.example` and set your admin credentials.
+4. Run `docker compose up -d` to start the hub and Mosquitto broker containers.
+
+This is the recommended path for all new installations. The README's Deployment Steps section walks you through each command in detail.
+
+#### Alternative path: manual systemd (for non-Docker environments)
+
+If Docker cannot be used on your network, follow these steps instead:
+
 1. On the hub, install Mosquitto:
-   ```
-   sudo apt update
-   sudo apt install mosquitto mosquitto-clients
-   sudo systemctl enable --now mosquitto
-   ```
+    ```
+    sudo apt update
+    sudo apt install mosquitto mosquitto-clients
+    sudo systemctl enable --now mosquitto
+    ```
 2. Clone this repository onto the hub at `/opt/echotrace`.
 3. Create a Python virtual environment and install dependencies:
-   ```
-   cd /opt/echotrace
-   python3 -m venv .venv
-   . .venv/bin/activate
-   make install
-   ```
+    ```
+    cd /opt/echotrace
+    python3 -m venv .venv
+    . .venv/bin/activate
+    make install
+    ```
 4. Review `hub/config.yaml`.
-   For most museums, leave these defaults as they are:
-   - `broker_host: localhost`
-   - `broker_port: 1883`
-   - `dashboard_port: 8080`
+    For most museums, leave these defaults as they are:
+    - `broker_host: localhost`
+    - `broker_port: 1883`
+    - `dashboard_port: 8080`
 5. Set dashboard administrator credentials in the environment used by the service:
-   - `ECHOTRACE_ADMIN_USER`
-   - `ECHOTRACE_ADMIN_PASS`
+    - `ECHOTRACE_ADMIN_USER`
+    - `ECHOTRACE_ADMIN_PASS`
 6. Note the hub IP address with:
-   ```
-   hostname -I
-   ```
+    ```
+    hostname -I
+    ```
 
-At the end of hub setup, you should know the hub IP address and be able to say, “this is the Raspberry Pi the dashboard will run on.”
+At the end of hub setup, you should know the hub IP address and be able to say, "this is the Raspberry Pi the dashboard will run on."
 
 ### Node software setup
 
 1. Clone this repository onto one node at a time, typically at `/opt/echotrace-node`.
 2. Create a Python virtual environment and install dependencies:
-   ```
-   cd /opt/echotrace-node
-   python3 -m venv .venv
-   . .venv/bin/activate
-   make install
-   ```
+    ```
+    cd /opt/echotrace-node
+    python3 -m venv .venv
+    . .venv/bin/activate
+    make install
+    ```
 3. Open `pi_nodes/node_config.yaml`.
 4. Set `node_id` to match the physical object you are building.
-   Recommended IDs for the sample project are:
-   - `object1`
-   - `object2`
-   - `object3`
-   - `object4`
-   - `mystery`
+    Recommended IDs for the sample project are:
+    - `object1`
+    - `object2`
+    - `object3`
+    - `object4`
+    - `mystery`
 5. Set `role`:
-   - use `whisper` for the four regular objects
-   - use `mystery` for the final object that reveals the ending
+    - use `whisper` for the four regular objects
+    - use `mystery` for the final object that reveals the ending
 6. Set the GPIO pins so they match your wiring.
-   If you followed the wiring in this guide, the defaults are correct:
-   - `led_pin: 18`
-   - `haptic_pin: 23`
+    If you followed the wiring in this guide, the defaults are correct:
+    - `led_pin: 18`
+    - `haptic_pin: 23`
 7. Add the hub address to the node configuration so the node knows where the MQTT broker lives:
-   - `broker_host: <hub-ip-address>`
-   - `broker_port: 1883`
+    - `broker_host: <hub-ip-address>`
+    - `broker_port: 1883`
 8. Leave `audio.fragment_file` blank during first setup.
-   This is normal. The dashboard assigns the correct audio file later when you activate a story pack.
+    This is normal. The dashboard assigns the correct audio file later when you activate a story pack.
 9. Keep `language_default: en` unless your exhibition should start in another language.
 
 At the end of each node setup, you should know:
@@ -156,44 +171,46 @@ audio:
 
 ## Enabling Services
 
+This section applies only if you are using the manual systemd path (not Docker Compose). If you deployed with Docker, skip this section entirely.
+
 1. On the hub, copy `system/hub.service` to `/etc/systemd/system/echotrace-hub.service`.
 2. On each node, copy `system/node.service` to `/etc/systemd/system/echotrace-node.service`.
 3. Optionally create `/etc/default/echotrace` or `/etc/default/echotrace-node` to override environment variables such as:
-   - `ECHOTRACE_ADMIN_USER`
-   - `ECHOTRACE_ADMIN_PASS`
-   - `ECHOTRACE_DIR`
+    - `ECHOTRACE_ADMIN_USER`
+    - `ECHOTRACE_ADMIN_PASS`
+    - `ECHOTRACE_DIR`
 4. Reload systemd:
-   ```
-   sudo systemctl daemon-reload
-   ```
+    ```
+    sudo systemctl daemon-reload
+    ```
 5. Enable the hub service on the hub:
-   ```
-   sudo systemctl enable --now echotrace-hub
-   ```
+    ```
+    sudo systemctl enable --now echotrace-hub
+    ```
 6. Enable the node service on each node:
-   ```
-   sudo systemctl enable --now echotrace-node
-   ```
+    ```
+    sudo systemctl enable --now echotrace-node
+    ```
 7. Check status with:
-   ```
-   sudo systemctl status echotrace-hub
-   sudo systemctl status echotrace-node
-   ```
+    ```
+    sudo systemctl status echotrace-hub
+    sudo systemctl status echotrace-node
+    ```
 8. Inspect logs during first startup if needed:
-   ```
-   journalctl -u echotrace-hub -f
-   journalctl -u echotrace-node -f
-   ```
+    ```
+    journalctl -u echotrace-hub -f
+    journalctl -u echotrace-node -f
+    ```
 
 At the end of this section:
-- the hub should reopen the dashboard automatically after a reboot
-- each node should reconnect automatically after a reboot
+- the hub should reopen the dashboard automatically after a reboot (systemd path only)
+- each node should reconnect automatically after a reboot (systemd path only)
 - the dashboard should begin listing nodes once they check in
 
 ## Calibration Tips
 
-- Use the dashboard’s **Calibration** view to note baseline distances. Adjust `story_threshold_mm` or `hysteresis_mm` via overrides if nodes trigger prematurely.
-- For reflective environments, add matte shrouds around the VL53 sensor to minimise stray IR reflections.
+- Use the dashboard's **Calibration** view to note baseline distances. Adjust `story_threshold_mm` or `hysteresis_mm` via overrides if nodes trigger prematurely.
+- For reflective environments, add matte shrouds around the VL53 sensor to reduce stray IR reflections.
 - Balance audio levels against crowd noise. Start with a base volume around 0.6 and use the safety limiter to prevent spikes.
 
 ## Maintenance
@@ -202,4 +219,4 @@ At the end of this section:
 - Inspect printed brackets and laser-cut panels for wear. Replace as needed; the STL/DXF files are in `fabrication/` for quick reprints.
 - Back up the content pack directory before editing live files.
 
-With reliable wiring, secure mounting, and the provided systemd services, nodes should boot into interactive mode without manual startup steps.
+With reliable wiring, secure mounting, and the provided systemd services (systemd path only), nodes should boot into interactive mode without manual startup steps.

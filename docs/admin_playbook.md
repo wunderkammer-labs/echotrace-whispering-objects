@@ -6,7 +6,7 @@ This version assumes a small museum team with limited technical support. If you 
 
 **What is Mosquitto?**
 
-Mosquitto is an open-source message broker that runs as a background service on the hub computer. In this project it acts as the communication backbone between the hub dashboard and all Raspberry Pi node devices. The hub publishes commands through Mosquitto, and nodes publish their status, sensor readings, and trigger events back to the hub through it. If Mosquitto is not running, the dashboard cannot communicate with any objects in the gallery.
+Mosquitto is an open-source message broker that runs inside a Docker container on the hub computer. In this project it acts as the communication backbone between the hub dashboard and all Raspberry Pi node devices. The hub publishes commands through Mosquitto, and nodes publish their status, sensor readings, and trigger events back to the hub through it. If Mosquitto is not running, the dashboard cannot communicate with any objects in the gallery.
 
 ## Daily Start-Up Checklist
 
@@ -17,8 +17,8 @@ Mosquitto is an open-source message broker that runs as a background service on 
 5. **Open Overview first**: Confirm the landing page does not show a major unresolved problem.
 6. **Open the Open Exhibit page**: This is the daily operating page for staff.
 7. **Read the status line at the top of Open Exhibit**:
-   - if it says the system is ready, continue
-   - if it shows a warning or blocker, open **Fix an Issue**
+    - if it says the system is ready, continue
+    - if it shows a warning or blocker, open **Fix an Issue**
 8. **Run one-click checks**: Use **Test Sound** and **Test Light** for each object.
 9. **Walk the gallery once**: Approach each object to confirm that sound, light, and sensor behavior feel right in the actual room.
 
@@ -48,9 +48,9 @@ Start with the least disruptive action first.
 
 The Object Status page now shows live system health for each object. You do not need to take action on every yellow indicator, but you should check it during your daily walk-through:
 
-- **Green** means the node is operating normally — no action needed.
-- **Yellow** (CPU temperature 70–80°C, disk usage above 85%, or memory above 90%) means you should investigate during your next gallery walkthrough. Check that vents are unobstructed and consider rebooting the node if the reading seems unusual.
-- **Red** (CPU temperature above 80°C) means immediate attention is needed. Open Fix an Issue for guidance, or check ventilation and airflow around that object right away. Prolonged operation at this temperature can cause the Raspberry Pi to slow down or shut off to protect itself.
+- **Green** means the node is operating normally and no action is needed.
+- **Yellow** (CPU temperature 70 to 80 degrees Celsius, disk usage above 85%, or memory above 90%) means you should investigate during your next gallery walkthrough. Check that vents are unobstructed and consider rebooting the node if the reading seems unusual.
+- **Red** (CPU temperature above 80 degrees Celsius) means immediate attention is needed. Open Fix an Issue for guidance, or check ventilation and airflow around that object right away. Prolonged operation at this temperature can cause the Raspberry Pi to slow down or shut off to protect itself.
 
 ## Troubleshooting
 
@@ -60,12 +60,12 @@ The Object Status page now shows live system health for each object. You do not 
 | A node appears but says it needs reconnect or has not checked in recently | Open **Fix an Issue** and use **Try Reconnect** first. If that does not work, reboot that node and check its power and network again. |
 | Audio is distorted or silent | Confirm speaker wiring and amplifier power. Then open **Change Story** and confirm the active story pack is valid. If the pack is valid, lower the volume through **Support Visitors** for that object. |
 | The mystery object never unlocks | Open **Reports** and confirm that enough different whisper objects were triggered. If not, test the missing objects. If yes, review the `required_fragments_to_unlock` setting in `hub/config.yaml`. |
-| The dashboard will not open at all | On the hub, run `sudo systemctl status echotrace-hub` and `sudo systemctl status mosquitto`. If the hub service is running, confirm you are visiting the correct hub IP address. |
-| MQTT banner appears on every page (red warning about broker) | The hub cannot reach Mosquitto, the message broker that connects it to all gallery objects. See "What is Mosquitto?" above for context. Run `sudo systemctl status mosquitto` to check if it is running. If it shows as stopped, run `sudo systemctl start mosquitto`. If it keeps crashing, check the logs with `journalctl -u mosquitto --since "1 hour ago"`. |
-| Hub service fails to start with error about MQTT broker | The hub requires Mosquitto (the message broker described above) before it can start. First confirm mosquitto is running: `sudo systemctl status mosquitto`. If it is not running, start it with `sudo systemctl start mosquitto` and then restart the hub with `sudo systemctl restart echotrace-hub`. |
+| The dashboard will not open at all | On the hub, run `docker compose ps` to check that both the hub and mosquitto containers are running. If they show as healthy or up but the page still does not load, wait another 30 seconds and try again. Confirm you are visiting the correct hub IP address. |
+| MQTT banner appears on every page (red warning about broker) | The hub cannot reach Mosquitto, the message broker that connects it to all gallery objects. See "What is Mosquitto?" above for context. On the hub, run `docker compose ps` to check if mosquitto is running. If it shows as unhealthy or stopped, run `docker compose restart mosquitto`. If it keeps crashing, check the logs with `docker compose logs mosquitto`. |
+| Hub container fails to start with error about MQTT broker | The hub requires Mosquitto (the message broker described above) before it can start. First confirm mosquitto is running: `docker compose ps`. If it is not healthy, restart it with `docker compose restart mosquitto` and then restart the hub with `docker compose restart hub`. |
 | An object triggers even when nobody is nearby | Reposition the sensor to reduce reflections first. If the problem continues, adjust the node's distance thresholds through **Object Status** and the Node Configuration form. |
 | An object needs different distance thresholds, volume, or haptic settings | Open **Object Status**, select that object from the dropdown, and use the Node Configuration form. The dashboard validates every field before sending changes to the node. You do not need SSH access for routine adjustments. |
-| A node shows a yellow or red temperature warning | The Raspberry Pi is running hotter than normal. Yellow means 70–80°C (check ventilation). Red means above 80°C (act quickly — prolonged heat can damage hardware). Open **Object Status**, expand the System Health section for that object, and check airflow around the Pi. Remove any obstructions, ensure vents are clear, and consider adding a small fan if this happens regularly. |
+| A node shows a yellow or red temperature warning | The Raspberry Pi is running hotter than normal. Yellow means 70 to 80 degrees Celsius (check ventilation). Red means above 80 degrees Celsius (act quickly, as prolonged heat can damage hardware). Open **Object Status**, expand the System Health section for that object, and check airflow around the Pi. Remove any obstructions, ensure vents are clear, and consider adding a small fan if this happens regularly. |
 | Dashboard shows high log storage or disk warning | Open **Reports** and scroll to the "Storage Usage" section near the top of the page. Click "Clean Old Logs" to remove old analytics files immediately. This frees up space on the hub's storage without affecting exhibit operation. The system also runs automatic cleanup every night at 3:00 AM, so this is only needed if you see a warning during the day. |
 
 When in doubt:
@@ -106,7 +106,7 @@ narrative:
   persist_state: false
 ```
 
-When persistence is disabled, visitor progress works exactly as it did before — it resets whenever the hub restarts. If you are unsure whether to change this setting, leave it at the default value of `true`.
+When persistence is disabled, visitor progress works exactly as it did before and resets whenever the hub restarts. If you are unsure whether to change this setting, leave it at the default value of `true`.
 
 ## Maintenance Schedule
 
@@ -122,23 +122,22 @@ You can see current storage usage on the Reports page under "Storage Usage." Thi
 
 - **Weekly**: Export analytics CSV, archive it, and inspect cabling and sensor mounts.
 - **Monthly**: Update content packs as needed, review system packages, check disk space and CPU temperature in Object Status > System Health, verify memory usage is stable across all nodes, and open **Reports** to confirm log storage is under 500 MB. The system deletes files older than 90 days automatically each night at 3:00 AM, but you should still check the Reports page occasionally to make sure everything is running as expected.
-- **Quarterly**: Back up `/opt/echotrace` and content packs, then test UPS or power conditioning hardware.
+- **Quarterly**: Back up content packs and staff settings, then test UPS or power conditioning hardware.
 
 ## Backup and Restore
 
-1. Stop services:
-   - on the hub: `sudo systemctl stop echotrace-hub`
-   - on each node: `sudo systemctl stop echotrace-node`
-2. Copy `/opt/echotrace` from the hub and `/opt/echotrace-node` from each node to an external drive.
-3. Also back up:
-   - `content-packs/`
-   - `hub/staff_settings.yaml`
-   - `hub/accessibility_profiles.yaml`
-4. Restore by copying the directories back, reinstalling Python dependencies, and re-enabling services.
+1. Stop services on the hub:
+    - Run `docker compose stop` to stop all containers gracefully
+2. Copy these items from the hub to an external drive:
+    - The entire `/opt/echotrace` directory (or at minimum, the `content-packs/` folder)
+    - `hub/staff_settings.yaml`
+    - `hub/accessibility_profiles.yaml`
+3. Also back up node configurations by copying each node's `/opt/echotrace-node/pi_nodes/node_config.yaml` file to an external drive.
+4. Restore by copying the directories and files back to their original locations, then restart containers with `docker compose start`.
 5. After restore, confirm that:
-   - the dashboard opens
-   - the active story pack appears
-   - nodes check in again
+    - the dashboard opens
+    - the active story pack appears
+    - nodes check in again
 
 ## Security & Privacy
 

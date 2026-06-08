@@ -15,7 +15,7 @@ nodes:
   object4:
     label: Lantern Case
     role: whisper
-    default_language: es
+    default_language: es # This object defaults to Spanish. Change to 'en' if your exhibition starts in English for all objects.
   mystery:
     label: Mystery Object
     role: mystery

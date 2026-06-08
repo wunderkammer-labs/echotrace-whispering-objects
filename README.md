@@ -228,6 +228,7 @@ Make sure you have:
 5. A keyboard, mouse, and monitor for initial setup, or another computer on the same local network.
 6. Administrator username and password for the dashboard.
 7. Docker and Docker Compose installed on the hub Raspberry Pi.
+    Docker packages software into isolated environments called containers. The EchoTrace dashboard runs inside a container, which keeps it separate from the rest of the operating system and makes updates simpler. If you are new to Docker, see **Common Problems & Fixes** below for help with the most common setup issues.
 8. A story pack placed in `content-packs/` on the hub (the host filesystem, not inside a container).
 
 If you do not yet have Raspberry Pi OS installed, Docker configured on the hub, the repository copied onto the devices, and the node services enabled, stop here and use **Deployment Steps (Production)** first.
@@ -308,11 +309,11 @@ If you are preparing or testing EchoTrace on a workstation:
    python3 -m pytest -q
    npm run lint
    ```
-   Or use `make verify-all` to run Python and JavaScript checks together.
+    Or use `make verify-all` to run Python and JavaScript checks together.
 
-4. Run the hub and node services in mock mode:
-   - `make run-hub` starts the dashboard and listener in development mode.
-   - `make run-node` starts a mocked node service loop using test hardware mocks.
+3. Run the hub and node services in mock mode:
+    - `make run-hub` starts the dashboard and listener in development mode.
+    - `make run-node` starts a mocked node service loop using test hardware mocks.
 
 4. Open the dashboard and test the staff workflow:
    - Set Up Exhibit
@@ -541,7 +542,7 @@ Content packs are placed on the hub host filesystem under `content-packs/`. The 
 
 At the end of this section, you should be able to sign into the dashboard and see at least one valid story pack.
 
-### 5. Complete the staff-facing setup
+### 4. Complete the staff-facing setup
 
 1. Open **Set Up Exhibit** and assign friendly names that match gallery labels.
 2. Open **Open Exhibit** and run sound and light tests for every object.
@@ -551,7 +552,7 @@ At the end of this section, you should be able to sign into the dashboard and se
 
 At this point, the system should be ready for daily operation by museum staff.
 
-### 6. Daily operating model for museum staff
+### 5. Daily operating model for museum staff
 
 Use the following routine each day:
 
@@ -570,7 +571,7 @@ If something goes wrong during the day:
 4. Use **Reconnect** for stale nodes.
 5. Use **Object Status** only if a more detailed view is needed.
 
-### 7. Maintenance and support
+### 6. Maintenance and support
 
 For regular operations:
 
@@ -585,6 +586,40 @@ To troubleshoot container issues:
 - View Mosquitto broker logs: `docker compose logs mosquitto`
 - Restart just the hub (preserves Mosquitto state): `docker compose restart hub`
 - Rebuild after code changes: `docker compose up -d --force-recreate --build`
+
+## Common Problems & Fixes
+
+This section covers the issues that come up most often during setup and daily operation. If your problem is not listed here, check **Fix an Issue** in the dashboard or reach out to your technical contact.
+
+### Docker and container problems
+
+- **Docker fails with a permission error.** You may need to log out and back in after installing Docker, or run `sudo usermod -aG docker $USER` and then reconnect to your SSH session.
+- **The dashboard does not load at `http://<hub-ip>:8080/`.** Wait up to two minutes after running `docker compose up`. The first time Docker needs to download images, which takes longer. If it still does not load, run `docker compose ps` to check that both the hub and mosquitto containers show as healthy or up.
+- **Docker containers stop responding.** Run `docker compose restart hub` to restart just the dashboard container without losing any stored data.
+
+### Network and connection problems
+
+- **Nodes do not appear in the dashboard.** Confirm that all Raspberry Pis are on the same local network. Check that the `broker_host` value in each node's configuration file matches the hub's IP address (find it with `hostname -I` on the hub).
+- **A node appears offline but is powered on.** Open **Fix an Issue** and press **Reconnect**. If that does not help, reboot the node and check its power supply and network cable.
+- **You do not know your Pi's IP address.** Connect a monitor to the Pi once and run `hostname -I` in the terminal. This prints the local network address you need to reach the dashboard.
+
+### Content and story problems
+
+- **No story pack appears when I open Change Story.** Make sure you placed a content pack folder inside `content-packs/` on the hub's host filesystem (not inside a container). The folder must contain a valid `pack.yaml` file.
+- **The mystery object never unlocks.** Open **Reports** and check whether enough different whisper objects were triggered during visitor sessions. If not, test each object to confirm it responds when approached.
+
+### Hardware problems
+
+- **An object triggers when nobody is nearby.** Reposition the distance sensor to reduce reflections from walls or glass cases. You can also adjust the trigger thresholds through **Object Status** in the dashboard.
+- **Audio is distorted or silent.** Check that the speaker is wired correctly and the amplifier has power. Then open **Change Story** to confirm the active story pack includes audio files for that object.
+- **A node shows a red temperature warning.** The Raspberry Pi is running hotter than normal. Check ventilation around the device, remove any obstructions covering the vents, and consider adding a small cooling fan if this happens regularly.
+
+### Dashboard problems
+
+- **The dashboard will not open at all.** On the hub, run `docker compose logs hub` to check for errors in the container output. If you see an error about MQTT or Mosquitto, wait another 30 seconds and try again, as the broker needs time to start before the dashboard can connect.
+- **I made a mistake in the dashboard settings.** Use the top-right **Undo Last Change** button to revert your most recent change. For larger mistakes, open **Set Up Exhibit** and walk through the configuration steps again.
+
+---
 
 ## License
 
