@@ -62,7 +62,7 @@ The hub runs inside Docker containers. This is the central computer that manages
 3. Clone this repository onto the hub:
    ```
    cd /opt
-   sudo git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git echotrace
+   sudo git clone http://192.168.86.243:8088/watrall/echotrace.git echotrace
    sudo chown -R "$USER":"$USER" /opt/echotrace
    cd /opt/echotrace
    ```
@@ -98,9 +98,9 @@ Each node runs directly on Raspberry Pi OS (not inside Docker) because it needs 
    ssh <username>@<node-ip-address>
    ```
 
-2. Clone this repository onto the node (or copy it from a USB drive if your museum has no internet access):
+2. Clone this repository onto the node (or copy it from a USB drive if the node cannot reach the local GitLab server):
    ```
-   sudo git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git /opt/echotrace-provision
+   sudo git clone http://192.168.86.243:8088/watrall/echotrace.git /opt/echotrace-provision
    ```
 
 3. Run the provisioning script interactively:

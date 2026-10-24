@@ -3,7 +3,7 @@ requires = ["setuptools>=62", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "echotrace-whispering-objects"
+name = "echotrace"
 version = "0.0.1"
 description = "Scaffold for the EchoTrace – Whispering Objects installation"
 readme = "README.md"

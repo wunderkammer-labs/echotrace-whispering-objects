@@ -1,5 +1,5 @@
 {
-  "name": "echotrace-whispering-objects",
+  "name": "echotrace",
   "private": true,
   "scripts": {
     "lint": "eslint hub/static/js/",

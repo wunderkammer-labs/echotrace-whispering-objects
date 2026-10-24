@@ -9,8 +9,8 @@ You need Python 3.10+ and Node.js installed on your workstation.
 ### Step 1: Clone the repository
 
 ```
-git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git
-cd echotrace-whispering-objects
+git clone http://192.168.86.243:8088/watrall/echotrace.git
+cd echotrace
 ```
 
 ### Step 2: Create a virtual environment and install dependencies

@@ -348,7 +348,7 @@ After running those commands, disconnect and reconnect to your SSH session (or r
 1. Clone this repository onto the hub:
     ```
     cd /opt
-    sudo git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git echotrace
+    sudo git clone http://192.168.86.243:8088/watrall/echotrace.git echotrace
     sudo chown -R "$USER":"$USER" /opt/echotrace
     cd /opt/echotrace
     ```
@@ -409,15 +409,15 @@ Use the automated provisioning script to set up each Raspberry Pi node in one st
 
 Choose one of these methods before running the script:
 
-**Option A — Clone from GitHub (requires internet on the node network):**
+**Option A — Clone from GitLab (requires access to the local GitLab server):**
 ```bash
-sudo git clone https://github.com/wunderkammer-labs/echotrace-whispering-objects.git /opt/echotrace-provision
+sudo git clone http://192.168.86.243:8088/watrall/echotrace.git /opt/echotrace-provision
 ```
 
 **Option B — Copy from a USB drive (for air-gapped networks):**
 Insert the USB drive containing the repository. Raspberry Pi OS usually mounts it under `/media/$USER/<volume_name>/`. Find the mount point with `ls /media/$USER/`, then copy the script:
 ```bash
-sudo cp /media/$USER/<usb-volume>/echotrace-whispering-objects/scripts/provision-node.sh /tmp/
+sudo cp /media/$USER/<usb-volume>/echotrace/scripts/provision-node.sh /tmp/
 sudo chmod +x /tmp/provision-node.sh
 ```
 
@@ -483,7 +483,7 @@ sudo bash /opt/echotrace-provision/scripts/provision-node.sh \
   --broker-host 192.168.1.42 \
   --led-pin 18 \
   --haptic-pin none \
-  --local /mnt/usb/echotrace-whispering-objects
+  --local /mnt/usb/echotrace
 ```
 
 #### Dry-run mode

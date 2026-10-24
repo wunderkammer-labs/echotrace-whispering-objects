@@ -19,7 +19,7 @@ set -euo pipefail
 # ── Globals ──────────────────────────────────────────────────────────────────
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_URL="https://github.com/wunderkammer-labs/echotrace-whispering-objects.git"
+REPO_URL="http://192.168.86.243:8088/watrall/echotrace.git"
 INSTALL_DIR="/opt/echotrace-node"
 VENV_DIR="${INSTALL_DIR}/.venv"
 SERVICE_NAME="echotrace-node"
