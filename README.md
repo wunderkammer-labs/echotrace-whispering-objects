@@ -258,6 +258,8 @@ If you do not yet have Raspberry Pi OS installed, Docker configured on the hub, 
 
     This prints the Pi's IP address on your local network (for example, `192.168.1.42`). Use that number in place of `<hub-ip>` above.
 
+**What does success look like?** You see the EchoTrace dashboard login page in your browser. If you don't, double-check that you're using the correct IP address and that no firewall on your computer is blocking port 8080.
+
 5. Sign in with the administrator username and password configured for the exhibit (set these in `.env` on the hub before running `docker compose up`; see Deployment Steps below for details on creating and editing this file).
 
 6. Open **Set Up Exhibit** if this is a new installation or a newly changed exhibition.
@@ -276,6 +278,8 @@ If you do not yet have Raspberry Pi OS installed, Docker configured on the hub, 
     - apply the correct operational preset for the day
     - open **Fix an Issue** if any blockers appear
 
+**What does success look like?** The status banner at the top of Open Exhibit says "System ready" in green, and every object passes its sound and light test when you click them. If any object fails, open Fix an Issue before continuing. It will tell you exactly what to check first.
+
 8. Open **Change Story** and confirm the correct pack is active.
     The dashboard now checks for missing audio or transcript files before activation. If something is missing, it will show a checklist instead of silently activating an incomplete pack.
 
@@ -288,7 +292,9 @@ If you do not yet have Raspberry Pi OS installed, Docker configured on the hub, 
      Approach each object to confirm that sound, light, and sensor behavior feel appropriate in the actual space.
 
 12. If anything looks wrong, open **Fix an Issue** first.
-     Read the red issue cards before changing settings elsewhere in the dashboard.
+      Read the red issue cards before changing settings elsewhere in the dashboard.
+
+**What does success look like?** The dashboard shows no red issue cards, all five objects are responding when approached in the gallery, and visitor cards with QR codes are printed and placed near each object. At this point, the exhibit is ready for visitors.
 
 ### Quick Start for local development and testing
 
@@ -383,6 +389,8 @@ After running those commands, disconnect and reconnect to your SSH session (or r
     `docker compose ps` should list both the hub and mosquitto containers with a status of "healthy" or "up". The health check command should return a response without errors. If it hangs or returns an error, wait another 30 seconds and try again. Docker containers can take a moment to fully start up.
 
 5. Open the dashboard at `http://<hub-ip>:8080/` in a browser and sign in with the admin credentials from `.env`.
+
+**What does success look like?** Both containers appear in `docker compose ps` as healthy or up, and `curl http://localhost:8080/health` returns a response without errors. The dashboard is accessible from any device on the same network at `http://<hub-ip>:8080/`. If either container shows as unhealthy, check the logs with `docker compose logs hub` or `docker compose logs mosquitto` to see what went wrong.
 
 To stop all services and remove stored data (including Mosquitto broker state and analytics):
 ```
@@ -532,6 +540,8 @@ Then confirm the node appears in the hub dashboard at `http://<hub-ip>:8080/`. I
 
 Prepare one node at a time. Do not try to configure all five simultaneously. After provisioning is complete for all nodes, proceed to **Load exhibit content** below.
 
+**What does success look like?** All five nodes appear in the dashboard at `http://<hub-ip>:8080/`, each showing a green status indicator. Running `sudo systemctl status echotrace-node` on every node returns "active (running)." If any node is missing, check that its network connection is stable and that the `broker_host` value matches the hub's current IP address. If the hub's IP changed since setup, update it on every node.
+
 ### 3. Load exhibit content
 
 Content packs are placed on the hub host filesystem under `content-packs/`. The Docker Compose setup creates a bind mount, which means the container reads files directly from that folder on the Pi rather than copying them inside the image. Any pack you add to that folder is immediately visible inside the container. There is no need to copy anything into a container.
@@ -547,6 +557,8 @@ Content packs are placed on the hub host filesystem under `content-packs/`. The 
 
 At the end of this section, you should be able to sign into the dashboard and see at least one valid story pack.
 
+**What does success look like?** The dashboard shows at least one story pack as "ready" on the Change Story page. If you see a warning about missing files, go back and check that every path in `pack.yaml` exactly matches the actual filenames. Even a single wrong character will cause validation to fail.
+
 ### 4. Complete the staff-facing setup
 
 1. Open **Set Up Exhibit** and assign friendly names that match gallery labels.
@@ -556,6 +568,8 @@ At the end of this section, you should be able to sign into the dashboard and se
 5. Open **Fix an Issue** and make sure no red issues remain.
 
 At this point, the system should be ready for daily operation by museum staff.
+
+**What does success look like?** The dashboard shows no red issue cards, all five objects pass their sound and light tests, visitor cards are printed with correct object names and transcript links, and the default accessibility preset is saved. At this point, the system should be ready for daily operation by museum staff.
 
 ### 5. Daily operating model for museum staff
 
