@@ -221,6 +221,37 @@
           "VariableID:180",
           "VariableID:191"
         ]
+      },
+      "VariableCollectionId:4": {
+        "defaultModeId": "VariableCollectionId:4/mode1",
+        "hiddenFromPublishing": false,
+        "id": "VariableCollectionId:4",
+        "key": "VariableCollectionId:4",
+        "modes": [
+          {
+            "modeId": "VariableCollectionId:4/mode1",
+            "name": "Collection"
+          },
+          {
+            "modeId": "VariableCollectionId:4/mode2",
+            "name": "Folio"
+          },
+          {
+            "modeId": "VariableCollectionId:4/mode3",
+            "name": "Exhibit"
+          }
+        ],
+        "name": "Visitor pages / Art direction",
+        "remote": false,
+        "variableIds": [
+          "VariableID:198",
+          "VariableID:199",
+          "VariableID:200",
+          "VariableID:201",
+          "VariableID:202",
+          "VariableID:203",
+          "VariableID:204"
+        ]
       }
     },
     "variables": {
@@ -238,7 +269,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9372549057006836,
             "g": 0.9529411792755127,
             "r": 0.9921568632125854
@@ -260,7 +291,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.0470588244497776,
             "g": 0.13333334028720856,
             "r": 0.4313725531101227
@@ -286,10 +317,10 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.5803921818733215,
             "g": 0.5803921818733215,
-            "r": 1.0
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -312,7 +343,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.8666666746139526,
             "g": 0.7607843279838562,
             "r": 0.7019608020782471
@@ -338,7 +369,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.1921568661928177,
             "g": 0.1764705926179886,
             "r": 0.16470588743686676
@@ -364,7 +395,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.12156862765550613,
             "g": 0.1882352977991104,
             "r": 0.07058823853731155
@@ -390,7 +421,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.0313725508749485,
             "g": 0.16470588743686676,
             "r": 0.22745098173618317
@@ -416,7 +447,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.0941176488995552,
             "g": 0.0784313753247261,
             "r": 0.239215686917305
@@ -442,7 +473,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.2666666805744171,
             "g": 0.22745098173618317,
             "r": 0.5490196347236633
@@ -468,7 +499,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9176470637321472,
             "g": 0.8705882430076599,
             "r": 0.843137264251709
@@ -494,7 +525,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.5176470875740051,
             "g": 0.5411764979362488,
             "r": 0.5411764979362488
@@ -516,16 +547,16 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.12156862765550613,
             "g": 0.062745101749897,
             "r": 0.5215686559677124
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.7019608020782471,
             "g": 0.7019608020782471,
-            "r": 1.0
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -544,7 +575,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9686274528503418,
             "g": 0.9607843160629272,
             "r": 0.9529411792755127
@@ -570,7 +601,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.062745101749897,
             "g": 0.0941176488995552,
             "r": 0.16470588743686676
@@ -596,7 +627,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.1882352977991104,
             "g": 0.3843137323856354,
             "r": 0.47843137383461
@@ -618,13 +649,13 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.41999998688697815,
             "g": 0.4399999976158142,
             "r": 0.4399999976158142
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6941176652908325,
             "g": 0.7215686440467834,
             "r": 0.7215686440467834
@@ -650,7 +681,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.23529411852359772,
             "g": 0.21568627655506134,
             "r": 0.20000000298023224
@@ -676,7 +707,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.3529411852359772,
             "g": 0.25882354378700256,
             "r": 0.20392157137393951
@@ -702,10 +733,10 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
-            "b": 1.0,
-            "g": 1.0,
-            "r": 1.0
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -728,7 +759,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9333333373069763,
             "g": 0.9137254953384399,
             "r": 0.9019607901573181
@@ -750,13 +781,13 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.30588236451148987,
             "g": 0.5411764979362488,
             "r": 0.18431372940540314
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6392157077789307,
             "g": 0.8588235378265381,
             "r": 0.48627451062202454
@@ -778,13 +809,13 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
-            "b": 0.0,
+            "a": 1,
+            "b": 0,
             "g": 0.47843137383461,
             "r": 0.7882353067398071
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.3529411852359772,
             "g": 0.7882353067398071,
             "r": 0.9686274528503418
@@ -806,16 +837,16 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.23529411852359772,
             "g": 0.1568627506494522,
             "r": 0.7843137383460999
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.5803921818733215,
             "g": 0.5803921818733215,
-            "r": 1.0
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -834,7 +865,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9333333373069763,
             "g": 0.9137254953384399,
             "r": 0.9019607901573181
@@ -856,13 +887,13 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.7490196228027344,
             "g": 0.7686274647712708,
             "r": 0.7686274647712708
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.7490196228027344,
             "g": 0.7686274647712708,
             "r": 0.7686274647712708
@@ -884,13 +915,13 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.29019609093666077,
             "g": 0.16470588743686676,
             "r": 0.35686275362968445
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.29019609093666077,
             "g": 0.16470588743686676,
             "r": 0.35686275362968445
@@ -912,13 +943,13 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.8352941274642944,
             "g": 0.8509804010391235,
             "r": 0.8509804010391235
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.8352941274642944,
             "g": 0.8509804010391235,
             "r": 0.8509804010391235
@@ -967,8 +998,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": 4.0,
-          "VariableCollectionId:2/mode2": 4.0
+          "VariableCollectionId:2/mode1": 4,
+          "VariableCollectionId:2/mode2": 4
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -985,8 +1016,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": 0.0,
-          "VariableCollectionId:2/mode2": 0.0
+          "VariableCollectionId:2/mode1": 0,
+          "VariableCollectionId:2/mode2": 0
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -1003,8 +1034,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": 0.0,
-          "VariableCollectionId:2/mode2": 0.0
+          "VariableCollectionId:2/mode1": 0,
+          "VariableCollectionId:2/mode2": 0
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -1021,8 +1052,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": 2.0,
-          "VariableCollectionId:2/mode2": 2.0
+          "VariableCollectionId:2/mode1": 2,
+          "VariableCollectionId:2/mode2": 2
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -1067,8 +1098,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": 32.0,
-          "VariableCollectionId:2/mode2": 32.0
+          "VariableCollectionId:2/mode1": 32,
+          "VariableCollectionId:2/mode2": 32
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -1086,7 +1117,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.8627451062202454,
             "g": 0.8274509906768799,
             "r": 0.8039215803146362
@@ -1107,8 +1138,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": -4.0,
-          "VariableCollectionId:2/mode2": -4.0
+          "VariableCollectionId:2/mode1": -4,
+          "VariableCollectionId:2/mode2": -4
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -1125,8 +1156,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": 12.0,
-          "VariableCollectionId:2/mode2": 12.0
+          "VariableCollectionId:2/mode1": 12,
+          "VariableCollectionId:2/mode2": 12
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -1171,8 +1202,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": 6.0,
-          "VariableCollectionId:2/mode2": 6.0
+          "VariableCollectionId:2/mode1": 6,
+          "VariableCollectionId:2/mode2": 6
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -1190,13 +1221,13 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.7960784435272217,
             "g": 0.8117647171020508,
             "r": 0.8117647171020508
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.7960784435272217,
             "g": 0.8117647171020508,
             "r": 0.8117647171020508
@@ -1217,8 +1248,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": 0.0,
-          "VariableCollectionId:2/mode2": 0.0
+          "VariableCollectionId:2/mode1": 0,
+          "VariableCollectionId:2/mode2": 0
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -1236,16 +1267,16 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 0.0,
-            "b": 1.0,
-            "g": 1.0,
-            "r": 1.0
+            "a": 0,
+            "b": 1,
+            "g": 1,
+            "r": 1
           },
           "VariableCollectionId:2/mode2": {
-            "a": 0.0,
-            "b": 1.0,
-            "g": 1.0,
-            "r": 1.0
+            "a": 0,
+            "b": 1,
+            "g": 1,
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -1264,13 +1295,13 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9137254953384399,
             "g": 0.929411768913269,
             "r": 0.9333333373069763
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9137254953384399,
             "g": 0.929411768913269,
             "r": 0.9333333373069763
@@ -1292,13 +1323,13 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9019607901573181,
             "g": 0.9019607901573181,
             "r": 0.9019607901573181
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9019607901573181,
             "g": 0.9019607901573181,
             "r": 0.9019607901573181
@@ -1320,14 +1351,14 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
-            "b": 1.0,
+            "a": 1,
+            "b": 1,
             "g": 0.27843138575553894,
             "r": 0.5921568870544434
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
-            "b": 1.0,
+            "a": 1,
+            "b": 1,
             "g": 0.27843138575553894,
             "r": 0.5921568870544434
           }
@@ -1348,7 +1379,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.7529411911964417,
             "g": 0.6980392336845398,
             "r": 0.6627451181411743
@@ -1369,7 +1400,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 44.0
+          "VariableCollectionId:1/mode1": 44
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1386,7 +1417,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 9.0
+          "VariableCollectionId:1/mode1": 9
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1403,7 +1434,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 52.0
+          "VariableCollectionId:1/mode1": 52
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1420,7 +1451,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 10.0
+          "VariableCollectionId:1/mode1": 10
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1437,7 +1468,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 30.0
+          "VariableCollectionId:1/mode1": 30
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1454,7 +1485,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 8.0
+          "VariableCollectionId:1/mode1": 8
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1505,7 +1536,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 36.0
+          "VariableCollectionId:1/mode1": 36
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1522,7 +1553,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 19.0
+          "VariableCollectionId:1/mode1": 19
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1540,7 +1571,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6000000238418579,
             "g": 0.529411792755127,
             "r": 0.48627451062202454
@@ -1561,7 +1592,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 6.0
+          "VariableCollectionId:1/mode1": 6
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1578,7 +1609,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 12.0
+          "VariableCollectionId:1/mode1": 12
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1595,7 +1626,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 2.0
+          "VariableCollectionId:1/mode1": 2
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1612,7 +1643,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 22.0
+          "VariableCollectionId:1/mode1": 22
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1646,7 +1677,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 2.0
+          "VariableCollectionId:1/mode1": 2
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1663,7 +1694,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 1.0
+          "VariableCollectionId:1/mode1": 1
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1680,7 +1711,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 14.0
+          "VariableCollectionId:1/mode1": 14
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1697,7 +1728,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 10.0
+          "VariableCollectionId:1/mode1": 10
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1714,7 +1745,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 14.0
+          "VariableCollectionId:1/mode1": 14
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1732,7 +1763,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.47058823704719543,
             "g": 0.3960784375667572,
             "r": 0.3529411852359772
@@ -1753,7 +1784,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 10.0
+          "VariableCollectionId:1/mode1": 10
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1770,7 +1801,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 26.0
+          "VariableCollectionId:1/mode1": 26
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1787,7 +1818,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 28.0
+          "VariableCollectionId:1/mode1": 28
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1804,7 +1835,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 34.0
+          "VariableCollectionId:1/mode1": 34
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1821,7 +1852,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 3.0
+          "VariableCollectionId:1/mode1": 3
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1838,7 +1869,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 88.0
+          "VariableCollectionId:1/mode1": 88
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1855,7 +1886,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 3.0
+          "VariableCollectionId:1/mode1": 3
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1872,7 +1903,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 18.0
+          "VariableCollectionId:1/mode1": 18
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1889,7 +1920,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 18.0
+          "VariableCollectionId:1/mode1": 18
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1906,7 +1937,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 7.0
+          "VariableCollectionId:1/mode1": 7
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1924,7 +1955,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.3607843220233917,
             "g": 0.29019609093666077,
             "r": 0.239215686917305
@@ -1945,7 +1976,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 6.0
+          "VariableCollectionId:1/mode1": 6
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1962,7 +1993,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 5.0
+          "VariableCollectionId:1/mode1": 5
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1979,7 +2010,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 20.0
+          "VariableCollectionId:1/mode1": 20
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -1996,7 +2027,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 42.0
+          "VariableCollectionId:1/mode1": 42
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2013,7 +2044,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 266.0
+          "VariableCollectionId:1/mode1": 266
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2030,7 +2061,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 48.0
+          "VariableCollectionId:1/mode1": 48
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2047,7 +2078,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 24.0
+          "VariableCollectionId:1/mode1": 24
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2064,7 +2095,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 120.0
+          "VariableCollectionId:1/mode1": 120
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2081,7 +2112,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 6.0
+          "VariableCollectionId:1/mode1": 6
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2098,7 +2129,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 40.0
+          "VariableCollectionId:1/mode1": 40
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2116,7 +2147,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.25882354378700256,
             "g": 0.20392157137393951,
             "r": 0.16470588743686676
@@ -2138,13 +2169,13 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6235294342041016,
             "g": 0.6509804129600525,
             "r": 0.6509804129600525
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6235294342041016,
             "g": 0.6509804129600525,
             "r": 0.6509804129600525
@@ -2217,7 +2248,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.1921568661928177,
             "g": 0.14901961386203766,
             "r": 0.11764705926179886
@@ -2239,19 +2270,87 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:2/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.25882354378700256,
             "g": 0.20392157137393951,
             "r": 0.16470588743686676
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.7058823704719543,
             "g": 0.6039215922355652,
             "r": 0.5490196347236633
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
+      },
+      "VariableID:198": {
+        "codeSyntax": {},
+        "description": "Visitor exhibit art direction; independent of staff themes.",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:198",
+        "key": "VariableID:198",
+        "name": "background",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:4/mode1": {
+            "a": 1,
+            "b": 0.9098039269447327,
+            "g": 0.9411764740943909,
+            "r": 0.95686274766922
+          },
+          "VariableCollectionId:4/mode2": {
+            "a": 1,
+            "b": 0.12156862765550613,
+            "g": 0.13725490868091583,
+            "r": 0.16078431904315948
+          },
+          "VariableCollectionId:4/mode3": {
+            "a": 1,
+            "b": 0.9215686321258545,
+            "g": 0.9607843160629272,
+            "r": 0.9803921580314636
+          }
+        },
+        "variableCollectionId": "VariableCollectionId:4"
+      },
+      "VariableID:199": {
+        "codeSyntax": {},
+        "description": "Visitor exhibit art direction; independent of staff themes.",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:199",
+        "key": "VariableID:199",
+        "name": "surface",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:4/mode1": {
+            "a": 1,
+            "b": 0.8313725590705872,
+            "g": 0.8823529481887817,
+            "r": 0.9137254953384399
+          },
+          "VariableCollectionId:4/mode2": {
+            "a": 1,
+            "b": 0.1568627506494522,
+            "g": 0.1882352977991104,
+            "r": 0.23529411852359772
+          },
+          "VariableCollectionId:4/mode3": {
+            "a": 1,
+            "b": 0.8117647171020508,
+            "g": 0.8823529481887817,
+            "r": 0.9333333373069763
+          }
+        },
+        "variableCollectionId": "VariableCollectionId:4"
       },
       "VariableID:2": {
         "codeSyntax": {},
@@ -2267,7 +2366,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.8823529481887817,
             "g": 0.9137254953384399,
             "r": 0.9882352948188782
@@ -2289,13 +2388,183 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.13333334028720856,
             "g": 0.10196078568696976,
             "r": 0.0784313753247261
           }
         },
         "variableCollectionId": "VariableCollectionId:1"
+      },
+      "VariableID:200": {
+        "codeSyntax": {},
+        "description": "Visitor exhibit art direction; independent of staff themes.",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:200",
+        "key": "VariableID:200",
+        "name": "ink",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:4/mode1": {
+            "a": 1,
+            "b": 0.13725490868091583,
+            "g": 0.16470588743686676,
+            "r": 0.1882352977991104
+          },
+          "VariableCollectionId:4/mode2": {
+            "a": 1,
+            "b": 0.8588235378265381,
+            "g": 0.9137254953384399,
+            "r": 0.9490196108818054
+          },
+          "VariableCollectionId:4/mode3": {
+            "a": 1,
+            "b": 0.12941177189350128,
+            "g": 0.16078431904315948,
+            "r": 0.21960784494876862
+          }
+        },
+        "variableCollectionId": "VariableCollectionId:4"
+      },
+      "VariableID:201": {
+        "codeSyntax": {},
+        "description": "Visitor exhibit art direction; independent of staff themes.",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:201",
+        "key": "VariableID:201",
+        "name": "secondary",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:4/mode1": {
+            "a": 1,
+            "b": 0.32549020648002625,
+            "g": 0.3843137323856354,
+            "r": 0.43921568989753723
+          },
+          "VariableCollectionId:4/mode2": {
+            "a": 1,
+            "b": 0.6509804129600525,
+            "g": 0.7215686440467834,
+            "r": 0.7882353067398071
+          },
+          "VariableCollectionId:4/mode3": {
+            "a": 1,
+            "b": 0.364705890417099,
+            "g": 0.4156862795352936,
+            "r": 0.47058823704719543
+          }
+        },
+        "variableCollectionId": "VariableCollectionId:4"
+      },
+      "VariableID:202": {
+        "codeSyntax": {},
+        "description": "Visitor exhibit art direction; independent of staff themes.",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:202",
+        "key": "VariableID:202",
+        "name": "border",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:4/mode1": {
+            "a": 1,
+            "b": 0.7215686440467834,
+            "g": 0.7843137383460999,
+            "r": 0.8313725590705872
+          },
+          "VariableCollectionId:4/mode2": {
+            "a": 1,
+            "b": 0.27843138575553894,
+            "g": 0.3333333432674408,
+            "r": 0.40784314274787903
+          },
+          "VariableCollectionId:4/mode3": {
+            "a": 1,
+            "b": 0.6941176652908325,
+            "g": 0.772549033164978,
+            "r": 0.8352941274642944
+          }
+        },
+        "variableCollectionId": "VariableCollectionId:4"
+      },
+      "VariableID:203": {
+        "codeSyntax": {},
+        "description": "Visitor exhibit art direction; independent of staff themes.",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:203",
+        "key": "VariableID:203",
+        "name": "action",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:4/mode1": {
+            "a": 1,
+            "b": 0.1725490242242813,
+            "g": 0.239215686917305,
+            "r": 0.5843137502670288
+          },
+          "VariableCollectionId:4/mode2": {
+            "a": 1,
+            "b": 0.6470588445663452,
+            "g": 0.7176470756530762,
+            "r": 0.9098039269447327
+          },
+          "VariableCollectionId:4/mode3": {
+            "a": 1,
+            "b": 0.1568627506494522,
+            "g": 0.23137255012989044,
+            "r": 0.5882353186607361
+          }
+        },
+        "variableCollectionId": "VariableCollectionId:4"
+      },
+      "VariableID:204": {
+        "codeSyntax": {},
+        "description": "Visitor exhibit art direction; independent of staff themes.",
+        "hiddenFromPublishing": false,
+        "id": "VariableID:204",
+        "key": "VariableID:204",
+        "name": "headerInk",
+        "remote": false,
+        "resolvedType": "COLOR",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:4/mode1": {
+            "a": 1,
+            "b": 0.13725490868091583,
+            "g": 0.16470588743686676,
+            "r": 0.1882352977991104
+          },
+          "VariableCollectionId:4/mode2": {
+            "a": 1,
+            "b": 0.8588235378265381,
+            "g": 0.9137254953384399,
+            "r": 0.9490196108818054
+          },
+          "VariableCollectionId:4/mode3": {
+            "a": 1,
+            "b": 0.9215686321258545,
+            "g": 0.9607843160629272,
+            "r": 0.9803921580314636
+          }
+        },
+        "variableCollectionId": "VariableCollectionId:4"
       },
       "VariableID:21": {
         "codeSyntax": {},
@@ -2311,10 +2580,10 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
-            "b": 1.0,
-            "g": 1.0,
-            "r": 1.0
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:1"
@@ -2333,7 +2602,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9686274528503418,
             "g": 0.9725490212440491,
             "r": 0.9725490212440491
@@ -2355,7 +2624,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9333333373069763,
             "g": 0.9411764740943909,
             "r": 0.9411764740943909
@@ -2377,7 +2646,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.886274516582489,
             "g": 0.8980392217636108,
             "r": 0.8980392217636108
@@ -2399,7 +2668,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.7960784435272217,
             "g": 0.8117647171020508,
             "r": 0.8117647171020508
@@ -2421,7 +2690,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6196078658103943,
             "g": 0.6392157077789307,
             "r": 0.6392157077789307
@@ -2443,7 +2712,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.501960813999176,
             "g": 0.5215686559677124,
             "r": 0.5215686559677124
@@ -2465,7 +2734,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.3686274588108063,
             "g": 0.3843137323856354,
             "r": 0.3843137323856354
@@ -2487,7 +2756,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.2666666805744171,
             "g": 0.27843138575553894,
             "r": 0.27843138575553894
@@ -2509,7 +2778,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.7411764860153198,
             "g": 0.8039215803146362,
             "r": 0.9725490212440491
@@ -2531,7 +2800,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.1725490242242813,
             "g": 0.18039216101169586,
             "r": 0.18039216101169586
@@ -2553,7 +2822,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.10588235408067703,
             "g": 0.10980392247438431,
             "r": 0.10980392247438431
@@ -2575,7 +2844,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9254902005195618,
             "g": 0.95686274766922,
             "r": 0.9058823585510254
@@ -2597,7 +2866,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.800000011920929,
             "g": 0.8784313797950745,
             "r": 0.7490196228027344
@@ -2619,7 +2888,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.26274511218070984,
             "g": 0.41960784792900085,
             "r": 0.1411764770746231
@@ -2641,7 +2910,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.8705882430076599,
             "g": 0.9450980424880981,
             "r": 0.9843137264251709
@@ -2663,7 +2932,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6509804129600525,
             "g": 0.843137264251709,
             "r": 0.9372549057006836
@@ -2685,8 +2954,8 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
-            "b": 0.0,
+            "a": 1,
+            "b": 0,
             "g": 0.3529411852359772,
             "r": 0.5607843399047852
           }
@@ -2707,7 +2976,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.9058823585510254,
             "g": 0.9058823585510254,
             "r": 0.9843137264251709
@@ -2729,7 +2998,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.7843137383460999,
             "g": 0.7607843279838562,
             "r": 0.9490196108818054
@@ -2751,7 +3020,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.5490196347236633,
             "g": 0.6509804129600525,
             "r": 0.9490196108818054
@@ -2773,7 +3042,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.16862745583057404,
             "g": 0.07058823853731155,
             "r": 0.6392157077789307
@@ -2794,7 +3063,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 4.0
+          "VariableCollectionId:1/mode1": 4
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2811,7 +3080,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 8.0
+          "VariableCollectionId:1/mode1": 8
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2828,7 +3097,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 12.0
+          "VariableCollectionId:1/mode1": 12
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2845,7 +3114,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 16.0
+          "VariableCollectionId:1/mode1": 16
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2862,7 +3131,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 20.0
+          "VariableCollectionId:1/mode1": 20
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2879,7 +3148,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 24.0
+          "VariableCollectionId:1/mode1": 24
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2896,7 +3165,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 32.0
+          "VariableCollectionId:1/mode1": 32
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2913,7 +3182,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 40.0
+          "VariableCollectionId:1/mode1": 40
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2930,7 +3199,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 48.0
+          "VariableCollectionId:1/mode1": 48
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2948,7 +3217,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.32156863808631897,
             "g": 0.4627451002597809,
             "r": 0.9098039269447327
@@ -2969,7 +3238,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 64.0
+          "VariableCollectionId:1/mode1": 64
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -2986,7 +3255,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 4.0
+          "VariableCollectionId:1/mode1": 4
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3003,7 +3272,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 8.0
+          "VariableCollectionId:1/mode1": 8
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3020,7 +3289,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 16.0
+          "VariableCollectionId:1/mode1": 16
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3037,7 +3306,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 999.0
+          "VariableCollectionId:1/mode1": 999
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3054,7 +3323,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 1.0
+          "VariableCollectionId:1/mode1": 1
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3071,7 +3340,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 2.0
+          "VariableCollectionId:1/mode1": 2
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3122,7 +3391,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 32.0
+          "VariableCollectionId:1/mode1": 32
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3140,7 +3409,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.1725490242242813,
             "g": 0.3333333432674408,
             "r": 0.8549019694328308
@@ -3161,7 +3430,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 40.0
+          "VariableCollectionId:1/mode1": 40
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3178,7 +3447,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 48.0
+          "VariableCollectionId:1/mode1": 48
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3195,7 +3464,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 240.0
+          "VariableCollectionId:1/mode1": 240
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3212,7 +3481,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 1200.0
+          "VariableCollectionId:1/mode1": 1200
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3229,8 +3498,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": 40.0,
-          "VariableCollectionId:2/mode2": 60.0
+          "VariableCollectionId:2/mode1": 40,
+          "VariableCollectionId:2/mode2": 60
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -3247,7 +3516,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 3.0
+          "VariableCollectionId:1/mode1": 3
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3264,7 +3533,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 32.0
+          "VariableCollectionId:1/mode1": 32
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3281,7 +3550,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 28.0
+          "VariableCollectionId:1/mode1": 28
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3298,7 +3567,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 20.0
+          "VariableCollectionId:1/mode1": 20
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3315,7 +3584,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 16.0
+          "VariableCollectionId:1/mode1": 16
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3333,7 +3602,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.10196078568696976,
             "g": 0.250980406999588,
             "r": 0.7882353067398071
@@ -3354,7 +3623,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 14.0
+          "VariableCollectionId:1/mode1": 14
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3371,7 +3640,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 12.0
+          "VariableCollectionId:1/mode1": 12
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3388,7 +3657,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 11.0
+          "VariableCollectionId:1/mode1": 11
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3405,7 +3674,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 400.0
+          "VariableCollectionId:1/mode1": 400
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3422,7 +3691,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 500.0
+          "VariableCollectionId:1/mode1": 500
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3439,7 +3708,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 600.0
+          "VariableCollectionId:1/mode1": 600
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3456,7 +3725,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 700.0
+          "VariableCollectionId:1/mode1": 700
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3473,8 +3742,8 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:2/mode1": 35.0,
-          "VariableCollectionId:2/mode2": 35.0
+          "VariableCollectionId:2/mode1": 35,
+          "VariableCollectionId:2/mode2": 35
         },
         "variableCollectionId": "VariableCollectionId:2"
       },
@@ -3491,7 +3760,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 18.0
+          "VariableCollectionId:1/mode1": 18
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3508,7 +3777,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 15.0
+          "VariableCollectionId:1/mode1": 15
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3526,7 +3795,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.0784313753247261,
             "g": 0.2078431397676468,
             "r": 0.6784313917160034
@@ -3547,7 +3816,7 @@
           "ALL_SCOPES"
         ],
         "valuesByMode": {
-          "VariableCollectionId:1/mode1": 13.0
+          "VariableCollectionId:1/mode1": 13
         },
         "variableCollectionId": "VariableCollectionId:1"
       },
@@ -3569,7 +3838,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.07450980693101883,
             "g": 0.06666667014360428,
             "r": 0.062745101749897
@@ -3595,7 +3864,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.12156862765550613,
             "g": 0.10980392247438431,
             "r": 0.10196078568696976
@@ -3621,10 +3890,10 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
-            "b": 0.0,
-            "g": 0.0,
-            "r": 0.0
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -3647,7 +3916,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.04313725605607033,
             "g": 0.08235294371843338,
             "r": 0.1882352977991104
@@ -3673,7 +3942,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.3529411852359772,
             "g": 0.25882354378700256,
             "r": 0.20392157137393951
@@ -3699,10 +3968,10 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
-            "b": 1.0,
-            "g": 1.0,
-            "r": 1.0
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -3725,7 +3994,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.8117647171020508,
             "g": 0.8313725590705872,
             "r": 0.8313725590705872
@@ -3751,7 +4020,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.07450980693101883,
             "g": 0.06666667014360428,
             "r": 0.062745101749897
@@ -3777,10 +4046,10 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.3607843220233917,
             "g": 0.5411764979362488,
-            "r": 1.0
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -3799,7 +4068,7 @@
         ],
         "valuesByMode": {
           "VariableCollectionId:1/mode1": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.05098039284348488,
             "g": 0.1725490242242813,
             "r": 0.572549045085907
@@ -3825,10 +4094,10 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6000000238418579,
             "g": 0.7137255072593689,
-            "r": 1.0
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -3851,7 +4120,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.43529412150382996,
             "g": 0.4627451002597809,
             "r": 0.4627451002597809
@@ -3877,7 +4146,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6235294342041016,
             "g": 0.6509804129600525,
             "r": 0.6509804129600525
@@ -3903,7 +4172,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6941176652908325,
             "g": 0.7215686440467834,
             "r": 0.7215686440467834
@@ -3929,10 +4198,10 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
-            "b": 1.0,
-            "g": 1.0,
-            "r": 1.0
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -3955,10 +4224,10 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.3607843220233917,
             "g": 0.5411764979362488,
-            "r": 1.0
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -3981,10 +4250,10 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.49803921580314636,
             "g": 0.6392157077789307,
-            "r": 1.0
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -4007,10 +4276,10 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6392157077789307,
             "g": 0.7411764860153198,
-            "r": 1.0
+            "r": 1
           }
         },
         "variableCollectionId": "VariableCollectionId:2"
@@ -4033,7 +4302,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.6392157077789307,
             "g": 0.8588235378265381,
             "r": 0.48627451062202454
@@ -4059,7 +4328,7 @@
             "type": "VARIABLE_ALIAS"
           },
           "VariableCollectionId:2/mode2": {
-            "a": 1.0,
+            "a": 1,
             "b": 0.3529411852359772,
             "g": 0.7882353067398071,
             "r": 0.9686274528503418
@@ -4080,11 +4349,11 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 12.0,
+        "font_size": 12,
         "font_style": "Semi Bold",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
@@ -4092,7 +4361,7 @@
         },
         "link": null,
         "variations": {
-          "wght": 600.0
+          "wght": 600
         }
       },
       "type": "text"
@@ -4106,19 +4375,19 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 15.0,
+        "font_size": 15,
         "font_style": "Regular",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
-          "value": 160.0
+          "value": 160
         },
         "link": null,
         "variations": {
-          "wght": 400.0
+          "wght": 400
         }
       },
       "type": "text"
@@ -4132,19 +4401,19 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 13.0,
+        "font_size": 13,
         "font_style": "Semi Bold",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
-          "value": 140.0
+          "value": 140
         },
         "link": null,
         "variations": {
-          "wght": 600.0
+          "wght": 600
         }
       },
       "type": "text"
@@ -4158,19 +4427,19 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 12.0,
+        "font_size": 12,
         "font_style": "Medium",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
-          "value": 150.0
+          "value": 150
         },
         "link": null,
         "variations": {
-          "wght": 500.0
+          "wght": 500
         }
       },
       "type": "text"
@@ -4184,11 +4453,11 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Spline Sans Mono",
-        "font_size": 11.0,
+        "font_size": 11,
         "font_style": "Regular",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
@@ -4196,7 +4465,7 @@
         },
         "link": null,
         "variations": {
-          "wght": 400.0
+          "wght": 400
         }
       },
       "type": "text"
@@ -4210,19 +4479,19 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 18.0,
+        "font_size": 18,
         "font_style": "Semi Bold",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
-          "value": 150.0
+          "value": 150
         },
         "link": null,
         "variations": {
-          "wght": 600.0
+          "wght": 600
         }
       },
       "type": "text"
@@ -4236,7 +4505,7 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 11.0,
+        "font_size": 11,
         "font_style": "Semi Bold",
         "letter_spacing": {
           "unit": "pixels",
@@ -4248,7 +4517,7 @@
         },
         "link": null,
         "variations": {
-          "wght": 600.0
+          "wght": 600
         }
       },
       "type": "text"
@@ -4262,19 +4531,19 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 15.0,
+        "font_size": 15,
         "font_style": "Bold",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
-          "value": 140.0
+          "value": 140
         },
         "link": null,
         "variations": {
-          "wght": 700.0
+          "wght": 700
         }
       },
       "type": "text"
@@ -4288,11 +4557,11 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 16.0,
+        "font_size": 16,
         "font_style": "Regular",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
@@ -4300,7 +4569,7 @@
         },
         "link": null,
         "variations": {
-          "wght": 400.0
+          "wght": 400
         }
       },
       "type": "text"
@@ -4314,19 +4583,19 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 20.0,
+        "font_size": 20,
         "font_style": "Semi Bold",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
-          "value": 140.0
+          "value": 140
         },
         "link": null,
         "variations": {
-          "wght": 600.0
+          "wght": 600
         }
       },
       "type": "text"
@@ -4340,11 +4609,11 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 14.0,
+        "font_size": 14,
         "font_style": "Medium",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
@@ -4352,7 +4621,7 @@
         },
         "link": null,
         "variations": {
-          "wght": 500.0
+          "wght": 500
         }
       },
       "type": "text"
@@ -4366,7 +4635,7 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 28.0,
+        "font_size": 28,
         "font_style": "Semi Bold",
         "letter_spacing": {
           "unit": "pixels",
@@ -4378,7 +4647,7 @@
         },
         "link": null,
         "variations": {
-          "wght": 600.0
+          "wght": 600
         }
       },
       "type": "text"
@@ -4392,19 +4661,19 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Spline Sans Mono",
-        "font_size": 12.0,
+        "font_size": 12,
         "font_style": "Regular",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
-          "value": 150.0
+          "value": 150
         },
         "link": null,
         "variations": {
-          "wght": 400.0
+          "wght": 400
         }
       },
       "type": "text"
@@ -4418,11 +4687,11 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 14.0,
+        "font_size": 14,
         "font_style": "Semi Bold",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
@@ -4430,7 +4699,7 @@
         },
         "link": null,
         "variations": {
-          "wght": 600.0
+          "wght": 600
         }
       },
       "type": "text"
@@ -4444,11 +4713,11 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 14.0,
+        "font_size": 14,
         "font_style": "Regular",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
@@ -4456,7 +4725,7 @@
         },
         "link": null,
         "variations": {
-          "wght": 400.0
+          "wght": 400
         }
       },
       "type": "text"
@@ -4470,7 +4739,7 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 30.0,
+        "font_size": 30,
         "font_style": "Semi Bold",
         "letter_spacing": {
           "unit": "pixels",
@@ -4478,11 +4747,11 @@
         },
         "line_height": {
           "unit": "percent",
-          "value": 120.0
+          "value": 120
         },
         "link": null,
         "variations": {
-          "wght": 600.0
+          "wght": 600
         }
       },
       "type": "text"
@@ -4496,7 +4765,7 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 32.0,
+        "font_size": 32,
         "font_style": "Semi Bold",
         "letter_spacing": {
           "unit": "pixels",
@@ -4504,11 +4773,11 @@
         },
         "line_height": {
           "unit": "percent",
-          "value": 125.0
+          "value": 125
         },
         "link": null,
         "variations": {
-          "wght": 600.0
+          "wght": 600
         }
       },
       "type": "text"
@@ -4522,19 +4791,19 @@
         "decoration": "none",
         "fills": null,
         "font_family": "Libre Franklin",
-        "font_size": 16.0,
+        "font_size": 16,
         "font_style": "Semi Bold",
         "letter_spacing": {
           "unit": "pixels",
-          "value": 0.0
+          "value": 0
         },
         "line_height": {
           "unit": "percent",
-          "value": 150.0
+          "value": 150
         },
         "link": null,
         "variations": {
-          "wght": 600.0
+          "wght": 600
         }
       },
       "type": "text"
