@@ -17,6 +17,16 @@ node_modules/
 .vscode/
 .DS_Store
 logs/
+.claude
+claude/
+.claude.json
+.claude.md
+CLAUDE.md
+CLAUDE.local.md
+claude.md
+claude.local.md
+AGENTS.md
+agents.md
 
 # Local security audit artifacts (must not be committed)
 SECURITY_REPORT.md
@@ -25,34 +35,6 @@ SECURITY_CHANGES.md
 SECURITY_GUIDE.md
 docs/security.md
 README_CHANGE_PROPOSAL.md
-.claude/skills/impeccable/SKILL.md
-.claude/skills/impeccable/reference/adapt.md
-.claude/skills/impeccable/reference/animate.md
-.claude/skills/impeccable/reference/audit.md
-.claude/skills/impeccable/reference/bolder.md
-.claude/skills/impeccable/reference/brand.md
-.claude/skills/impeccable/reference/clarify.md
-.claude/skills/impeccable/reference/codex.md
-.claude/skills/impeccable/reference/colorize.md
-.claude/skills/impeccable/reference/craft.md
-.claude/skills/impeccable/reference/critique.md
-.claude/skills/impeccable/reference/delight.md
-.claude/skills/impeccable/reference/distill.md
-.claude/skills/impeccable/reference/document.md
-.claude/skills/impeccable/reference/extract.md
-.claude/skills/impeccable/reference/harden.md
-.claude/skills/impeccable/reference/init.md
-.claude/skills/impeccable/reference/interaction-design.md
-.claude/skills/impeccable/reference/layout.md
-.claude/skills/impeccable/reference/live.md
-.claude/skills/impeccable/reference/onboard.md
-.claude/skills/impeccable/reference/optimize.md
-.claude/skills/impeccable/reference/overdrive.md
-.claude/skills/impeccable/reference/polish.md
-.claude/skills/impeccable/reference/product.md
-.claude/skills/impeccable/reference/quieter.md
-.claude/skills/impeccable/reference/shape.md
-.claude/skills/impeccable/reference/typeset.md
 .github/skills/impeccable/SKILL.md
 .github/skills/impeccable/reference/adapt.md
 .github/skills/impeccable/reference/animate.md
@@ -85,8 +67,7 @@ README_CHANGE_PROPOSAL.md
 # Impeccable skill artifacts (auto-generated, must not be committed)
 .impeccable/
 
-# Claude/AI skill scripts (auto-generated, must not be committed)
-.claude/skills/*/scripts/
+# Local skill scripts
 .github/skills/*/scripts/
 screenshot-home.png
 .playwright-mcp/
