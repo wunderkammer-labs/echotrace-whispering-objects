@@ -1,0 +1,432 @@
+:root {
+  --color-vermilion-50: rgb(253.0000001192093 243.00000071525574 239.00000095367432 / 1);
+  --color-vermilion-100: rgb(252.00000017881393 233.00000131130219 225.00000178813934 / 1);
+  --color-vermilion-200: rgb(248.0000004172325 205.00000298023224 189.00000393390656 / 1);
+  --color-vermilion-300: rgb(242.00000077486038 166.00000530481339 140.00000685453415 / 1);
+  --color-vermilion-400: rgb(232.00000137090683 118.00000056624413 82.00000271201134 / 1);
+  --color-vermilion-500: rgb(218.00000220537186 85.0000025331974 44.000001177191734 / 1);
+  --color-vermilion-600: rgb(201.00000321865082 64.00000378489494 26.000000350177288 / 1);
+  --color-vermilion-700: rgb(173.00000488758087 53.00000064074993 20.000000707805157 / 1);
+  --color-vermilion-800: rgb(146.00000649690628 44.000001177191734 13.000000175088644 / 1);
+  --color-vermilion-900: rgb(110.00000104308128 34.00000177323818 12.000000234693289 / 1);
+  --color-graphite-50: rgb(243.00000071525574 245.00000059604645 247.00000047683716 / 1);
+  --color-graphite-100: rgb(230.00000149011612 233.00000131130219 238.00000101327896 / 1);
+  --color-graphite-200: rgb(205.00000298023224 211.00000262260437 220.00000208616257 / 1);
+  --color-graphite-300: rgb(169.00000512599945 178.00000458955765 192.00000375509262 / 1);
+  --color-graphite-400: rgb(124.00000020861626 135.00000715255737 153.00000607967377 / 1);
+  --color-graphite-500: rgb(90.00000223517418 101.00000157952309 120.00000044703484 / 1);
+  --color-graphite-600: rgb(61.00000016391277 74.0000031888485 92.00000211596489 / 1);
+  --color-graphite-700: rgb(42.000001296401024 52.000000700354576 66.00000366568565 / 1);
+  --color-graphite-800: rgb(30.00000011175871 38.0000015348196 49.00000087916851 / 1);
+  --color-graphite-900: rgb(20.000000707805157 26.000000350177288 34.00000177323818 / 1);
+  --color-neutral-0: rgb(255 255 255 / 1);
+  --color-neutral-50: rgb(248.0000004172325 248.0000004172325 247.00000047683716 / 1);
+  --color-neutral-100: rgb(240.00000089406967 240.00000089406967 238.00000101327896 / 1);
+  --color-neutral-200: rgb(229.00000154972076 229.00000154972076 226.0000017285347 / 1);
+  --color-neutral-300: rgb(207.00000286102295 207.00000286102295 203.00000309944153 / 1);
+  --color-neutral-400: rgb(163.00000548362732 163.00000548362732 158.00000578165054 / 1);
+  --color-neutral-500: rgb(133.00000727176666 133.00000727176666 128.0000075697899 / 1);
+  --color-neutral-600: rgb(98.00000175833702 98.00000175833702 94.0000019967556 / 1);
+  --color-neutral-700: rgb(71.00000336766243 71.00000336766243 68.00000354647636 / 1);
+  --color-neutral-800: rgb(46.000001057982445 46.000001057982445 44.000001177191734 / 1);
+  --color-neutral-900: rgb(28.000000230968 28.000000230968 27.000000290572643 / 1);
+  --color-success-100: rgb(231.00000143051147 244.0000006556511 236.00000113248825 / 1);
+  --color-success-300: rgb(191.00000381469727 224.000001847744 204.00000303983688 / 1);
+  --color-success-700: rgb(36.00000165402889 107.00000122189522 67.00000360608101 / 1);
+  --color-warning-100: rgb(251.00000023841858 241.00000083446503 222.00000196695328 / 1);
+  --color-warning-300: rgb(239.00000095367432 215.0000023841858 166.00000530481339 / 1);
+  --color-warning-700: rgb(143.00000667572021 90.00000223517418 0 / 1);
+  --color-danger-100: rgb(251.00000023841858 231.00000143051147 231.00000143051147 / 1);
+  --color-danger-300: rgb(242.00000077486038 194.00000363588333 200.00000327825546 / 1);
+  --color-danger-700: rgb(163.00000548362732 18.000000827014446 43.00000123679638 / 1);
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --border-width-default: 1px;
+  --border-width-focus: 2px;
+  --font-family-sans: "Libre Franklin";
+  --font-family-mono: "Spline Sans Mono";
+  --size-control-sm: 32px;
+  --size-control-md: 40px;
+  --size-control-lg: 48px;
+  --size-sidebar: 240px;
+  --size-content-max: 1200px;
+  --border-width-focus-high-contrast: 3px;
+  --font-size-display: 32px;
+  --font-size-h1: 28px;
+  --font-size-h2: 20px;
+  --font-size-h3: 16px;
+  --font-size-body: 14px;
+  --font-size-small: 12px;
+  --font-size-label: 11px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-size-large-label: 18px;
+  --font-size-table: 15px;
+  --font-size-tag: 13px;
+  --font-size-44: 44px;
+  --font-size-9: 9px;
+  --font-size-52: 52px;
+  --font-size-10: 10px;
+  --font-size-stat: 30px;
+  --font-size-8: 8px;
+  --font-size-8_5: 8.5px;
+  --font-size-9_5: 9.5px;
+  --font-size-36: 36px;
+  --font-size-19: 19px;
+  --space-6: 6px;
+  --radius-12: 12px;
+  --space-2: 2px;
+  --space-22: 22px;
+  --radius-1_66667: 1.6666666666666667px;
+  --radius-2: 2px;
+  --radius-1: 1px;
+  --space-14: 14px;
+  --radius-10: 10px;
+  --radius-14: 14px;
+  --space-10: 10px;
+  --space-26: 26px;
+  --space-28: 28px;
+  --space-34: 34px;
+  --space-3: 3px;
+  --font-size-88: 88px;
+  --radius-3: 3px;
+  --radius-18: 18px;
+  --space-18: 18px;
+  --font-size-7: 7px;
+  --font-size-6: 6px;
+  --radius-5: 5px;
+  --radius-20: 20px;
+  --space-42: 42px;
+  --space-266: 266px;
+  --font-size-48: 48px;
+  --font-size-24: 24px;
+  --font-size-120: 120px;
+  --radius-6: 6px;
+  --font-size-40: 40px;
+  --border-width-1_5: 1.5px;
+  --border-width-1_17: 1.17px;
+  --border-width-1_67: 1.67px;
+}
+
+[data-staff-theme="default"] {
+  --opacity-scrim: 40%;
+  --opacity-chevron-rest: 35%;
+  --color-bg-canvas: var(--color-neutral-50);
+  --color-bg-surface: var(--color-neutral-0);
+  --color-bg-sidebar: var(--color-neutral-100);
+  --color-bg-brand-subtle: var(--color-vermilion-100);
+  --color-bg-accent-subtle: var(--color-graphite-100);
+  --color-text-primary: var(--color-neutral-900);
+  --color-text-secondary: var(--color-neutral-600);
+  --color-text-on-brand: var(--color-neutral-0);
+  --color-text-brand: var(--color-vermilion-600);
+  --color-text-brand-strong: var(--color-vermilion-800);
+  --color-border-default: var(--color-neutral-200);
+  --color-border-strong: var(--color-neutral-300);
+  --color-border-input: var(--color-neutral-500);
+  --color-border-focus: var(--color-vermilion-600);
+  --color-action-primary: var(--color-vermilion-600);
+  --color-action-primary-hover: var(--color-vermilion-700);
+  --color-action-primary-pressed: var(--color-vermilion-800);
+  --color-status-success: var(--color-success-700);
+  --color-status-warning: var(--color-warning-700);
+  --color-status-danger: var(--color-danger-700);
+  --color-status-info: var(--color-graphite-600);
+  --color-bg-muted: var(--color-neutral-100);
+  --color-bg-success-subtle: var(--color-success-100);
+  --color-bg-warning-subtle: var(--color-warning-100);
+  --color-bg-danger-subtle: var(--color-danger-100);
+  --color-border-danger-subtle: var(--color-danger-300);
+  --color-text-accent: var(--color-graphite-700);
+  --color-text-disabled: var(--color-neutral-400);
+  --color-action-danger-hover: rgb(133.00000727176666 16.000000946223736 31.000000052154064 / 1);
+  --color-bg-brand-faint: var(--color-vermilion-50);
+  --color-border-warning-subtle: var(--color-warning-300);
+  --color-text-placeholder: rgb(112.19999939203262 112.19999939203262 107.09999665617943 / 1);
+  --color-bg-hover: var(--color-neutral-200);
+  --color-bg-stat: var(--color-graphite-700);
+  --color-text-on-stat: var(--color-neutral-0);
+  --color-text-on-stat-secondary: var(--color-graphite-100);
+  --color-icon-success: rgb(47.0000009983778 138.00000697374344 78.00000295042992 / 1);
+  --color-icon-warning: rgb(201.00000321865082 122.00000032782555 0 / 1);
+  --color-icon-danger: rgb(200.00000327825546 40.00000141561031 60.00000022351742 / 1);
+  --color-data-unfinished: rgb(196.00000351667404 196.00000351667404 191.00000381469727 / 1);
+  --color-brand-museum-sample: rgb(91.00000217556953 42.000001296401024 74.0000031888485 / 1);
+  --color-print-canvas: rgb(217.0000022649765 217.0000022649765 213.00000250339508 / 1);
+  --shadow-color-1c1c1b0f: rgb(28.000000230968 28.000000230968 27.000000290572643 / 0.05882352963089943);
+  --shadow-radius-4_0: 4px;
+  --shadow-spread-0_0: 0px;
+  --shadow-offsetx-0_0: 0px;
+  --shadow-offsety-2_0: 2px;
+  --shadow-color-1c1c1b24: rgb(28.000000230968 28.000000230968 27.000000290572643 / 0.1411764770746231);
+  --shadow-radius-32_0: 32px;
+  --shadow-spread-minus4_0: -4px;
+  --shadow-offsety-12_0: 12px;
+  --shadow-color-1c1c1b14: rgb(28.000000230968 28.000000230968 27.000000290572643 / 0.0784313753247261);
+  --shadow-radius-6_0: 6px;
+  --shadow-color-cfcfcbff: rgb(207.00000286102295 207.00000286102295 203.00000309944153 / 1);
+  --shadow-radius-0_0: 0px;
+  --color-transparent: rgb(255 255 255 / 0);
+  --color-documentation-canvas: rgb(238.00000101327896 237.0000010728836 233.00000131130219 / 1);
+  --color-documentation-outline: rgb(230.00000149011612 230.00000149011612 230.00000149011612 / 1);
+  --color-documentation-component-outline: rgb(151.00000619888306 71.00000336766243 255 / 1);
+  --shadow-color-a6a69fff: rgb(166.00000530481339 166.00000530481339 159.0000057220459 / 1);
+  --color-data-conclusion-after-prompt: rgb(42.000001296401024 52.000000700354576 66.00000366568565 / 1);
+}
+
+[data-staff-theme="high-contrast"] {
+  --opacity-scrim: 60%;
+  --opacity-chevron-rest: 35%;
+  --color-bg-canvas: rgb(16.000000946223736 17.00000088661909 19.0000007674098 / 1);
+  --color-bg-surface: rgb(26.000000350177288 28.000000230968 31.000000052154064 / 1);
+  --color-bg-sidebar: rgb(0 0 0 / 1);
+  --color-bg-brand-subtle: rgb(48.000000938773155 21.000000648200512 11.000000294297934 / 1);
+  --color-bg-accent-subtle: rgb(52.000000700354576 66.00000366568565 90.00000223517418 / 1);
+  --color-text-primary: rgb(255 255 255 / 1);
+  --color-text-secondary: rgb(212.00000256299973 212.00000256299973 207.00000286102295 / 1);
+  --color-text-on-brand: rgb(16.000000946223736 17.00000088661909 19.0000007674098 / 1);
+  --color-text-brand: rgb(255 138.00000697374344 92.00000211596489 / 1);
+  --color-text-brand-strong: rgb(255 182.00000435113907 153.00000607967377 / 1);
+  --color-border-default: rgb(118.00000056624413 118.00000056624413 111.00000098347664 / 1);
+  --color-border-strong: rgb(166.00000530481339 166.00000530481339 159.0000057220459 / 1);
+  --color-border-input: rgb(184.00000423192978 184.00000423192978 177.0000046491623 / 1);
+  --color-border-focus: rgb(255 255 255 / 1);
+  --color-action-primary: rgb(255 138.00000697374344 92.00000211596489 / 1);
+  --color-action-primary-hover: rgb(255 163.00000548362732 127.00000002980232 / 1);
+  --color-action-primary-pressed: rgb(255 189.00000393390656 163.00000548362732 / 1);
+  --color-status-success: rgb(124.00000020861626 219.0000021457672 163.00000548362732 / 1);
+  --color-status-warning: rgb(247.00000047683716 201.00000321865082 90.00000223517418 / 1);
+  --color-status-danger: rgb(255 148.000006377697 148.000006377697 / 1);
+  --color-status-info: rgb(179.000004529953 194.00000363588333 221.00000202655792 / 1);
+  --color-bg-muted: rgb(42.000001296401024 45.00000111758709 49.00000087916851 / 1);
+  --color-bg-success-subtle: rgb(18.000000827014446 48.000000938773155 31.000000052154064 / 1);
+  --color-bg-warning-subtle: rgb(58.00000034272671 42.000001296401024 8.000000473111868 / 1);
+  --color-bg-danger-subtle: rgb(61.00000016391277 20.000000707805157 24.000000469386578 / 1);
+  --color-border-danger-subtle: rgb(140.00000685453415 58.00000034272671 68.00000354647636 / 1);
+  --color-text-accent: rgb(215.0000023841858 222.00000196695328 234.00000125169754 / 1);
+  --color-text-disabled: rgb(138.00000697374344 138.00000697374344 132.0000073313713 / 1);
+  --color-action-danger-hover: rgb(255 179.000004529953 179.000004529953 / 1);
+  --color-bg-brand-faint: rgb(42.000001296401024 24.000000469386578 16.000000946223736 / 1);
+  --color-border-warning-subtle: rgb(122.00000032782555 98.00000175833702 48.000000938773155 / 1);
+  --color-text-placeholder: rgb(184.00000423192978 184.00000423192978 177.0000046491623 / 1);
+  --color-bg-hover: rgb(51.00000075995922 55.00000052154064 60.00000022351742 / 1);
+  --color-bg-stat: rgb(52.000000700354576 66.00000366568565 90.00000223517418 / 1);
+  --color-text-on-stat: rgb(255 255 255 / 1);
+  --color-text-on-stat-secondary: rgb(230.00000149011612 233.00000131130219 238.00000101327896 / 1);
+  --color-icon-success: rgb(124.00000020861626 219.0000021457672 163.00000548362732 / 1);
+  --color-icon-warning: rgb(247.00000047683716 201.00000321865082 90.00000223517418 / 1);
+  --color-icon-danger: rgb(255 148.000006377697 148.000006377697 / 1);
+  --color-data-unfinished: rgb(196.00000351667404 196.00000351667404 191.00000381469727 / 1);
+  --color-brand-museum-sample: rgb(91.00000217556953 42.000001296401024 74.0000031888485 / 1);
+  --color-print-canvas: rgb(217.0000022649765 217.0000022649765 213.00000250339508 / 1);
+  --shadow-color-1c1c1b0f: rgb(28.000000230968 28.000000230968 27.000000290572643 / 0.05882352963089943);
+  --shadow-radius-4_0: 4px;
+  --shadow-spread-0_0: 0px;
+  --shadow-offsetx-0_0: 0px;
+  --shadow-offsety-2_0: 2px;
+  --shadow-color-1c1c1b24: rgb(28.000000230968 28.000000230968 27.000000290572643 / 0.1411764770746231);
+  --shadow-radius-32_0: 32px;
+  --shadow-spread-minus4_0: -4px;
+  --shadow-offsety-12_0: 12px;
+  --shadow-color-1c1c1b14: rgb(28.000000230968 28.000000230968 27.000000290572643 / 0.0784313753247261);
+  --shadow-radius-6_0: 6px;
+  --shadow-color-cfcfcbff: rgb(207.00000286102295 207.00000286102295 203.00000309944153 / 1);
+  --shadow-radius-0_0: 0px;
+  --color-transparent: rgb(255 255 255 / 0);
+  --color-documentation-canvas: rgb(238.00000101327896 237.0000010728836 233.00000131130219 / 1);
+  --color-documentation-outline: rgb(230.00000149011612 230.00000149011612 230.00000149011612 / 1);
+  --color-documentation-component-outline: rgb(151.00000619888306 71.00000336766243 255 / 1);
+  --shadow-color-a6a69fff: rgb(166.00000530481339 166.00000530481339 159.0000057220459 / 1);
+  --color-data-conclusion-after-prompt: rgb(140.00000685453415 154.00000602006912 180.00000447034836 / 1);
+}
+
+[data-visitor-design="exhibit"] {
+  --visitor-background: rgb(243.00000071525574 238.00000101327896 230.00000149011612 / 1);
+  --visitor-surface: rgb(243.00000071525574 238.00000101327896 230.00000149011612 / 1);
+  --visitor-ink: rgb(28.000000230968 22.000000588595867 18.000000827014446 / 1);
+  --visitor-secondary: rgb(59.00000028312206 49.00000087916851 41.00000135600567 / 1);
+  --visitor-border: rgb(28.000000230968 22.000000588595867 18.000000827014446 / 0.18039216101169586);
+  --visitor-action: rgb(194.00000363588333 59.00000028312206 23.000000528991222 / 1);
+  --visitor-headerink: rgb(252.00000017881393 245.00000059604645 236.00000113248825 / 1);
+  --visitor-light: rgb(240.00000089406967 106.00000128149986 58.00000034272671 / 1);
+  --visitor-scrim: rgb(28.000000230968 22.000000588595867 18.000000827014446 / 0.6509804129600525);
+  --visitor-close: rgb(110.00000104308128 95.00000193715096 82.00000271201134 / 1);
+  --visitor-logoink: rgb(28.000000230968 28.000000230968 27.000000290572643 / 1);
+  --visitor-languagecontrolborder: rgb(252.00000017881393 245.00000059604645 236.00000113248825 / 0.501960813999176);
+}
+
+.type-interface-badge {
+  font-family: "Libre Franklin";
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 133.29999999999998%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-table {
+  font-family: "Libre Franklin";
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 160%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-tag {
+  font-family: "Libre Franklin";
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 140%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-small {
+  font-family: "Libre Franklin";
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 150%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-data-data-small {
+  font-family: "Spline Sans Mono";
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 145.5%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-large-label {
+  font-family: "Libre Franklin";
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 150%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-label {
+  font-family: "Libre Franklin";
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 145.5%;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+}
+
+.type-interface-group-heading {
+  font-family: "Libre Franklin";
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 140%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-body-large {
+  font-family: "Libre Franklin";
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 162.5%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-heading-2 {
+  font-family: "Libre Franklin";
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 140%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-nav {
+  font-family: "Libre Franklin";
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 157.1%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-heading-1 {
+  font-family: "Libre Franklin";
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 128.6%;
+  letter-spacing: -0.2px;
+  text-transform: none;
+}
+
+.type-data-data {
+  font-family: "Spline Sans Mono";
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 150%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-body-strong {
+  font-family: "Libre Franklin";
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 157.1%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-body {
+  font-family: "Libre Franklin";
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 157.1%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
+
+.type-interface-stat {
+  font-family: "Libre Franklin";
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 120%;
+  letter-spacing: -0.3px;
+  text-transform: none;
+}
+
+.type-interface-display {
+  font-family: "Libre Franklin";
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 125%;
+  letter-spacing: -0.3px;
+  text-transform: none;
+}
+
+.type-interface-heading-3 {
+  font-family: "Libre Franklin";
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 150%;
+  letter-spacing: 0px;
+  text-transform: none;
+}
