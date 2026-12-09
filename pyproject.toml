@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "echotrace"
+version = "2.0.0.dev0"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "Flask==3.1.3",
+    "Jinja2==3.1.6",
+    "gunicorn==27.0.1; sys_platform != 'win32'",
+    "paho-mqtt==2.2.0",
+    "weasyprint==70.0",
+]
+
+[dependency-groups]
+dev = [
+    "flake8==7.3.0",
+    "mypy==2.4.1",
+    "psutil==7.2.2",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "setuptools==84.2.1",
+    "types-psutil==7.2.2.20261206",
+]
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+include = ["hub", "hub.*", "nodes", "nodes.*", "shared", "shared.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+hub = ["dashboard/static/css/design-tokens.css"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+explicit_package_bases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration"]
+pythonpath = ["."]
+addopts = "--strict-config --strict-markers --import-mode=importlib"
+markers = ["slow: longer checks run by the nightly and release jobs"]
