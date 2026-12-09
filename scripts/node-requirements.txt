@@ -1,9 +1,0 @@
-# Node-only Python dependencies for Raspberry Pi EchoTrace nodes.
-# Pinned versions for reproducible deployments across all devices.
-# Do not include hub-only packages (Flask, waitress, schedule, etc.).
-
-paho-mqtt==1.6.1
-pygame==2.5.0
-PyYAML==6.0.1
-gpiozero==2.0.0
-adafruit-circuitpython-vl53l1x==2.0.3
