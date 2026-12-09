@@ -1,5 +1,7 @@
 # echotrace logo assets
 
+> **V2 design sources of truth.** The approved FigCraft boards, inspected through FigCraft MCP, and [`docs/design_tokens.json`](../../docs/design_tokens.json) are the absolute sources of design truth. Follow both exactly. Pause the affected visual work if a reference or value is missing or conflicts, and obtain explicit project-lead approval for any departure. See the [design authority rule](../../docs/implementation/build-guide.md#design-sources-of-truth).
+
 These SVGs retain the shapes, strokes, transforms and viewBox of the original root echotrace_logo.svg. Only paint colours change. They contain outlined vectors, with no font dependency, embedded raster image, script, external DTD or background plate.
 
 | Use | Asset | Symbol | Wordmark |
