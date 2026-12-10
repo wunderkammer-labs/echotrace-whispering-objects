@@ -34,8 +34,10 @@ def test_two_languages_take_turns_in_simulation(tmp_path: Path) -> None:
     kinds = [line.split()[2] for line in outcomes]
     assert kinds.count("playback.started") == 2
     assert "whisper.heard" in kinds
-    assert "journey=11111111-1111-1111-1111-111111111111" in outcomes[0]
-    assert "language=en" in outcomes[0]
+    started = [line for line in outcomes if line.split()[2] == "playback.started"]
+    assert "journey=11111111-1111-1111-1111-111111111111" in started[0]
+    assert "language=en" in started[0]
+    assert "language=fr" in started[1]
 
 
 def test_a_late_arrival_is_replayed_in_simulation(tmp_path: Path) -> None:

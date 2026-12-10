@@ -11,6 +11,8 @@ from nodes.sensing import DistanceSource
 from nodes.zones import FAR_READING_MM, LEAN_IN, NOTICE, Presence, ZoneModel, ZoneSettings
 
 STOP_FADE_MS = 1500
+NOTICE_MURMUR_GAIN = 0.35
+LEAN_IN_MURMUR_GAIN = 0.7
 STOP_MARGIN_MS = STOP_FADE_MS + 100
 
 
@@ -56,6 +58,7 @@ class Runtime:
         self.murmurs: dict[str, AudioClip] = {}
         self.signature: tuple[tuple[object, ...], ...] = ()
         self.in_use: set[str] = set()
+        self.murmuring = False
 
     def apply(self, settings: dict[str, object] | None) -> None:
         try:
@@ -92,13 +95,12 @@ class Runtime:
             if row.get("purpose") != "whisper":
                 continue
             whisper = self._load(row.get("audio_digest"))
-            if whisper is None:
+            murmur = self._load(row.get("murmur_digest"))
+            if whisper is None or murmur is None:
                 continue
             clips[language] = PlaybackClip(whisper.duration_ms, revision)
             audio[language] = whisper
-            murmur = self._load(row.get("murmur_digest"))
-            if murmur is not None:
-                murmurs[language] = murmur
+            murmurs[language] = murmur
         self.clips, self.audio, self.murmurs = clips, audio, murmurs
         self.signature = signature
         self._evict()
@@ -166,7 +168,6 @@ class Runtime:
     ) -> None:
         current = self.engine.current
         if current is not None and previous is None:
-            self.mixer.set_murmur(None)
             clip = self.audio.get(current.language)
             if clip is not None:
                 self.in_use = {clip.path.name}
@@ -175,11 +176,16 @@ class Runtime:
             self.mixer.stop(STOP_FADE_MS)
             self.in_use = set()
             self._evict()
-        if current is None:
-            language = self._nearest_language(now_ms)
-            murmur = self.murmurs.get(language) if language is not None else None
-            wanted = holding and (starting or self.mixer.murmur is not None)
-            self.mixer.set_murmur(murmur if wanted and zone in {NOTICE, LEAN_IN} else None)
+        gain = {NOTICE: NOTICE_MURMUR_GAIN, LEAN_IN: LEAN_IN_MURMUR_GAIN}.get(zone)
+        language = self._nearest_language(now_ms)
+        murmur = self.murmurs.get(language) if language is not None else None
+        wanted = holding and (starting or self.murmuring) and current is None
+        if wanted and murmur is not None and gain is not None:
+            self.mixer.set_murmur(murmur, gain)
+            self.murmuring = True
+        else:
+            self.mixer.set_murmur(None)
+            self.murmuring = False
 
     def _nearest_language(self, now_ms: int) -> str | None:
         best: tuple[float, str] | None = None

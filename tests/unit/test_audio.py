@@ -94,11 +94,37 @@ def test_the_volume_scales_the_mixed_samples() -> None:
             mixed.append(block)
 
     mixer = Mixer(Capture(), volume=50)
-    mixer.set_murmur(tone(0.1, amplitude=10_000))
+    mixer.play(tone(0.1, amplitude=10_000))
     mixer.pump(20)
     samples = array("h")
     samples.frombytes(mixed[0])
     assert max(samples) == 5000
+
+
+def test_the_murmur_rises_to_its_level_and_fades_out_when_dropped() -> None:
+    peaks: list[int] = []
+
+    class Capture(NullOutput):
+        def write(self, block: bytes) -> None:
+            samples = array("h")
+            samples.frombytes(block)
+            peaks.append(max(samples))
+
+    mixer = Mixer(Capture())
+    mixer.set_murmur(tone(1, amplitude=10_000), gain=0.5)
+    for now in range(20, 2001, 20):
+        mixer.pump(now)
+    assert peaks[0] < peaks[10] < 5000
+    assert peaks[-1] == 5000
+    rising = len(peaks)
+    mixer.set_murmur(None)
+    for now in range(2020, 4001, 20):
+        mixer.pump(now)
+    falling = peaks[rising:]
+    assert falling == sorted(falling, reverse=True)
+    assert 0 < len(falling) <= 750 // 20 + 1
+    assert mixer.murmur is None
+    assert mixer.silent is True
 
 
 def test_a_fade_reaches_silence_and_stays_there() -> None:

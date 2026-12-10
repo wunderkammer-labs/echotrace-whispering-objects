@@ -18,6 +18,8 @@ from nodes.zones import ZoneSettings
 from sim.trace import Line, load
 
 LEASE_REQUEST_MS = 1000
+WHISPER_AMPLITUDE = 1200
+MURMUR_AMPLITUDE = 600
 LINK_STATES = {"up", "down", "silent"}
 
 
@@ -74,7 +76,7 @@ class Rig:
         self.levels: dict[str, dict[str, float]] = {}
         self.nodes: dict[str, SimEndpoint] = {}
         self.runtimes: dict[str, Runtime] = {}
-        self.clips: dict[str, tuple[str, str]] = {}
+        self.clips: dict[str, tuple[str, str, str]] = {}
         self.languages = sorted(
             {line.values["lang"] for line in lines if line.kind in {"content", "checkout"}}
         )
@@ -82,11 +84,12 @@ class Rig:
             self.add_content(language, uuid4(), 4)
 
     def add_content(self, language: str, version: UUID, seconds: int) -> None:
-        data = wav_bytes(seconds)
-        digest = digest_of(data)
-        self.cache = ContentCache(self.workdir)
-        self.cache.store(digest, data)
-        self.clips[language] = (str(version), digest)
+        cache = ContentCache(self.workdir)
+        whisper = wav_bytes(seconds)
+        murmur = wav_bytes(seconds, MURMUR_AMPLITUDE)
+        for data in (whisper, murmur):
+            cache.store(digest_of(data), data)
+        self.clips[language] = (str(version), digest_of(whisper), digest_of(murmur))
         for endpoint in self.nodes.values():
             self.refresh(endpoint)
 
@@ -96,10 +99,10 @@ class Rig:
                 "id": version,
                 "language_id": language,
                 "purpose": "whisper",
-                "audio_digest": digest,
-                "murmur_digest": None,
+                "audio_digest": whisper,
+                "murmur_digest": murmur,
             }
-            for language, (version, digest) in self.clips.items()
+            for language, (version, whisper, murmur) in self.clips.items()
         ]
         endpoint.manifest = tuple(rows)
 
@@ -203,13 +206,13 @@ class Rig:
                 self.sound.append(f"{now} {name} audio.{'on' if audible else 'silent'}")
 
 
-def wav_bytes(seconds: int) -> bytes:
+def wav_bytes(seconds: int, amplitude: int = WHISPER_AMPLITUDE) -> bytes:
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as out:
         out.setnchannels(1)
         out.setsampwidth(2)
         out.setframerate(RATE)
-        out.writeframes(array("h", [1200] * (RATE * seconds)).tobytes())
+        out.writeframes(array("h", [amplitude] * (RATE * seconds)).tobytes())
     return buffer.getvalue()
 
 

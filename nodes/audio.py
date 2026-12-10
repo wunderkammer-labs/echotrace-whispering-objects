@@ -9,6 +9,7 @@ WIDTH = 2
 CHANNELS = 1
 MAX_SAMPLE = 32_767
 MIN_SAMPLE = -32_768
+MURMUR_RAMP_MS = 1500
 
 
 class Output(Protocol):
@@ -121,43 +122,44 @@ class Mixer:
         self.block_ms = BLOCK_MS
         self.frames = RATE * BLOCK_MS // 1000
         self.murmur: Source | None = None
+        self.murmur_gain = 0.0
+        self.murmur_target = 0.0
         self.whisper: Source | None = None
-        self.running = False
         self.speaking = False
-        self.stopping = False
         self.fade_ms = 0
         self.fade_left_ms = 0
         self.next_ms = 0
         self.silent = True
 
-    def set_murmur(self, clip: Source | None) -> None:
-        self.murmur = clip
-        if clip is not None:
-            self.running = True
-            self.silent = False
+    def set_murmur(self, clip: Source | None, gain: float = 1.0) -> None:
+        if clip is None:
+            self.murmur_target = 0.0
+            return
+        if not 0.0 <= gain <= 1.0:
+            raise ValueError("Murmur gain must be between 0 and 1")
+        if clip is not self.murmur:
+            if self.murmur is None:
+                self.murmur_gain = 0.0
+            self.murmur = clip
+        self.murmur_target = gain
 
     def play(self, whisper: Source) -> None:
         whisper.rewind()
         self.whisper = whisper
         self.speaking = True
-        self.stopping = False
-        self.running = True
         self.fade_left_ms = 0
-        self.silent = False
 
     def stop(self, fade_ms: int = 5000) -> None:
-        self.fade_ms = fade_ms
-        self.fade_left_ms = fade_ms
-        self.stopping = True
-        self.running = False
+        if not self.speaking or self.fade_left_ms:
+            return
+        self.fade_ms = max(self.block_ms, fade_ms)
+        self.fade_left_ms = self.fade_ms
 
     def pump(self, now_ms: int) -> None:
         if now_ms - self.next_ms > 1000:
             self.next_ms = now_ms - self.block_ms
-            self.fade_left_ms = 0
-            self.stopping = False
-            self.speaking = False
-            self.whisper = None
+            if self.fade_left_ms:
+                self._end_whisper()
         while self.next_ms + self.block_ms <= now_ms:
             self.next_ms += self.block_ms
             self._block()
@@ -166,34 +168,44 @@ class Mixer:
         self.output.close()
 
     def _block(self) -> None:
-        fade = self.fade_left_ms
-        if fade > 0:
-            gain = fade / self.fade_ms if self.fade_ms else 0.0
+        whisper_gain = 1.0
+        if self.fade_left_ms:
+            whisper_gain = self.fade_left_ms / self.fade_ms
             self.fade_left_ms = max(0, self.fade_left_ms - self.block_ms)
-        elif self.running:
-            gain = 1.0
-        else:
-            self.silent = True
-            return
+        murmur_gain = self._ramp_murmur()
         murmur = self._murmur_block() if self.murmur is not None else None
-        whisper = self._whisper_block() if self.whisper is not None else None
-        if murmur is None and whisper is None:
+        whisper = self.whisper.take(self.frames) if self.whisper is not None else None
+        faded = self.fade_ms > 0 and self.fade_left_ms == 0
+        if self.whisper is not None and (self.whisper.exhausting or faded):
+            self._end_whisper()
+        if not murmur and not whisper:
             self.silent = True
             return
         self.silent = False
-        self.output.write(self._mix(murmur, whisper, gain * self.volume / 100))
-        if self.whisper is not None and self.whisper.exhausting:
-            self.speaking = False
-            self.whisper = None
-            if self.murmur is None:
-                self.running = False
-        if self.fade_left_ms == 0 and self.stopping:
-            self.stopping = False
-            self.speaking = False
-            self.whisper = None
-            self.silent = True
+        scale = self.volume / 100
+        self.output.write(
+            self._mix(murmur, murmur_gain * scale, whisper, whisper_gain * scale)
+        )
 
-    def _murmur_block(self) -> Any | None:
+    def _end_whisper(self) -> None:
+        self.whisper = None
+        self.speaking = False
+        self.fade_left_ms = 0
+        self.fade_ms = 0
+
+    def _ramp_murmur(self) -> float:
+        step = self.block_ms / MURMUR_RAMP_MS
+        gain = self.murmur_gain
+        if gain < self.murmur_target:
+            gain = min(self.murmur_target, gain + step)
+        elif gain > self.murmur_target:
+            gain = max(self.murmur_target, gain - step)
+        if gain == 0.0 and self.murmur_target == 0.0:
+            self.murmur = None
+        self.murmur_gain = gain
+        return gain
+
+    def _murmur_block(self) -> Any:
         assert self.murmur is not None
         if self.murmur.exhausting:
             self.murmur.rewind()
@@ -203,22 +215,18 @@ class Mixer:
             chunk.extend(self.murmur.take(self.frames - len(chunk)))
         return chunk
 
-    def _whisper_block(self) -> Any | None:
-        assert self.whisper is not None
-        chunk = self.whisper.take(self.frames) if self.speaking else None
-        return chunk or None
-
-    def _mix(self, murmur: Any | None, whisper: Any | None, gain: float) -> bytes:
+    def _mix(
+        self, murmur: Any | None, murmur_gain: float, whisper: Any | None, whisper_gain: float
+    ) -> bytes:
         length = max(len(murmur or ()), len(whisper or ()))
         mixed = array("h", bytes(WIDTH * length))
         for index in range(length):
-            total = 0
+            total = 0.0
             if murmur is not None and index < len(murmur):
-                total += murmur[index]
+                total += murmur[index] * murmur_gain
             if whisper is not None and index < len(whisper):
-                total += whisper[index]
-            scaled = round(total * gain)
-            mixed[index] = max(MIN_SAMPLE, min(MAX_SAMPLE, scaled))
+                total += whisper[index] * whisper_gain
+            mixed[index] = max(MIN_SAMPLE, min(MAX_SAMPLE, round(total)))
         return mixed.tobytes()
 
 

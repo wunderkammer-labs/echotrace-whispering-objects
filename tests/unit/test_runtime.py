@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 from nodes.audio import RATE, Mixer, NullOutput
 from nodes.content import ContentCache, digest_of
 from nodes.light import NullLight
-from nodes.runtime import Runtime
+from nodes.runtime import LEAN_IN_MURMUR_GAIN, NOTICE_MURMUR_GAIN, Runtime
 from nodes.sensing import Injected
 from nodes.zones import ZoneSettings
 from tests.unit.test_audio import write_wav
@@ -242,3 +242,27 @@ def test_replaced_content_keeps_the_playing_file_until_the_playback_ends(
         runtime.tick(now)
     assert runtime.engine.current is None or runtime.engine.current.version != str(UUID(int=9))
     assert runtime.cache.path(old) is None
+
+
+def test_the_murmur_rises_from_notice_to_lean_in(tmp_path: Path) -> None:
+    runtime, _, mixer, source = build(tmp_path)
+    source.set(2500)
+    drive(runtime, source, 300)
+    assert runtime.zones.zone == "notice"
+    assert mixer.murmur_target == NOTICE_MURMUR_GAIN
+    source.set(1000)
+    for now in range(400, 801, 100):
+        runtime.beacon("beacon-1", NEAR, now)
+        runtime.tick(now)
+    assert runtime.zones.zone == "lean_in"
+    assert mixer.murmur_target == LEAN_IN_MURMUR_GAIN > NOTICE_MURMUR_GAIN
+
+
+def test_a_language_without_its_murmur_plays_nothing(tmp_path: Path) -> None:
+    runtime, endpoint, mixer, source = build(tmp_path)
+    endpoint.manifest = ({**endpoint.manifest[0], "murmur_digest": None},)
+    source.set(500)
+    drive(runtime, source, 3000)
+    assert runtime.clips == {}
+    assert mixer.speaking is False
+    assert not [kind for kind, _, _ in endpoint.events if kind == "playback.started"]
