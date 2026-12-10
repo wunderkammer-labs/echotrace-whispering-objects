@@ -7,8 +7,8 @@ from nodes.content import ContentCache
 from nodes.light import Light
 from nodes.playback import Clip as PlaybackClip
 from nodes.playback import Event, PlaybackEngine, Visit
-from nodes.sensing import DistanceSource
-from nodes.zones import FAR_READING_MM, LEAN_IN, NOTICE, Presence, ZoneModel, ZoneSettings
+from nodes.sense import Sample
+from nodes.zones import LEAN_IN, NOTICE, Presence, ZoneModel, ZoneSettings
 
 STOP_FADE_MS = 1500
 NOTICE_MURMUR_GAIN = 0.35
@@ -38,14 +38,12 @@ class Runtime:
         self,
         endpoint: Endpoint,
         settings: ZoneSettings,
-        source: DistanceSource,
         mixer: Mixer,
         light: Light,
         cache: ContentCache,
         heard_share: float = 0.6,
     ) -> None:
         self.endpoint = endpoint
-        self.source = source
         self.mixer = mixer
         self.light = light
         self.cache = cache
@@ -72,6 +70,13 @@ class Runtime:
         volume = (settings or {}).get("volume")
         if type(volume) is int and 0 <= volume <= 100:
             self.mixer.volume = volume
+
+    def sense(self, samples: list[Sample]) -> None:
+        for sample in samples:
+            if sample.token is None:
+                self.zones.reading(sample.value, sample.at_ms)
+            else:
+                self.beacon(sample.token, sample.value, sample.at_ms)
 
     def beacon(self, token: str, rssi: float, now_ms: int) -> None:
         if token in self.endpoint.visits:
@@ -117,8 +122,6 @@ class Runtime:
     def tick(self, now_ms: int) -> None:
         self.refresh()
         self.presence.keep(set(self.endpoint.visits))
-        reading = self.source.read_mm()
-        self.zones.reading(FAR_READING_MM if reading is None else reading, now_ms)
         zone = self.zones.update(now_ms)
         visits = self.visits()
         holding = any(

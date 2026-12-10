@@ -6,8 +6,9 @@ from nodes.audio import RATE, Mixer, NullOutput
 from nodes.content import ContentCache, digest_of
 from nodes.light import NullLight
 from nodes.runtime import LEAN_IN_MURMUR_GAIN, NOTICE_MURMUR_GAIN, Runtime
+from nodes.sense import Sample
 from nodes.sensing import Injected
-from nodes.zones import ZoneSettings
+from nodes.zones import FAR_READING_MM, ZoneSettings
 from tests.unit.test_audio import write_wav
 
 NEAR = -60.0
@@ -67,14 +68,20 @@ def build(tmp_path: Path) -> tuple[Runtime, FakeEndpoint, Mixer, Injected]:
     source = Injected()
     mixer = Mixer(NullOutput())
     light = NullLight()
-    runtime = Runtime(endpoint, ZoneSettings(), source, mixer, light, cache)
+    runtime = Runtime(endpoint, ZoneSettings(), mixer, light, cache)
     return runtime, endpoint, mixer, source
+
+
+def step(runtime: Runtime, source: Injected, now: int) -> None:
+    reading = source.read_mm()
+    runtime.sense([Sample(now, None, float(FAR_READING_MM if reading is None else reading))])
+    runtime.tick(now)
 
 
 def drive(runtime: Runtime, source: Injected, until_ms: int) -> None:
     for now in range(0, until_ms + 1, 100):
         runtime.beacon("beacon-1", NEAR, now)
-        runtime.tick(now)
+        step(runtime, source, now)
 
 
 def test_a_listener_in_range_starts_playback_and_reports_it(tmp_path: Path) -> None:
@@ -104,7 +111,7 @@ def test_losing_permission_fades_the_audio(tmp_path: Path) -> None:
     drive(runtime, source, 1600)
     endpoint.permitted = False
     runtime.beacon("beacon-1", NEAR, 1700)
-    runtime.tick(1700)
+    step(runtime, source, 1700)
     assert mixer.fade_left_ms > 0
 
 
@@ -125,7 +132,6 @@ def test_the_heard_share_comes_from_the_deployment(tmp_path: Path) -> None:
     configured = Runtime(
         endpoint,
         ZoneSettings(),
-        Injected(),
         mixer,
         NullLight(),
         ContentCache(tmp_path),
@@ -165,7 +171,7 @@ def test_a_token_that_is_not_checked_out_never_wakes_the_object(tmp_path: Path) 
     source.set(500)
     for now in range(0, 3001, 100):
         runtime.beacon("stranger", NEAR, now)
-        runtime.tick(now)
+        step(runtime, source, now)
     assert runtime.zones.zone == "silent"
     assert mixer.murmur is None
     assert runtime.engine.light == "off"
@@ -180,7 +186,7 @@ def test_a_token_checked_in_mid_visit_stops_counting(tmp_path: Path) -> None:
     endpoint.visits.clear()
     for now in range(400, 4001, 100):
         runtime.beacon("beacon-1", NEAR, now)
-        runtime.tick(now)
+        step(runtime, source, now)
     assert runtime.zones.zone == "silent"
     assert mixer.murmur is None
 
@@ -204,7 +210,7 @@ def test_a_disconnected_object_keeps_its_running_playback_until_the_deadline(
     drive(runtime, source, 1600)
     endpoint.connected = False
     runtime.beacon("beacon-1", NEAR, 1700)
-    runtime.tick(1700)
+    step(runtime, source, 1700)
     assert mixer.speaking is True
     assert runtime.engine.light == "playing"
 
@@ -216,7 +222,7 @@ def test_the_light_goes_dark_when_permission_ends(tmp_path: Path) -> None:
     assert runtime.engine.light == "murmur"
     endpoint.permitted = False
     runtime.beacon("beacon-1", NEAR, 400)
-    runtime.tick(400)
+    step(runtime, source, 400)
     assert runtime.engine.light == "off"
 
 
@@ -233,13 +239,13 @@ def test_replaced_content_keeps_the_playing_file_until_the_playback_ends(
     runtime.cache.store(digest, replacement.read_bytes())
     runtime.cache.low_water_bytes = 0
     endpoint.manifest = ({**endpoint.manifest[0], "id": str(UUID(int=10)), "audio_digest": digest},)
-    runtime.tick(1700)
+    step(runtime, source, 1700)
     assert runtime.cache.path(old) is not None
     assert runtime.engine.current is not None
     assert runtime.engine.current.version == str(UUID(int=9))
     for now in range(1800, 2400, 100):
         runtime.beacon("beacon-1", NEAR, now)
-        runtime.tick(now)
+        step(runtime, source, now)
     assert runtime.engine.current is None or runtime.engine.current.version != str(UUID(int=9))
     assert runtime.cache.path(old) is None
 
@@ -253,7 +259,7 @@ def test_the_murmur_rises_from_notice_to_lean_in(tmp_path: Path) -> None:
     source.set(1000)
     for now in range(400, 801, 100):
         runtime.beacon("beacon-1", NEAR, now)
-        runtime.tick(now)
+        step(runtime, source, now)
     assert runtime.zones.zone == "lean_in"
     assert mixer.murmur_target == LEAN_IN_MURMUR_GAIN > NOTICE_MURMUR_GAIN
 

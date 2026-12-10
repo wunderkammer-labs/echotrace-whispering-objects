@@ -1,8 +1,8 @@
 import argparse
 from pathlib import Path
 
+from nodes.beacons import Reading
 from nodes.main import serve
-from nodes.runtime import Runtime
 from nodes.sensing import Injected
 from shared.mqtt_topics import fields, named
 from shared.runtime_config import read_config
@@ -14,10 +14,12 @@ class Replay:
         self.lines: list[Line] = [line for line in load(path) if line.source == node]
         self.levels: dict[str, float] = {}
         self.index = 0
+        self.started_ms: int | None = None
 
-    def __call__(
-        self, elapsed_ms: int, now_ms: int, runtime: Runtime, injected: Injected
-    ) -> None:
+    def __call__(self, now_ms: int, injected: Injected) -> list[Reading]:
+        if self.started_ms is None:
+            self.started_ms = now_ms
+        elapsed_ms = now_ms - self.started_ms
         while self.index < len(self.lines) and self.lines[self.index].at_ms <= elapsed_ms:
             line = self.lines[self.index]
             self.index += 1
@@ -28,8 +30,7 @@ class Replay:
                     self.levels.pop(line.subject, None)
                 else:
                     self.levels[line.subject] = float(line.values["rssi"])
-        for token, level in self.levels.items():
-            runtime.beacon(token, level, now_ms)
+        return [Reading(token, level) for token, level in self.levels.items()]
 
 
 def main() -> None:

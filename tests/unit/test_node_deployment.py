@@ -1,6 +1,9 @@
 import pytest
 
-from nodes.main import deployment
+from nodes.ble import BleScan
+from nodes.main import deployment, sensing_fault
+from nodes.sense import Sense
+from nodes.sensing import Injected
 from nodes.zones import ZoneSettings
 
 
@@ -22,3 +25,15 @@ def test_the_deployment_file_sets_the_signal_model_and_heard_share() -> None:
 def test_a_bad_heard_share_stops_the_node_from_starting(share: object) -> None:
     with pytest.raises(ValueError):
         deployment({"heard_share": share})
+
+
+def test_a_failed_bluetooth_scan_or_sensor_is_a_sensor_fault() -> None:
+    sense = Sense(Injected())
+    scan = BleScan()
+    assert sensing_fault(False, sense, scan) is False
+    scan.failure = "BleakError: no adapter"
+    assert sensing_fault(False, sense, scan) is True
+    assert sensing_fault(False, sense, None) is False
+    sense.failed = True
+    assert sensing_fault(False, sense, None) is True
+    assert sensing_fault(True, Sense(Injected()), None) is True

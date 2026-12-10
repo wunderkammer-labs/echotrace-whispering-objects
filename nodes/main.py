@@ -10,6 +10,7 @@ from queue import Empty
 from threading import Event
 
 from nodes.audio import Mixer, open_output
+from nodes.beacons import Reading
 from nodes.ble import BleScan
 from nodes.content import ContentCache
 from nodes.endpoint import NodeEndpoint
@@ -18,13 +19,14 @@ from nodes.health import fault, temperature_mc
 from nodes.light import build as build_light
 from nodes.playback import HEARD_SHARE
 from nodes.runtime import Runtime
+from nodes.sense import Beacons, Sense
 from nodes.sensing import DistanceSource, Injected, open_source
 from nodes.zones import ZoneSettings
 from shared.mqtt_topics import HUB_CHANNELS, fields, named, topic
 from shared.mqtt_transport import BrokerLink
 from shared.runtime_config import broker_config, read_config
 
-Feeder = Callable[[int, int, Runtime, Injected], None]
+Feeder = Callable[[int, Injected], list[Reading]]
 
 
 def section(cfg: dict[str, object], key: str) -> dict[str, object]:
@@ -42,6 +44,18 @@ def fetcher(cfg: dict[str, object]) -> MediaFetch | None:
         Path(named(media["certificate"])),
         Path(named(media["key"])),
     )
+
+
+def beacons(feeder: Feeder | None, injected: Injected | None, scan: BleScan | None) -> Beacons:
+    if feeder is not None and injected is not None:
+        return lambda now_ms: feeder(now_ms, injected)
+    if scan is not None:
+        return lambda _now_ms: scan.drain()
+    return lambda _now_ms: []
+
+
+def sensing_fault(opening: bool, sense: Sense, scan: BleScan | None) -> bool:
+    return opening or sense.failed or (scan is not None and scan.failure is not None)
 
 
 def deployment(cfg: dict[str, object]) -> tuple[ZoneSettings, float]:
@@ -78,7 +92,6 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
     runtime = Runtime(
         endpoint,
         zone_settings,
-        source,
         Mixer(sink),
         build_light(identity, section(cfg, "light")),
         cache,
@@ -89,6 +102,8 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
     scan = None if feeder is not None or scanner.get("device") == "none" else BleScan()
     if scan is not None:
         scan.start()
+    sense = Sense(source, beacons(feeder, injected, scan))
+    sense.start()
     stop = Event()
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda _signum, _frame: stop.set())
@@ -120,7 +135,7 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
                         temp_mc=temperature_mc(),
                         fault=fault(
                             audio=audio_fault,
-                            sensor=sensor_fault,
+                            sensor=sensing_fault(sensor_fault, sense, scan),
                             storage_free=free if free > 0 else -1,
                         ),
                     )
@@ -133,11 +148,7 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
                 endpoint.receive(path, data, now, retained)
             except (Empty, ValueError, ConnectionError):
                 pass
-            if scan is not None:
-                for reading in scan.drain():
-                    runtime.beacon(reading.token, reading.rssi, now)
-            if feeder is not None and injected is not None:
-                feeder(now - started, now, runtime, injected)
+            runtime.sense(sense.drain())
             if endpoint.lease.connected:
                 runtime.apply(endpoint.settings)
             if poller is not None:
@@ -146,11 +157,11 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
                 )
             runtime.tick(now)
     finally:
+        sense.stop()
         if scan is not None:
             scan.stop()
         link.close()
         runtime.mixer.close()
-        runtime.source.close()
 
 
 def main() -> None:

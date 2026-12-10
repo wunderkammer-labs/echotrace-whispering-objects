@@ -9,10 +9,12 @@ from tempfile import TemporaryDirectory
 from uuid import UUID, uuid4
 
 from nodes.audio import RATE, Mixer, NullOutput
+from nodes.beacons import Reading
 from nodes.content import ContentCache, digest_of
 from nodes.lease import LEASE_MS
 from nodes.light import NullLight
 from nodes.runtime import Runtime
+from nodes.sense import Beacons, Sense
 from nodes.sensing import Injected
 from nodes.zones import ZoneSettings
 from sim.trace import Line, load
@@ -76,6 +78,7 @@ class Rig:
         self.levels: dict[str, dict[str, float]] = {}
         self.nodes: dict[str, SimEndpoint] = {}
         self.runtimes: dict[str, Runtime] = {}
+        self.senses: dict[str, Sense] = {}
         self.clips: dict[str, tuple[str, str, str]] = {}
         self.languages = sorted(
             {line.values["lang"] for line in lines if line.kind in {"content", "checkout"}}
@@ -106,13 +109,19 @@ class Rig:
         ]
         endpoint.manifest = tuple(rows)
 
+    def readings(self, name: str) -> Beacons:
+        def current(_now_ms: int) -> list[Reading]:
+            return [Reading(token, rssi) for token, rssi in self.levels.get(name, {}).items()]
+
+        return current
+
     def node(self, name: str) -> Runtime:
         if name not in self.runtimes:
             endpoint = SimEndpoint(name, open=self.exhibit_open)
+            self.senses[name] = Sense(Injected(), self.readings(name))
             runtime = Runtime(
                 endpoint,
                 ZoneSettings(),
-                Injected(),
                 Mixer(NullOutput()),
                 NullLight(),
                 ContentCache(self.workdir),
@@ -133,15 +142,16 @@ class Rig:
             return
         if line.source == "hub":
             return
-        runtime = self.node(line.source)
+        self.node(line.source)
         endpoint = self.nodes[line.source]
         if line.kind == "open":
             endpoint.open = line.values["exhibit"] == "1"
         elif line.kind == "end":
             self.end_ms = int(line.values["ms"])
         elif line.kind == "distance":
-            assert isinstance(runtime.source, Injected)
-            runtime.source.set(int(line.values["mm"]))
+            source = self.senses[line.source].source
+            assert isinstance(source, Injected)
+            source.set(int(line.values["mm"]))
         elif line.kind == "beacon" and line.subject is not None:
             levels = self.levels.setdefault(line.source, {})
             if line.values.get("seen") == "0":
@@ -197,8 +207,9 @@ class Rig:
     def tick(self, now: int) -> None:
         for name, runtime in self.runtimes.items():
             self.nodes[name].advance(now)
-            for token, rssi in self.levels.get(name, {}).items():
-                runtime.beacon(token, rssi, now)
+            sense = self.senses[name]
+            sense.step(now)
+            runtime.sense(sense.drain())
             runtime.tick(now)
             audible = not runtime.mixer.silent
             if audible != self.audible.get(name, False):
