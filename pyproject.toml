@@ -16,6 +16,14 @@ dependencies = [
     "weasyprint==70.0",
 ]
 
+[project.optional-dependencies]
+device = [
+    "bleak==3.1.0",
+    "gpiozero==2.0.1.post3",
+    "sounddevice==0.5.6",
+    "vl53l1x==0.0.7; sys_platform == 'linux'",
+]
+
 [dependency-groups]
 dev = [
     "flake8==7.3.0",

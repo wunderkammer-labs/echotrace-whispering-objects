@@ -9,7 +9,17 @@ from zipfile import ZipFile
 
 PACKAGES = frozenset({"hub", "nodes", "shared"})
 RUNTIME = PACKAGES | {"sim"}
-RUNTIME_IMPORTS = {"flask", "jinja2", "gunicorn", "paho", "weasyprint"}
+RUNTIME_IMPORTS = {
+    "bleak",
+    "flask",
+    "gpiozero",
+    "gunicorn",
+    "jinja2",
+    "paho",
+    "sounddevice",
+    "vl53l1x",
+    "weasyprint",
+}
 DYNAMIC_MODULES = {"ctypes", "importlib", "runpy", "zipimport"}
 ROOT_FILES = {
     ".flake8",
@@ -63,6 +73,8 @@ def allowed(path: Path) -> bool:
         return False
     if path_name in ROOT_FILES | COMMAND_FILES or path == TOKEN_CSS:
         return True
+    if path.is_relative_to("sim/traces"):
+        return path.suffix == ".trace"
     if path.parts[0] in RUNTIME:
         return path.suffix == ".py"
     if path.parts[0] == "docs":
