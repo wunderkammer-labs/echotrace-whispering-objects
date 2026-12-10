@@ -6,7 +6,7 @@ unexport PYTHONHOME PYTHONPATH PYTEST_ADDOPTS PYTEST_PLUGINS
 export PYTHONNOUSERSITE := 1
 export PYTEST_DISABLE_PLUGIN_AUTOLOAD := 1
 
-.PHONY: verify lint test slow isolation visual tokens bench
+.PHONY: verify lint test slow isolation visual tokens bench bench-ten
 verify: lint test isolation visual
 
 lint:
@@ -36,3 +36,6 @@ tokens:
 
 bench:
 	"$(PYTHON)" -m sim.memory --limit-mib 160 -- "$(PYTHON)" -m sim.bench
+
+bench-ten:
+	"$(PYTHON)" -m sim.memory --limit-mib 160 -- "$(PYTHON)" -m sim.rig --trace sim/traces/ten-objects.trace

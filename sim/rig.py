@@ -1,8 +1,11 @@
+import argparse
 import io
+import json
 import wave
 from array import array
 from dataclasses import dataclass, field
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import UUID, uuid4
 
 from nodes.audio import RATE, Mixer, NullOutput
@@ -187,3 +190,22 @@ def wav_bytes(seconds: int) -> bytes:
 
 def run(path: Path, workdir: Path) -> list[str]:
     return Rig(workdir, load(path)).run()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--trace", type=Path, required=True)
+    parser.add_argument("--workdir", type=Path)
+    args = parser.parse_args()
+    if args.workdir is None:
+        with TemporaryDirectory() as directory:
+            outcomes = run(args.trace, Path(directory))
+    else:
+        outcomes = run(args.trace, args.workdir)
+    for line in outcomes:
+        print(line)
+    print(json.dumps({"outcomes": len(outcomes)}))
+
+
+if __name__ == "__main__":
+    main()
