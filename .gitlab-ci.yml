@@ -6,7 +6,7 @@ stages:
 default:
   before_script:
     - apt-get update -q
-    - apt-get install -y --no-install-recommends python3-venv ca-certificates make
+    - apt-get install -y --no-install-recommends python3-venv ca-certificates make openssl nginx mosquitto
     - python3 -m venv /tmp/echotrace-ci-bootstrap
     - /tmp/echotrace-ci-bootstrap/bin/pip install uv==0.13.13
     - export PATH="/tmp/echotrace-ci-bootstrap/bin:$PATH"

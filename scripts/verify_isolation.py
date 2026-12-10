@@ -33,6 +33,14 @@ COMMAND_FILES = {
     "scripts/tokens.mjs",
     "scripts/verify_isolation.py",
     "scripts/visual-seed.mjs",
+    "deployment/launch",
+    "deployment/echotrace-core.service",
+    "deployment/echotrace-node.service",
+    "deployment/echotrace-web.service",
+    "deployment/echotrace-broker.service",
+    "deployment/sshd-recovery.conf",
+    "deployment/echotrace-host-recovery.service",
+    "deployment/echotrace-ssh-recovery.service",
 }
 TOKEN_CSS = Path("hub/dashboard/static/css/design-tokens.css")
 OLD_ENTRIES = ("dashboard_app.py", "hub_listener.py", "docker-compose", "content_pack")
@@ -101,8 +109,12 @@ def inspect_paths(paths: list[Path]) -> list[Path]:
             inspect_imports(path)
         if path.parts[0] in PACKAGES:
             packaged.append(path)
-    for entry in ("Makefile", ".gitlab-ci.yml", ".githooks/pre-commit", "package.json"):
-        body = Path(entry).read_text()
+    launchers = [path for path in paths if path.is_relative_to("deployment")]
+    commands = list(
+        map(Path, ("Makefile", ".gitlab-ci.yml", ".githooks/pre-commit", "package.json"))
+    )
+    for entry in commands + launchers:
+        body = entry.read_text()
         if any(old in body for old in OLD_ENTRIES):
             raise ValueError(f"Historical command or service in {entry}")
     return packaged
