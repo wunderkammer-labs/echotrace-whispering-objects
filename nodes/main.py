@@ -77,8 +77,10 @@ def main() -> None:
         cache,
     )
     endpoint.audible = runtime.audible
-    scan = BleScan()
-    scan.start()
+    scanner = section(cfg, "scanner")
+    scan = None if scanner.get("device") == "none" else BleScan()
+    if scan is not None:
+        scan.start()
     stop = Event()
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda _signum, _frame: stop.set())
@@ -124,8 +126,9 @@ def main() -> None:
                 endpoint.receive(path, data, now, retained)
             except (Empty, ValueError, ConnectionError):
                 pass
-            for reading in scan.drain():
-                runtime.beacon(reading.token, reading.rssi, now)
+            if scan is not None:
+                for reading in scan.drain():
+                    runtime.beacon(reading.token, reading.rssi, now)
             if endpoint.lease.connected:
                 runtime.apply(endpoint.settings)
             if fetcher is not None and endpoint.epochs.get("content_epoch") != content_epoch:
@@ -133,7 +136,8 @@ def main() -> None:
                 endpoint.verified = sync_content(cache, endpoint.manifest, fetcher)
             runtime.tick(now)
     finally:
-        scan.stop()
+        if scan is not None:
+            scan.stop()
         link.close()
         runtime.mixer.close()
 
