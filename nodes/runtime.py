@@ -82,6 +82,8 @@ class Runtime:
             revision = row.get("id")
             if not isinstance(language, str) or not isinstance(revision, str):
                 continue
+            if row.get("purpose") != "whisper":
+                continue
             whisper = self._load(row.get("audio_digest"))
             if whisper is None:
                 continue

@@ -131,6 +131,23 @@ def test_the_heard_share_comes_from_the_deployment(tmp_path: Path) -> None:
     assert runtime.engine.heard_share == 0.6
 
 
+def test_only_whisper_revisions_become_the_whisper(tmp_path: Path) -> None:
+    runtime, endpoint, _, _ = build(tmp_path)
+    rows = list(endpoint.manifest)
+    rows.append(
+        {
+            "id": str(UUID(int=99)),
+            "language_id": "en",
+            "purpose": "prompt",
+            "audio_digest": rows[0]["audio_digest"],
+            "murmur_digest": None,
+        }
+    )
+    endpoint.manifest = tuple(rows)
+    runtime.refresh()
+    assert runtime.clips["en"].content_version == rows[0]["id"]
+
+
 def test_content_is_loaded_from_the_cache(tmp_path: Path) -> None:
     runtime, _, _, _ = build(tmp_path)
     runtime.refresh()
