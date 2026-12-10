@@ -8,10 +8,34 @@ from pathlib import Path
 from queue import Empty
 from threading import Event
 
+from nodes.audio import Mixer, NullOutput, SoundDeviceOutput
+from nodes.ble import BleScan
+from nodes.content import ContentCache
 from nodes.endpoint import NodeEndpoint
-from shared.mqtt_topics import HUB_CHANNELS, named, topic
+from nodes.fetch import MediaFetch
+from nodes.fetch import sync as sync_content
+from nodes.health import fault, temperature_mc
+from nodes.light import build as build_light
+from nodes.runtime import Runtime
+from nodes.sensing import FixedFar
+from nodes.sensing import build as build_sensor
+from nodes.zones import ZoneSettings
+from shared.mqtt_topics import HUB_CHANNELS, fields, named, topic
 from shared.mqtt_transport import BrokerLink
 from shared.runtime_config import broker_config, read_config
+
+
+def section(cfg: dict[str, object], key: str) -> dict[str, object]:
+    value = cfg.get(key)
+    return {} if value is None else fields(value)
+
+
+def output(cfg: dict[str, object]) -> NullOutput | SoundDeviceOutput:
+    audio = section(cfg, "audio")
+    if audio.get("device") == "sounddevice":
+        device = audio.get("name")
+        return SoundDeviceOutput(device if isinstance(device, str) else None)
+    return NullOutput()
 
 
 def main() -> None:
@@ -26,10 +50,40 @@ def main() -> None:
         [topic(identity, c) for c in HUB_CHANNELS],
     )
     endpoint = NodeEndpoint(identity, link.publish)
+    media = section(cfg, "media")
+    fetcher = (
+        MediaFetch(
+            named(media["base_url"]),
+            Path(named(media["ca"])),
+            Path(named(media["certificate"])),
+            Path(named(media["key"])),
+        )
+        if media
+        else None
+    )
+    cache_root = cfg.get("cache")
+    cache_path = (
+        Path(named(cache_root, maximum=4096))
+        if cache_root is not None
+        else args.config.parent / "content"
+    )
+    cache = ContentCache(cache_path)
+    runtime = Runtime(
+        endpoint,
+        ZoneSettings(),
+        build_sensor(section(cfg, "sensor")),
+        Mixer(output(cfg)),
+        build_light(identity, section(cfg, "light")),
+        cache,
+    )
+    endpoint.audible = runtime.audible
+    scan = BleScan()
+    scan.start()
     stop = Event()
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda _signum, _frame: stop.set())
     started = time.monotonic_ns() // 1_000_000
+    content_epoch: object = None
     next_health = started
     next_lease = started
     link.start()
@@ -47,11 +101,19 @@ def main() -> None:
                 if endpoint.lease.connected and now >= next_health:
                     next_health = now + 15_000
                     usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+                    free = shutil.disk_usage(args.config.parent).free
                     endpoint.health(
                         now,
                         uptime_s=(now - started) // 1000,
-                        disk_free_bytes=shutil.disk_usage(args.config.parent).free,
+                        disk_free_bytes=free,
                         memory_used_bytes=usage * (1 if sys.platform == "darwin" else 1024),
+                        temp_mc=temperature_mc(),
+                        fault=fault(
+                            audio=False,
+                            sensor=section(cfg, "sensor").get("device") == "vl53l1x"
+                            and isinstance(runtime.source, FixedFar),
+                            storage_free=free if free > 0 else -1,
+                        ),
                     )
                 if endpoint.lease.connected and now >= next_lease:
                     next_lease = now + 1000
@@ -61,9 +123,19 @@ def main() -> None:
                 path, data, retained = link.incoming.get(timeout=0.05)
                 endpoint.receive(path, data, now, retained)
             except (Empty, ValueError, ConnectionError):
-                continue
+                pass
+            for reading in scan.drain():
+                runtime.beacon(reading.token, reading.rssi, now)
+            if endpoint.lease.connected:
+                runtime.apply(endpoint.settings)
+            if fetcher is not None and endpoint.epochs.get("content_epoch") != content_epoch:
+                content_epoch = endpoint.epochs.get("content_epoch")
+                endpoint.verified = sync_content(cache, endpoint.manifest, fetcher)
+            runtime.tick(now)
     finally:
+        scan.stop()
         link.close()
+        runtime.mixer.close()
 
 
 if __name__ == "__main__":

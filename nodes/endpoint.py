@@ -32,6 +32,10 @@ class NodeEndpoint:
         self.settings: dict[str, object] | None = None
         self.manifest: tuple[dict[str, object], ...] = ()
         self.eligible: set[str] = set()
+        self.visits: dict[str, dict[str, object]] = {}
+        self.story: str | None = None
+        self.verified: list[str] = []
+        self.audible: Callable[[str], str] | None = None
         self.last_received: dict[str, int] = {}
         self.connected = False
         self.last_hub_ms = 0
@@ -115,7 +119,16 @@ class NodeEndpoint:
         if not isinstance(visits, list):
             raise ValueError("Expected eligible visit list")
         self.eligible = {identifier(fields(visit).get("journey")) for visit in visits}
+        self.visits = {}
+        for visit in visits:
+            row = fields(visit)
+            key = row.get("beacon") or row.get("tag")
+            if isinstance(key, str):
+                self.visits[key] = row
         self.object_id = identifier(body["object"]) if body.get("object") is not None else None
+        self.story = (
+            identifier(body["story"]) if body.get("story") is not None else None
+        )
         manifest = body.get("manifest")
         if not isinstance(manifest, list):
             raise ValueError("Expected a content manifest")
@@ -123,12 +136,16 @@ class NodeEndpoint:
         self.settings = fields(body["settings"]) if body.get("settings") is not None else None
         self.epochs = epochs
         self.lease.sync(scope, epochs["gate_rev"], epochs["eligibility_epoch"])
-        self.publish("applied", dict(epochs), scope=scope)
+        self.publish("applied", {**epochs, "content": sorted(self.verified)}, scope=scope)
 
     def check(self, scope: Scope, body: dict[str, object]) -> None:
         if body.get("object") != self.object_id:
             return
-        result = "ready" if body.get("intent") == "readiness" else "failed"
+        intent = body.get("intent")
+        if intent == "readiness":
+            result = "ready"
+        else:
+            result = self.audible(self.object_id or "") if self.audible else "failed"
         self.publish(
             "test/result",
             {
@@ -143,7 +160,14 @@ class NodeEndpoint:
         return self.sequences[name]
 
     def health(
-        self, now_ms: int, *, uptime_s: int, disk_free_bytes: int, memory_used_bytes: int
+        self,
+        now_ms: int,
+        *,
+        uptime_s: int,
+        disk_free_bytes: int,
+        memory_used_bytes: int,
+        temp_mc: int | None = None,
+        fault: str = "none",
     ) -> None:
         if self.lease.scope is not None:
             self.publish(
@@ -154,8 +178,8 @@ class NodeEndpoint:
                     "uptime_s": uptime_s,
                     "disk_free_bytes": disk_free_bytes,
                     "memory_used_bytes": memory_used_bytes,
-                    "temp_mc": None,
-                    "fault": "none",
+                    "temp_mc": temp_mc,
+                    "fault": fault,
                 },
                 scope=self.lease.scope,
                 qos=0,
