@@ -59,44 +59,57 @@ class SoundDeviceOutput:
         self.stream.close()
 
 
+class Source(Protocol):
+    @property
+    def duration_ms(self) -> int: ...
+
+    @property
+    def exhausting(self) -> bool: ...
+
+    def rewind(self) -> None: ...
+
+    def take(self, frames: int) -> Any: ...
+
+
 class Clip:
-    def __init__(self, samples: Any, rate: int = RATE) -> None:
-        if rate != RATE:
-            raise ValueError("Unsupported sample rate")
-        self.samples = samples
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.reader = wave.open(str(path), "rb")
+        if (
+            self.reader.getnchannels() != CHANNELS
+            or self.reader.getsampwidth() != WIDTH
+            or self.reader.getframerate() != RATE
+        ):
+            self.reader.close()
+            raise ValueError("Expected mono 16-bit PCM at 22,050 Hz")
+        self.frames = self.reader.getnframes()
         self.offset = 0
 
     @classmethod
     def load(cls, path: Path) -> "Clip":
-        with wave.open(str(path), "rb") as source:
-            if (
-                source.getnchannels() != CHANNELS
-                or source.getsampwidth() != WIDTH
-                or source.getframerate() != RATE
-            ):
-                raise ValueError("Expected mono 16-bit PCM at 22,050 Hz")
-            samples = array("h")
-            samples.frombytes(source.readframes(source.getnframes()))
-        return cls(samples)
+        return cls(path)
 
     @property
     def duration_ms(self) -> int:
-        return round(len(self.samples) * 1000 / RATE)
+        return round(self.frames * 1000 / RATE)
 
     def rewind(self) -> None:
+        self.reader.rewind()
         self.offset = 0
 
     def take(self, frames: int) -> Any:
-        if self.offset >= len(self.samples):
-            return array("h")
-        end = min(self.offset + frames, len(self.samples))
-        chunk = self.samples[self.offset:end]
-        self.offset = end
+        chunk = array("h")
+        if self.offset < self.frames:
+            chunk.frombytes(self.reader.readframes(min(frames, self.frames - self.offset)))
+            self.offset += len(chunk)
         return chunk
 
     @property
     def exhausting(self) -> bool:
-        return self.offset >= len(self.samples)
+        return self.offset >= self.frames
+
+    def close(self) -> None:
+        self.reader.close()
 
 
 class Mixer:
@@ -107,8 +120,8 @@ class Mixer:
         self.volume = volume
         self.block_ms = BLOCK_MS
         self.frames = RATE * BLOCK_MS // 1000
-        self.murmur: Clip | None = None
-        self.whisper: Clip | None = None
+        self.murmur: Source | None = None
+        self.whisper: Source | None = None
         self.running = False
         self.speaking = False
         self.stopping = False
@@ -117,13 +130,13 @@ class Mixer:
         self.next_ms = 0
         self.silent = True
 
-    def set_murmur(self, clip: Clip | None) -> None:
+    def set_murmur(self, clip: Source | None) -> None:
         self.murmur = clip
         if clip is not None:
             self.running = True
             self.silent = False
 
-    def play(self, whisper: Clip) -> None:
+    def play(self, whisper: Source) -> None:
         whisper.rewind()
         self.whisper = whisper
         self.speaking = True

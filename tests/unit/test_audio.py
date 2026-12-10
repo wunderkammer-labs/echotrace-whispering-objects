@@ -8,10 +8,31 @@ import pytest
 from nodes.audio import RATE, Clip, FileOutput, Mixer, NullOutput, open_output
 
 
-def tone(seconds: float, amplitude: int = 8000) -> Clip:
+class Samples:
+    def __init__(self, samples: Any) -> None:
+        self.samples = samples
+        self.offset = 0
+
+    @property
+    def duration_ms(self) -> int:
+        return round(len(self.samples) * 1000 / RATE)
+
+    @property
+    def exhausting(self) -> bool:
+        return self.offset >= len(self.samples)
+
+    def rewind(self) -> None:
+        self.offset = 0
+
+    def take(self, frames: int) -> Any:
+        chunk = self.samples[self.offset:self.offset + frames]
+        self.offset += len(chunk)
+        return chunk
+
+
+def tone(seconds: float, amplitude: int = 8000) -> Samples:
     frames = int(RATE * seconds)
-    samples = array("h", [amplitude if index % 2 else -amplitude for index in range(frames)])
-    return Clip(samples)
+    return Samples(array("h", [amplitude if index % 2 else -amplitude for index in range(frames)]))
 
 
 def write_wav(path: Path, samples: Any, rate: int = RATE, width: int = 2) -> Path:
@@ -28,6 +49,19 @@ def test_pcm_loads_and_reports_its_length(tmp_path: Path) -> None:
     clip = Clip.load(path)
     assert clip.duration_ms == 1000
     assert len(clip.take(10)) == 10
+
+
+def test_a_clip_streams_from_its_file_and_holds_no_samples(tmp_path: Path) -> None:
+    samples = array("h", range(-500, 500))
+    clip = Clip.load(write_wav(tmp_path / "clip.wav", samples))
+    assert not any(isinstance(value, array) for value in vars(clip).values())
+    first = clip.take(600)
+    rest = clip.take(600)
+    assert list(first) + list(rest) == list(samples)
+    assert clip.exhausting
+    clip.rewind()
+    assert list(clip.take(3)) == [-500, -499, -498]
+    clip.close()
 
 
 def test_a_bad_format_is_refused(tmp_path: Path) -> None:

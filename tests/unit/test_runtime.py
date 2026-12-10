@@ -54,7 +54,7 @@ def build(tmp_path: Path) -> tuple[Runtime, FakeEndpoint, Mixer, Injected]:
     whisper = write_wav(tmp_path / "whisper.wav", samples)
     audio_digest = digest_of(whisper.read_bytes())
     cache.store(audio_digest, whisper.read_bytes())
-    murmur = write_wav(tmp_path / "murmur.wav", samples)
+    murmur = write_wav(tmp_path / "murmur.wav", array("h", [400] * (RATE // 2)))
     murmur_digest = digest_of(murmur.read_bytes())
     cache.store(murmur_digest, murmur.read_bytes())
     endpoint = FakeEndpoint(audio_digest, murmur_digest)
@@ -218,3 +218,27 @@ def test_the_light_goes_dark_when_permission_ends(tmp_path: Path) -> None:
     runtime.beacon("beacon-1", NEAR, 400)
     runtime.tick(400)
     assert runtime.engine.light == "off"
+
+
+def test_replaced_content_keeps_the_playing_file_until_the_playback_ends(
+    tmp_path: Path,
+) -> None:
+    runtime, endpoint, mixer, source = build(tmp_path)
+    source.set(500)
+    drive(runtime, source, 1600)
+    assert mixer.speaking is True
+    old = str(endpoint.manifest[0]["audio_digest"])
+    replacement = write_wav(tmp_path / "new.wav", array("h", [300] * (RATE // 4)))
+    digest = digest_of(replacement.read_bytes())
+    runtime.cache.store(digest, replacement.read_bytes())
+    runtime.cache.low_water_bytes = 0
+    endpoint.manifest = ({**endpoint.manifest[0], "id": str(UUID(int=10)), "audio_digest": digest},)
+    runtime.tick(1700)
+    assert runtime.cache.path(old) is not None
+    assert runtime.engine.current is not None
+    assert runtime.engine.current.version == str(UUID(int=9))
+    for now in range(1800, 2400, 100):
+        runtime.beacon("beacon-1", NEAR, now)
+        runtime.tick(now)
+    assert runtime.engine.current is None or runtime.engine.current.version != str(UUID(int=9))
+    assert runtime.cache.path(old) is None

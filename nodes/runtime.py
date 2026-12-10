@@ -55,6 +55,7 @@ class Runtime:
         self.audio: dict[str, AudioClip] = {}
         self.murmurs: dict[str, AudioClip] = {}
         self.signature: tuple[tuple[object, ...], ...] = ()
+        self.in_use: set[str] = set()
 
     def apply(self, settings: dict[str, object] | None) -> None:
         try:
@@ -100,7 +101,10 @@ class Runtime:
                 murmurs[language] = murmur
         self.clips, self.audio, self.murmurs = clips, audio, murmurs
         self.signature = signature
-        needed = {
+        self._evict()
+
+    def _evict(self) -> None:
+        needed = self.in_use | {
             value
             for row in self.endpoint.manifest
             for key in ("audio_digest", "murmur_digest")
@@ -165,9 +169,12 @@ class Runtime:
             self.mixer.set_murmur(None)
             clip = self.audio.get(current.language)
             if clip is not None:
+                self.in_use = {clip.path.name}
                 self.mixer.play(clip)
         elif current is None and previous is not None:
             self.mixer.stop(STOP_FADE_MS)
+            self.in_use = set()
+            self._evict()
         if current is None:
             language = self._nearest_language(now_ms)
             murmur = self.murmurs.get(language) if language is not None else None
