@@ -136,7 +136,8 @@ class Runtime:
         self._audio(now_ms, zone, previous, holding, starting)
         self.sound.show(self.engine.light)
         for event in events:
-            self._emit(event, now_ms)
+            if self.endpoint.may_continue(event.journey, now_ms):
+                self._emit(event, now_ms)
 
     def visits(self) -> dict[str, Visit]:
         result: dict[str, Visit] = {}

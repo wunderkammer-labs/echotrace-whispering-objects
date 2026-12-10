@@ -274,3 +274,12 @@ def test_a_language_without_its_murmur_plays_nothing(tmp_path: Path) -> None:
     assert runtime.clips == {}
     assert mixer.speaking is False
     assert not [kind for kind, _, _ in endpoint.events if kind == "playback.started"]
+
+
+def test_nothing_is_reported_while_the_object_has_no_grant(tmp_path: Path) -> None:
+    runtime, endpoint, _, source = build(tmp_path)
+    endpoint.permitted = False
+    source.set(2500)
+    drive(runtime, source, 1000)
+    assert runtime.engine.noticed
+    assert endpoint.events == []
