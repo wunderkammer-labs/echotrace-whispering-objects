@@ -46,8 +46,6 @@ class Playback:
 @dataclass
 class Pending:
     visit: Visit
-    arrived_ms: int
-    late: bool = False
 
 
 @dataclass
@@ -60,7 +58,6 @@ class Event:
     playback: str
     version: str
     share: float = 0.0
-    wait_ms: int = 0
 
 
 class PlaybackEngine:
@@ -69,9 +66,10 @@ class PlaybackEngine:
         self.heard_share = heard_share
         self.current: Playback | None = None
         self.pending: list[Pending] = []
-        self.heard: dict[str, bool] = {}
-        self.served: dict[str, bool] = {}
-        self.noticed: dict[str, str] = {}
+        self.heard: dict[tuple[str, str], bool] = {}
+        self.served: dict[tuple[str, str], bool] = {}
+        self.noticed: dict[tuple[str, str], str] = {}
+        self.live: set[tuple[str, str]] = set()
         self.light = "off"
         self.last_tick: int | None = None
 
@@ -113,26 +111,35 @@ class PlaybackEngine:
         events: list[Event],
     ) -> None:
         tracked = presence.tracked(now_ms)
+        self.live = set()
         for token, visit in visits.items():
+            key = (token, visit.journey)
+            self.live.add(key)
             if token not in tracked:
-                self.heard[token] = False
-                self.served[token] = False
+                self.heard[key] = False
+                self.served[key] = False
                 continue
-            if self.noticed.get(token) != visit.language:
-                self.noticed[token] = visit.language
+            level = presence.level_of(token, now_ms)
+            if level is None or level < self.settings.notice_level:
+                continue
+            if self.noticed.get(key) != visit.language:
+                self.noticed[key] = visit.language
                 events.append(
                     Event("notice", token, visit.journey, visit.generation, visit.language, "", "")
                 )
             if not self._listening(zone, presence, token, now_ms):
                 if self._away(zone, presence, token, now_ms):
-                    self.heard[token] = False
-                    self.served[token] = False
+                    self.heard[key] = False
+                    self.served[key] = False
                 continue
             if self._queued(token):
                 continue
-            if self.served.get(token):
+            if self.served.get(key):
                 continue
-            self.pending.append(Pending(visit, now_ms, late=self.current is not None))
+            self.pending.append(Pending(visit))
+        for store in (self.heard, self.served, self.noticed):
+            for key in [key for key in store if key not in self.live]:
+                del store[key]
         self.pending = [
             pending
             for pending in self.pending
@@ -159,14 +166,13 @@ class PlaybackEngine:
                 listeners[pending.visit.token] = Listener(pending.visit, now_ms)
                 events.append(
                     Event(
-                        "playback.late_arrival" if pending.late else "playback.started",
+                        "playback.started",
                         pending.visit.token,
                         pending.visit.journey,
                         pending.visit.generation,
                         trigger.visit.language,
                         playback_id,
                         clip.content_version,
-                        wait_ms=max(0, now_ms - pending.arrived_ms),
                     )
                 )
             self.current = Playback(
@@ -192,7 +198,7 @@ class PlaybackEngine:
                 continue
             if listener.above_ms / total >= self.heard_share:
                 listener.credited = True
-                self.heard[listener.visit.token] = True
+                self.heard[(listener.visit.token, listener.visit.journey)] = True
                 events.append(
                     Event(
                         "whisper.heard",
@@ -210,7 +216,7 @@ class PlaybackEngine:
         assert self.current is not None
         if served:
             for listener in self.current.listeners.values():
-                self.served[listener.visit.token] = True
+                self.served[(listener.visit.token, listener.visit.journey)] = True
         self.current = None
 
     def _listening(self, zone: str, presence: Presence, token: str, now_ms: int) -> bool:
@@ -234,10 +240,10 @@ class PlaybackEngine:
         if not light_on:
             self.light = "off"
         elif any(
-            self.heard.get(token)
+            self.heard.get((token, journey))
             and token in presence.tracked(now_ms)
             and (presence.level_of(token, now_ms) or -1000) >= self.settings.listen_level
-            for token in self.heard
+            for token, journey in self.heard
         ):
             self.light = "heard"
         elif self.current is not None:

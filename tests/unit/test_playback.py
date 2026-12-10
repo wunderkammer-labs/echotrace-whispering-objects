@@ -98,12 +98,11 @@ def test_a_late_arrival_is_replayed_at_the_end_of_the_playback() -> None:
     run(drive, presence, first, 0, 2000)
     both = visits(t1="en", t2="en")
     early = run(drive, presence, both, 2_100, 9_900)
-    assert "playback.late_arrival" not in kinds(early)
+    assert "playback.started" not in kinds(early)
     events = run(drive, presence, both, 10_000, 10_000)
-    late = [event for event in events if event.kind == "playback.late_arrival"]
-    assert len(late) == 1
-    assert late[0].token == "t2"
-    assert late[0].wait_ms >= 7_000
+    started = [event for event in events if event.kind == "playback.started"]
+    assert len(started) == 1
+    assert started[0].token == "t2"
     assert drive.current is not None
     assert list(drive.current.listeners) == ["t2"]
 
@@ -136,11 +135,29 @@ def test_returning_after_hearing_replays_without_waiting() -> None:
     presence = Presence()
     people = visits(t1="en")
     run(drive, presence, people, 0, 6_000)
-    assert drive.heard.get("t1") is True
+    assert drive.heard.get(("t1", "j-t1")) is True
     run(drive, presence, people, 6_100, 7_000, level=FAR)
     assert drive.current is None
     events = run(drive, presence, people, 7_100, 7_400)
     assert kinds(events).count("playback.started") == 1
+
+
+def test_a_token_reused_for_a_new_journey_is_noticed_again() -> None:
+    drive = engine()
+    presence = Presence()
+    presence.seen("t1", NEAR, 0)
+    first = {"t1": Visit("t1", "j1", 1, "en")}
+    events = []
+    for now in range(0, 101, 50):
+        presence.seen("t1", NEAR, now)
+        events.extend(drive.update(now, LISTEN, presence, first, CLIPS, True))
+    assert [event.kind for event in events].count("notice") == 1
+    second = {"t1": Visit("t1", "j2", 1, "en")}
+    events = []
+    for now in range(150, 251, 50):
+        presence.seen("t1", NEAR, now)
+        events.extend(drive.update(now, LISTEN, presence, second, CLIPS, True))
+    assert [event.kind for event in events].count("notice") == 1
 
 
 def test_a_staying_token_never_loops() -> None:

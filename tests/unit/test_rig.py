@@ -40,7 +40,8 @@ def test_two_languages_take_turns_in_simulation(tmp_path: Path) -> None:
 
 def test_a_late_arrival_is_replayed_in_simulation(tmp_path: Path) -> None:
     outcomes = run(TRACES / "late-arrival.trace", tmp_path)
-    assert "playback.late_arrival" in [line.split()[2] for line in outcomes]
+    started = [line for line in outcomes if line.split()[2] == "playback.started"]
+    assert len(started) == 2
 
 
 def test_a_lost_link_silences_the_node(tmp_path: Path) -> None:
