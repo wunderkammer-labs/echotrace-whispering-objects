@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from uuid import uuid4
 
 from nodes.zones import LEAN_IN, LISTEN, NOTICE, Presence, ZoneSettings
 
@@ -147,7 +148,7 @@ class PlaybackEngine:
                 else:
                     rest.append(pending)
             self.pending = rest
-            playback_id = f"{trigger.visit.language}:{trigger.visit.journey}:{now_ms}"
+            playback_id = str(uuid4())
             listeners: dict[str, Listener] = {}
             for pending in same:
                 listeners[pending.visit.token] = Listener(pending.visit, now_ms)

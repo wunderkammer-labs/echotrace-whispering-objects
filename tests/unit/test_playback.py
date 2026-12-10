@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from nodes.playback import Clip, Event, PlaybackEngine, Visit
 from nodes.zones import LEAN_IN, LISTEN, NOTICE, Presence, ZoneSettings
 
@@ -48,6 +50,13 @@ def test_a_token_in_listen_starts_one_playback() -> None:
     assert kinds(events).count("playback.started") == 1
     assert kinds(events).count("notice") == 1
     assert drive.light == "playing"
+
+
+def test_the_playback_id_is_a_canonical_uuid() -> None:
+    drive = engine()
+    events = run(drive, Presence(), visits(t1="en"), 0, 100)
+    started = [event for event in events if event.kind == "playback.started"][0]
+    assert started.playback == str(UUID(started.playback))
 
 
 def test_the_light_is_a_murmur_outside_listen() -> None:
