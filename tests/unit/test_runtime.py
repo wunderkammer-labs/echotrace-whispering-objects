@@ -110,6 +110,27 @@ def test_the_audible_check_plays_the_object_whisper(tmp_path: Path) -> None:
     assert mixer.speaking is True
 
 
+def test_a_bad_settings_order_is_ignored(tmp_path: Path) -> None:
+    runtime, _, _, _ = build(tmp_path)
+    runtime.apply({"notice_mm": 500, "lean_mm": 1200, "listen_mm": 700})
+    assert runtime.settings == ZoneSettings()
+
+
+def test_the_heard_share_comes_from_the_deployment(tmp_path: Path) -> None:
+    runtime, endpoint, mixer, _ = build(tmp_path)
+    configured = Runtime(
+        endpoint,
+        ZoneSettings(),
+        Injected(),
+        mixer,
+        NullLight(),
+        ContentCache(tmp_path),
+        heard_share=0.25,
+    )
+    assert configured.engine.heard_share == 0.25
+    assert runtime.engine.heard_share == 0.6
+
+
 def test_content_is_loaded_from_the_cache(tmp_path: Path) -> None:
     runtime, _, _, _ = build(tmp_path)
     runtime.refresh()

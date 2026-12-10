@@ -1,3 +1,4 @@
+import wave
 from typing import Protocol
 
 from nodes.audio import Clip as AudioClip
@@ -34,6 +35,7 @@ class Runtime:
         mixer: Mixer,
         light: Light,
         cache: ContentCache,
+        heard_share: float = 0.6,
     ) -> None:
         self.endpoint = endpoint
         self.source = source
@@ -43,14 +45,17 @@ class Runtime:
         self.settings = settings
         self.presence = Presence()
         self.zones = ZoneModel(settings, self.presence)
-        self.engine = PlaybackEngine(settings)
+        self.engine = PlaybackEngine(settings, heard_share)
         self.clips: dict[str, PlaybackClip] = {}
         self.audio: dict[str, AudioClip] = {}
         self.murmurs: dict[str, AudioClip] = {}
         self.signature: tuple[tuple[object, ...], ...] = ()
 
     def apply(self, settings: dict[str, object] | None) -> None:
-        zone_settings = ZoneSettings.from_sync(settings)
+        try:
+            zone_settings = ZoneSettings.from_sync(settings)
+        except ValueError:
+            return
         if zone_settings != self.settings:
             self.settings = zone_settings
             self.zones.settings = zone_settings
@@ -87,6 +92,13 @@ class Runtime:
                 murmurs[language] = murmur
         self.clips, self.audio, self.murmurs = clips, audio, murmurs
         self.signature = signature
+        needed = {
+            value
+            for row in self.endpoint.manifest
+            for key in ("audio_digest", "murmur_digest")
+            if isinstance(value := row.get(key), str)
+        }
+        self.cache.evict(keep=needed)
 
     def tick(self, now_ms: int) -> None:
         self.refresh()
@@ -102,7 +114,7 @@ class Runtime:
         events = self.engine.update(
             now_ms, zone, self.presence, visits, self.clips, permitted, light_on
         )
-        self._audio(zone, previous)
+        self._audio(now_ms, zone, previous)
         self.light.show(self.engine.light)
         self.mixer.pump(now_ms)
         for event in events:
@@ -132,7 +144,7 @@ class Runtime:
         self.mixer.play(self.audio[language])
         return "played"
 
-    def _audio(self, zone: str, previous: object) -> None:
+    def _audio(self, now_ms: int, zone: str, previous: object) -> None:
         current = self.engine.current
         if current is not None and previous is None:
             self.mixer.set_murmur(None)
@@ -142,18 +154,22 @@ class Runtime:
         elif current is None and previous is not None:
             self.mixer.stop(1500)
         if current is None:
-            language = self._nearest_language()
+            language = self._nearest_language(now_ms)
             murmur = self.murmurs.get(language) if language is not None else None
             self.mixer.set_murmur(murmur if zone in {NOTICE, LEAN_IN} else None)
 
-    def _nearest_language(self) -> str | None:
-        candidates = sorted(self.endpoint.visits)
-        for token in candidates:
-            row = self.endpoint.visits[token]
+    def _nearest_language(self, now_ms: int) -> str | None:
+        best: tuple[float, str] | None = None
+        for token, row in self.endpoint.visits.items():
             language = row.get("language")
-            if isinstance(language, str) and language in self.murmurs:
-                return language
-        return None
+            level = self.presence.level_of(token, now_ms)
+            if not isinstance(language, str) or level is None:
+                continue
+            if language not in self.murmurs:
+                continue
+            if best is None or level > best[0]:
+                best = (level, language)
+        return None if best is None else best[1]
 
     def _load(self, digest: object) -> AudioClip | None:
         if not isinstance(digest, str):
@@ -163,7 +179,7 @@ class Runtime:
             return None
         try:
             return AudioClip.load(path)
-        except (ValueError, OSError):
+        except (ValueError, OSError, wave.Error):
             return None
 
     def _emit(self, event: Event, now_ms: int) -> None:
