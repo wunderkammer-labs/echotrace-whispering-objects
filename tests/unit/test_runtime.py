@@ -154,3 +154,28 @@ def test_content_is_loaded_from_the_cache(tmp_path: Path) -> None:
     assert "en" in runtime.clips
     assert isinstance(runtime.clips["en"].duration_ms, int)
     assert runtime.clips["en"].duration_ms > 0
+
+
+def test_a_token_that_is_not_checked_out_never_wakes_the_object(tmp_path: Path) -> None:
+    runtime, endpoint, mixer, source = build(tmp_path)
+    source.set(500)
+    for now in range(0, 3001, 100):
+        runtime.beacon("stranger", NEAR, now)
+        runtime.tick(now)
+    assert runtime.zones.zone == "silent"
+    assert mixer.murmur is None
+    assert runtime.engine.light == "off"
+    assert endpoint.events == []
+
+
+def test_a_token_checked_in_mid_visit_stops_counting(tmp_path: Path) -> None:
+    runtime, endpoint, mixer, source = build(tmp_path)
+    source.set(2500)
+    drive(runtime, source, 300)
+    assert runtime.zones.zone == "notice"
+    endpoint.visits.clear()
+    for now in range(400, 4001, 100):
+        runtime.beacon("beacon-1", NEAR, now)
+        runtime.tick(now)
+    assert runtime.zones.zone == "silent"
+    assert mixer.murmur is None

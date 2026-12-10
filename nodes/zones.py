@@ -85,6 +85,11 @@ class Presence:
         level = float(rssi) if current is None else ALPHA * rssi + (1 - ALPHA) * current.level
         self.beacons[token] = Beacon(level, now_ms)
 
+    def keep(self, tokens: set[str]) -> None:
+        self.beacons = {
+            token: beacon for token, beacon in self.beacons.items() if token in tokens
+        }
+
     def tracked(self, now_ms: int) -> dict[str, Beacon]:
         live = {
             token: beacon

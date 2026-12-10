@@ -65,7 +65,8 @@ class Runtime:
             self.mixer.volume = volume
 
     def beacon(self, token: str, rssi: float, now_ms: int) -> None:
-        self.presence.seen(token, rssi, now_ms)
+        if token in self.endpoint.visits:
+            self.presence.seen(token, rssi, now_ms)
 
     def refresh(self) -> None:
         signature = tuple(
@@ -104,6 +105,7 @@ class Runtime:
 
     def tick(self, now_ms: int) -> None:
         self.refresh()
+        self.presence.keep(set(self.endpoint.visits))
         reading = self.source.read_mm()
         self.zones.reading(FAR_READING_MM if reading is None else reading, now_ms)
         zone = self.zones.update(now_ms)
