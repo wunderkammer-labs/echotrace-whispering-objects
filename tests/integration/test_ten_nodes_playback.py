@@ -51,8 +51,8 @@ def seed(db: sqlite3.Connection, story: str) -> list[str]:
     db.execute("INSERT INTO object_node VALUES (?, 'node-00')", (mystery,))
     for purpose, revision in (("general", 103), ("conclusion", 104)):
         db.execute(
-            "INSERT INTO content_revision VALUES (?,?,?,?,?,?,?,NULL,0,1)",
-            (str(UUID(int=revision)), story, mystery, language, purpose, DIGEST, DIGEST),
+            "INSERT INTO content_revision VALUES (?,?,?,?,?,?,?,?,0,1)",
+            (str(UUID(int=revision)), story, mystery, language, purpose, *[DIGEST] * 3),
         )
     tokens: list[str] = []
     for index, node in enumerate(NODES, start=1):
@@ -68,8 +68,17 @@ def seed(db: sqlite3.Connection, story: str) -> list[str]:
         )
         db.execute("INSERT INTO object_node VALUES (?,?)", (object_id, node))
         db.execute(
-            "INSERT INTO content_revision VALUES (?,?,?,?,?,?,?,NULL,0,1)",
-            (str(UUID(int=400 + index)), story, object_id, language, "whisper", DIGEST, DIGEST),
+            "INSERT INTO content_revision VALUES (?,?,?,?,?,?,?,?,0,1)",
+            (
+                str(UUID(int=400 + index)),
+                story,
+                object_id,
+                language,
+                "whisper",
+                DIGEST,
+                DIGEST,
+                DIGEST,
+            ),
         )
         db.execute("INSERT INTO token(id,number) VALUES (?,?)", (token, f"{index:02d}"))
         db.execute(
