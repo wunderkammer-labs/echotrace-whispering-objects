@@ -1,0 +1,33 @@
+# Ten objects, one token each, all playing at once; proves they do not interact.
+0 global open exhibit=1
+0 node-01 distance mm=500
+0 node-01 beacon t1 rssi=-55
+0 node-02 distance mm=500
+0 node-02 beacon t2 rssi=-55
+0 node-03 distance mm=500
+0 node-03 beacon t3 rssi=-55
+0 node-04 distance mm=500
+0 node-04 beacon t4 rssi=-55
+0 node-05 distance mm=500
+0 node-05 beacon t5 rssi=-55
+0 node-06 distance mm=500
+0 node-06 beacon t6 rssi=-55
+0 node-07 distance mm=500
+0 node-07 beacon t7 rssi=-55
+0 node-08 distance mm=500
+0 node-08 beacon t8 rssi=-55
+0 node-09 distance mm=500
+0 node-09 beacon t9 rssi=-55
+0 node-10 distance mm=500
+0 node-10 beacon t10 rssi=-55
+100 node-01 checkout t1 journey=00000001-0000-4000-8000-000000000001 generation=1 lang=en
+100 node-02 checkout t2 journey=00000002-0000-4000-8000-000000000002 generation=1 lang=en
+100 node-03 checkout t3 journey=00000003-0000-4000-8000-000000000003 generation=1 lang=en
+100 node-04 checkout t4 journey=00000004-0000-4000-8000-000000000004 generation=1 lang=en
+100 node-05 checkout t5 journey=00000005-0000-4000-8000-000000000005 generation=1 lang=en
+100 node-06 checkout t6 journey=00000006-0000-4000-8000-000000000006 generation=1 lang=en
+100 node-07 checkout t7 journey=00000007-0000-4000-8000-000000000007 generation=1 lang=en
+100 node-08 checkout t8 journey=00000008-0000-4000-8000-000000000008 generation=1 lang=en
+100 node-09 checkout t9 journey=00000009-0000-4000-8000-000000000009 generation=1 lang=en
+100 node-10 checkout t10 journey=00000010-0000-4000-8000-000000000010 generation=1 lang=en
+12000 global end ms=12000

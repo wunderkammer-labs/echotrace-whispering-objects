@@ -1,0 +1,8 @@
+# A token arriving partway through gets its own replay at the end.
+0 global open exhibit=1
+0 node-01 distance mm=500
+0 node-01 beacon t1 rssi=-55
+200 node-01 checkout t1 journey=33333333-3333-3333-3333-333333333333 generation=1 lang=en
+3000 node-01 beacon t2 rssi=-55
+3100 node-01 checkout t2 journey=44444444-4444-4444-4444-444444444444 generation=1 lang=en
+16000 global end ms=16000

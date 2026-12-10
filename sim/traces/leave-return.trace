@@ -1,0 +1,8 @@
+# A token that has heard leaves and returns, and its whisper replays at once.
+0 global open exhibit=1
+0 node-01 distance mm=500
+0 node-01 beacon t1 rssi=-55
+200 node-01 checkout t1 journey=66666666-6666-6666-6666-666666666666 generation=1 lang=en
+6000 node-01 beacon t1 seen=0
+9500 node-01 beacon t1 rssi=-55
+16000 global end ms=16000

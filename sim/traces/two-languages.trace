@@ -1,0 +1,8 @@
+# Two tokens with different languages at one object take turns.
+0 global open exhibit=1
+0 node-01 distance mm=500
+0 node-01 beacon t1 rssi=-55
+0 node-01 beacon t2 rssi=-55
+200 node-01 checkout t1 journey=11111111-1111-1111-1111-111111111111 generation=1 lang=en
+200 node-01 checkout t2 journey=22222222-2222-2222-2222-222222222222 generation=1 lang=fr
+12000 global end ms=12000
