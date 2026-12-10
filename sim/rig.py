@@ -16,6 +16,7 @@ from nodes.light import NullLight
 from nodes.runtime import Runtime
 from nodes.sense import Beacons, Sense
 from nodes.sensing import Injected
+from nodes.sound import Sound
 from nodes.zones import ZoneSettings
 from sim.trace import Line, load
 
@@ -122,8 +123,7 @@ class Rig:
             runtime = Runtime(
                 endpoint,
                 ZoneSettings(),
-                Mixer(NullOutput()),
-                NullLight(),
+                Sound(Mixer(NullOutput()), NullLight()),
                 ContentCache(self.workdir),
             )
             self.nodes[name] = endpoint
@@ -211,7 +211,8 @@ class Rig:
             sense.step(now)
             runtime.sense(sense.drain())
             runtime.tick(now)
-            audible = not runtime.mixer.silent
+            runtime.sound.step(now)
+            audible = not runtime.sound.silent
             if audible != self.audible.get(name, False):
                 self.audible[name] = audible
                 self.sound.append(f"{now} {name} audio.{'on' if audible else 'silent'}")

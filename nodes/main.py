@@ -21,6 +21,7 @@ from nodes.playback import HEARD_SHARE
 from nodes.runtime import Runtime
 from nodes.sense import Beacons, Sense
 from nodes.sensing import DistanceSource, Injected, open_source
+from nodes.sound import Sound
 from nodes.zones import ZoneSettings
 from shared.mqtt_topics import HUB_CHANNELS, fields, named, topic
 from shared.mqtt_transport import BrokerLink
@@ -89,11 +90,12 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
         source, sensor_fault = open_source(section(cfg, "sensor"))
     sink, audio_fault = open_output(section(cfg, "audio"))
     zone_settings, heard_share = deployment(cfg)
+    sound = Sound(Mixer(sink), build_light(identity, section(cfg, "light")))
+    sound.start()
     runtime = Runtime(
         endpoint,
         zone_settings,
-        Mixer(sink),
-        build_light(identity, section(cfg, "light")),
+        sound,
         cache,
         heard_share,
     )
@@ -161,7 +163,7 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
         if scan is not None:
             scan.stop()
         link.close()
-        runtime.mixer.close()
+        sound.close()
 
 
 def main() -> None:

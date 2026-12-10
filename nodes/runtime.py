@@ -2,12 +2,11 @@ import wave
 from typing import Protocol
 
 from nodes.audio import Clip as AudioClip
-from nodes.audio import Mixer
 from nodes.content import ContentCache
-from nodes.light import Light
 from nodes.playback import Clip as PlaybackClip
 from nodes.playback import Event, PlaybackEngine, Visit
 from nodes.sense import Sample
+from nodes.sound import Sound
 from nodes.zones import LEAN_IN, NOTICE, Presence, ZoneModel, ZoneSettings
 
 STOP_FADE_MS = 1500
@@ -38,14 +37,12 @@ class Runtime:
         self,
         endpoint: Endpoint,
         settings: ZoneSettings,
-        mixer: Mixer,
-        light: Light,
+        sound: Sound,
         cache: ContentCache,
         heard_share: float = 0.6,
     ) -> None:
         self.endpoint = endpoint
-        self.mixer = mixer
-        self.light = light
+        self.sound = sound
         self.cache = cache
         self.settings = settings
         self.presence = Presence()
@@ -69,7 +66,7 @@ class Runtime:
             self.engine.settings = zone_settings
         volume = (settings or {}).get("volume")
         if type(volume) is int and 0 <= volume <= 100:
-            self.mixer.volume = volume
+            self.sound.volume(volume)
 
     def sense(self, samples: list[Sample]) -> None:
         for sample in samples:
@@ -137,8 +134,7 @@ class Runtime:
             now_ms, zone, self.presence, visits, self.clips, holding, light_on, starting
         )
         self._audio(now_ms, zone, previous, holding, starting)
-        self.light.show(self.engine.light)
-        self.mixer.pump(now_ms)
+        self.sound.show(self.engine.light)
         for event in events:
             self._emit(event, now_ms)
 
@@ -162,8 +158,8 @@ class Runtime:
         language = next(iter(self.audio), None)
         if language is None:
             return "failed"
-        self.mixer.set_murmur(None)
-        self.mixer.play(self.audio[language])
+        self.sound.murmur(None)
+        self.sound.play(self.audio[language])
         return "played"
 
     def _audio(
@@ -174,9 +170,9 @@ class Runtime:
             clip = None if current is None else self.audio.get(current.language)
             if clip is not None:
                 self.in_use = {clip.path.name}
-                self.mixer.play(clip)
+                self.sound.play(clip)
             else:
-                self.mixer.stop(STOP_FADE_MS)
+                self.sound.stop(STOP_FADE_MS)
                 self.in_use = set()
                 self._evict()
         gain = {NOTICE: NOTICE_MURMUR_GAIN, LEAN_IN: LEAN_IN_MURMUR_GAIN}.get(zone)
@@ -184,10 +180,10 @@ class Runtime:
         murmur = self.murmurs.get(language) if language is not None else None
         wanted = holding and (starting or self.murmuring) and current is None
         if wanted and murmur is not None and gain is not None:
-            self.mixer.set_murmur(murmur, gain)
+            self.sound.murmur(murmur, gain)
             self.murmuring = True
         else:
-            self.mixer.set_murmur(None)
+            self.sound.murmur(None)
             self.murmuring = False
 
     def _nearest_language(self, now_ms: int) -> str | None:

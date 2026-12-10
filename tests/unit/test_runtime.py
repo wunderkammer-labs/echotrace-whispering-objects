@@ -8,6 +8,7 @@ from nodes.light import NullLight
 from nodes.runtime import LEAN_IN_MURMUR_GAIN, NOTICE_MURMUR_GAIN, Runtime
 from nodes.sense import Sample
 from nodes.sensing import Injected
+from nodes.sound import Sound
 from nodes.zones import FAR_READING_MM, ZoneSettings
 from tests.unit.test_audio import write_wav
 
@@ -68,7 +69,7 @@ def build(tmp_path: Path) -> tuple[Runtime, FakeEndpoint, Mixer, Injected]:
     source = Injected()
     mixer = Mixer(NullOutput())
     light = NullLight()
-    runtime = Runtime(endpoint, ZoneSettings(), mixer, light, cache)
+    runtime = Runtime(endpoint, ZoneSettings(), Sound(mixer, light), cache)
     return runtime, endpoint, mixer, source
 
 
@@ -76,6 +77,7 @@ def step(runtime: Runtime, source: Injected, now: int) -> None:
     reading = source.read_mm()
     runtime.sense([Sample(now, None, float(FAR_READING_MM if reading is None else reading))])
     runtime.tick(now)
+    runtime.sound.step(now)
 
 
 def drive(runtime: Runtime, source: Injected, until_ms: int) -> None:
@@ -118,6 +120,7 @@ def test_losing_permission_fades_the_audio(tmp_path: Path) -> None:
 def test_the_audible_check_plays_the_object_whisper(tmp_path: Path) -> None:
     runtime, _, mixer, _ = build(tmp_path)
     assert runtime.audible("anything") == "played"
+    runtime.sound.step(20)
     assert mixer.speaking is True
 
 
@@ -132,8 +135,7 @@ def test_the_heard_share_comes_from_the_deployment(tmp_path: Path) -> None:
     configured = Runtime(
         endpoint,
         ZoneSettings(),
-        mixer,
-        NullLight(),
+        Sound(mixer, NullLight()),
         ContentCache(tmp_path),
         heard_share=0.25,
     )
