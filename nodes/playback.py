@@ -27,6 +27,7 @@ class Listener:
     started_ms: int
     above_ms: int = 0
     credited: bool = False
+    left: bool = False
 
 
 @dataclass
@@ -70,6 +71,7 @@ class PlaybackEngine:
         self.served: dict[tuple[str, str], bool] = {}
         self.noticed: dict[tuple[str, str], str] = {}
         self.live: set[tuple[str, str]] = set()
+        self.waited: set[tuple[str, str]] = set()
         self.light = "off"
         self.last_tick: int | None = None
 
@@ -131,12 +133,14 @@ class PlaybackEngine:
                 if self._away(zone, presence, token, now_ms):
                     self.heard[key] = False
                     self.served[key] = False
+                    self._depart(token)
                 continue
             if self._queued(token):
                 continue
             if self.served.get(key):
                 continue
             self.pending.append(Pending(visit))
+            self._late(visit, events)
         for store in (self.heard, self.served, self.noticed):
             for key in [key for key in store if key not in self.live]:
                 del store[key]
@@ -145,6 +149,30 @@ class PlaybackEngine:
             for pending in self.pending
             if self._listening(zone, presence, pending.visit.token, now_ms)
         ]
+
+    def _depart(self, token: str) -> None:
+        if self.current is not None and token in self.current.listeners:
+            self.current.listeners[token].left = True
+
+    def _late(self, visit: Visit, events: list[Event]) -> None:
+        current = self.current
+        if current is None or visit.token in current.listeners:
+            return
+        key = (current.playback_id, visit.journey)
+        if key in self.waited:
+            return
+        self.waited.add(key)
+        events.append(
+            Event(
+                "playback.late_arrival",
+                visit.token,
+                visit.journey,
+                visit.generation,
+                current.language,
+                current.playback_id,
+                current.version,
+            )
+        )
 
     def _start(self, now_ms: int, clips: dict[str, Clip], events: list[Event]) -> None:
         while self.pending:
@@ -216,7 +244,9 @@ class PlaybackEngine:
         assert self.current is not None
         if served:
             for listener in self.current.listeners.values():
-                self.served[(listener.visit.token, listener.visit.journey)] = True
+                if not listener.left:
+                    self.served[(listener.visit.token, listener.visit.journey)] = True
+        self.waited = {key for key in self.waited if key[0] != self.current.playback_id}
         self.current = None
 
     def _listening(self, zone: str, presence: Presence, token: str, now_ms: int) -> bool:
@@ -232,7 +262,8 @@ class PlaybackEngine:
         return level is None or level < self.settings.listen_level - LEAVE_HYSTERESIS_DB
 
     def _queued(self, token: str) -> bool:
-        if self.current is not None and token in self.current.listeners:
+        listener = None if self.current is None else self.current.listeners.get(token)
+        if listener is not None and not listener.left:
             return True
         return any(pending.visit.token == token for pending in self.pending)
 

@@ -99,6 +99,10 @@ def test_a_late_arrival_is_replayed_at_the_end_of_the_playback() -> None:
     both = visits(t1="en", t2="en")
     early = run(drive, presence, both, 2_100, 9_900)
     assert "playback.started" not in kinds(early)
+    waits = [event for event in early if event.kind == "playback.late_arrival"]
+    assert [(event.token, event.language) for event in waits] == [("t2", "en")]
+    assert drive.current is not None
+    assert waits[0].playback == drive.current.playback_id
     events = run(drive, presence, both, 10_000, 10_000)
     started = [event for event in events if event.kind == "playback.started"]
     assert len(started) == 1
@@ -193,3 +197,32 @@ def test_the_light_switch_is_honoured() -> None:
     presence.seen("t1", NEAR, 0)
     drive.update(0, LEAN_IN, presence, visits(t1="en"), CLIPS, True, light_on=False)
     assert drive.light == "off"
+
+
+def test_a_late_arrival_is_reported_once_even_if_it_steps_away_and_back() -> None:
+    drive = engine()
+    presence = Presence()
+    run(drive, presence, visits(t1="en"), 0, 2000)
+    both = visits(t1="en", t2="en")
+    events = run(drive, presence, both, 2_100, 3_000)
+    for now in range(3_100, 4_100, 100):
+        presence.seen("t1", NEAR, now)
+        presence.seen("t2", FAR, now)
+        events.extend(drive.update(now, LISTEN, presence, both, CLIPS, True))
+    events.extend(run(drive, presence, both, 4_100, 9_900))
+    assert kinds(events).count("playback.late_arrival") == 1
+
+
+def test_a_listener_who_steps_away_mid_playback_is_replayed_on_return() -> None:
+    drive = engine()
+    presence = Presence()
+    both = visits(t1="en", t2="en")
+    run(drive, presence, both, 0, 1000)
+    for now in range(1_100, 3_000, 100):
+        presence.seen("t1", NEAR, now)
+        presence.seen("t2", FAR, now)
+        drive.update(now, LISTEN, presence, both, CLIPS, True)
+    events = run(drive, presence, both, 3_000, 10_000)
+    assert "playback.late_arrival" not in kinds(events)
+    started = [event for event in events if event.kind == "playback.started"]
+    assert [event.token for event in started] == ["t2"]

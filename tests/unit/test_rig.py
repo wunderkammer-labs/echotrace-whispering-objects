@@ -42,6 +42,9 @@ def test_a_late_arrival_is_replayed_in_simulation(tmp_path: Path) -> None:
     outcomes = run(TRACES / "late-arrival.trace", tmp_path)
     started = [line for line in outcomes if line.split()[2] == "playback.started"]
     assert len(started) == 2
+    waits = [line for line in outcomes if line.split()[2] == "playback.late_arrival"]
+    assert len(waits) == 1
+    assert waits[0].split()[3] == started[1].split()[3]
 
 
 def test_a_lost_link_silences_the_node(tmp_path: Path) -> None:
