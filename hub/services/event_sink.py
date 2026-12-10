@@ -15,6 +15,7 @@ from shared.mqtt_topics import Envelope, identifier, integer
 
 RETRY_MS = 30_000
 EARLY_MS = 500
+PERMIT_EARLY_MS = 500
 RECEIPT_MS = 120_000
 REASONS = frozenset(
     {"conflict", "closed", "stale_scope", "stale", "no_visit", "no_permission", "outside_window"}
@@ -80,8 +81,15 @@ class EventSink:
             if context is None or context["story_id"] != current["story_id"]:
                 raise EventRefused("no_visit", "No matching current journey and assigned object")
             occurred = self.occurrence(event.body.get("occurrence_ms"), state, received)
-            if state["permit_gate"] != current["gate_rev"] or not (
-                state["permit_from_ms"] <= occurred.mono_ms < state["permit_until_ms"]
+            permit_from = state["permit_from_ms"]
+            if (
+                state["permit_gate"] != current["gate_rev"]
+                or permit_from is None
+                or not (
+                    permit_from - PERMIT_EARLY_MS
+                    <= occurred.mono_ms
+                    < state["permit_until_ms"]
+                )
             ):
                 raise EventRefused("no_permission", "Event has no matching playback permission")
             self.project(event, context, occurred, received, current["timezone"])
