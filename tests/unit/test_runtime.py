@@ -1,0 +1,118 @@
+from array import array
+from pathlib import Path
+from uuid import UUID, uuid4
+
+from nodes.audio import RATE, Mixer, NullOutput
+from nodes.content import ContentCache, digest_of
+from nodes.light import NullLight
+from nodes.runtime import Runtime
+from nodes.sensing import Injected
+from nodes.zones import ZoneSettings
+from tests.unit.test_audio import write_wav
+
+NEAR = -60.0
+
+
+class FakeEndpoint:
+    def __init__(self, audio_digest: str, murmur_digest: str | None) -> None:
+        self.object_id: str | None = str(UUID(int=7))
+        self.story: str | None = str(UUID(int=8))
+        self.epochs: dict[str, int] = {"gate_rev": 1}
+        self.visits: dict[str, dict[str, object]] = {}
+        self.settings: dict[str, object] | None = {"light": True}
+        self.manifest: tuple[dict[str, object], ...] = (
+            {
+                "id": str(UUID(int=9)),
+                "language_id": "en",
+                "purpose": "whisper",
+                "audio_digest": audio_digest,
+                "murmur_digest": murmur_digest,
+            },
+        )
+        self.events: list[tuple[str, dict[str, object], dict[str, object]]] = []
+        self.permitted = True
+
+    def queue_event(
+        self, kind: str, scope: dict[str, object], body: dict[str, object], now_ms: int
+    ) -> None:
+        self.events.append((kind, scope, body))
+
+    def may_continue(self, journey: str, now_ms: int) -> bool:
+        return self.permitted
+
+    def audible(self, object_id: str) -> str:
+        return "failed"
+
+
+def build(tmp_path: Path) -> tuple[Runtime, FakeEndpoint, Mixer, Injected]:
+    cache = ContentCache(tmp_path)
+    samples = array("h", [1000] * (RATE // 2))
+    whisper = write_wav(tmp_path / "whisper.wav", samples)
+    audio_digest = digest_of(whisper.read_bytes())
+    cache.store(audio_digest, whisper.read_bytes())
+    murmur = write_wav(tmp_path / "murmur.wav", samples)
+    murmur_digest = digest_of(murmur.read_bytes())
+    cache.store(murmur_digest, murmur.read_bytes())
+    endpoint = FakeEndpoint(audio_digest, murmur_digest)
+    endpoint.visits["beacon-1"] = {
+        "beacon": "beacon-1",
+        "journey": str(uuid4()),
+        "generation": 1,
+        "language": "en",
+    }
+    source = Injected()
+    mixer = Mixer(NullOutput())
+    light = NullLight()
+    runtime = Runtime(endpoint, ZoneSettings(), source, mixer, light, cache)
+    return runtime, endpoint, mixer, source
+
+
+def drive(runtime: Runtime, source: Injected, until_ms: int) -> None:
+    for now in range(0, until_ms + 1, 100):
+        runtime.beacon("beacon-1", NEAR, now)
+        runtime.tick(now)
+
+
+def test_a_listener_in_range_starts_playback_and_reports_it(tmp_path: Path) -> None:
+    runtime, endpoint, mixer, source = build(tmp_path)
+    source.set(500)
+    drive(runtime, source, 1600)
+    assert mixer.speaking is True
+    kinds = [kind for kind, _, _ in endpoint.events]
+    assert "playback.started" in kinds
+    started = [body for kind, _, body in endpoint.events if kind == "playback.started"][0]
+    assert started["object"] == endpoint.object_id
+    assert started["language"] == "en"
+    assert "playback" in started and "version" in started
+
+
+def test_the_murmur_plays_in_the_notice_zone(tmp_path: Path) -> None:
+    runtime, _, mixer, source = build(tmp_path)
+    source.set(2500)
+    drive(runtime, source, 300)
+    assert mixer.murmur is not None
+    assert runtime.engine.light == "murmur"
+
+
+def test_losing_permission_fades_the_audio(tmp_path: Path) -> None:
+    runtime, endpoint, mixer, source = build(tmp_path)
+    source.set(500)
+    drive(runtime, source, 1600)
+    endpoint.permitted = False
+    runtime.beacon("beacon-1", NEAR, 1700)
+    runtime.tick(1700)
+    assert mixer.fade_left_ms > 0
+
+
+def test_the_audible_check_plays_the_object_whisper(tmp_path: Path) -> None:
+    runtime, _, mixer, _ = build(tmp_path)
+    assert runtime.audible("anything") == "played"
+    assert mixer.speaking is True
+
+
+def test_content_is_loaded_from_the_cache(tmp_path: Path) -> None:
+    runtime, _, _, _ = build(tmp_path)
+    runtime.refresh()
+    assert "en" in runtime.clips
+    assert isinstance(runtime.clips["en"].duration_ms, int)
+    assert runtime.clips["en"].duration_ms > 0
