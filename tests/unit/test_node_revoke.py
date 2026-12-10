@@ -1,0 +1,84 @@
+from uuid import uuid4
+
+from nodes.endpoint import NodeEndpoint
+from shared.mqtt_topics import message
+from shared.snapshot_pages import pages
+
+
+def deliver(
+    node: NodeEndpoint,
+    boot: str,
+    recovery: str,
+    sequence: int,
+    kind: str,
+    body: dict[str, object],
+) -> None:
+    scope: dict[str, object] = {
+        "recovery": recovery,
+        "connection": node.nonce,
+        "hub_boot": boot,
+    }
+    packet = message("hub", boot, sequence, kind, scope, body)
+    node.receive(f"node/n1/{kind.replace('.', '/')}", packet.encode(), 1_000)
+
+
+def synced() -> tuple[NodeEndpoint, str, str, str]:
+    sent: list[tuple[str, bytes, int]] = []
+    node = NodeEndpoint("n1", lambda path, data, qos: sent.append((path, data, qos)))
+    node.nonce = str(uuid4())
+    boot, recovery, journey = (str(uuid4()) for _ in range(3))
+    body = {
+        "story": str(uuid4()),
+        "object": str(uuid4()),
+        "gate_rev": 1,
+        "eligibility_epoch": 1,
+        "settings_epoch": 0,
+        "content_epoch": 0,
+        "exhibit": "open",
+        "settings": None,
+        "manifest": [],
+        "eligible_visits": [
+            {
+                "beacon": "t1",
+                "journey": journey,
+                "generation": 1,
+                "language": str(uuid4()),
+                "eligibility_epoch": 1,
+            }
+        ],
+    }
+    deliver(node, boot, recovery, 1, "sync", pages(body)[0])
+    return node, boot, recovery, journey
+
+
+def granted() -> tuple[NodeEndpoint, str, str, str]:
+    node, boot, recovery, journey = synced()
+    request = node.lease.request(1_000)
+    deliver(
+        node,
+        boot,
+        recovery,
+        2,
+        "lease.reply",
+        {
+            "nonce": request["nonce"],
+            "gate_rev": 1,
+            "eligibility_epoch": 1,
+            "valid_ms": 5_000,
+        },
+    )
+    return node, boot, recovery, journey
+
+
+def test_a_revoke_stops_new_playback_for_the_journey() -> None:
+    node, boot, recovery, journey = granted()
+    assert node.may_continue(journey, 1_100) is True
+    deliver(node, boot, recovery, 3, "command.revoke", {"gate_rev": 2, "eligibility_epoch": 2})
+    assert node.may_continue(journey, 1_200) is False
+    assert node.eligible == set()
+
+
+def test_a_lease_deadline_stops_playback_without_a_revoke() -> None:
+    node, _, _, journey = granted()
+    assert node.may_continue(journey, 5_999) is True
+    assert node.may_continue(journey, 6_000) is False
