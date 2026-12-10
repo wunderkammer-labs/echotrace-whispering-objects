@@ -1,5 +1,6 @@
 import hashlib
 import os
+from collections.abc import Iterable
 from pathlib import Path
 
 CAP_BYTES = 1 << 30
@@ -24,14 +25,24 @@ class ContentCache:
         self.root.mkdir(parents=True, exist_ok=True)
 
     def store(self, digest: str, data: bytes) -> Path:
+        return self.receive(digest, [data])
+
+    def receive(self, digest: str, chunks: Iterable[bytes]) -> Path:
         if not self._valid(digest):
             raise ValueError("Invalid content digest")
-        if digest_of(data) != digest:
-            raise ValueError("Content digest does not match its bytes")
         target = self.root / digest
         temporary = self.root / f".{digest}.part"
-        temporary.write_bytes(data)
-        os.replace(temporary, target)
+        checksum = hashlib.sha256()
+        try:
+            with temporary.open("wb") as staged:
+                for chunk in chunks:
+                    checksum.update(chunk)
+                    staged.write(chunk)
+            if checksum.hexdigest() != digest:
+                raise ValueError("Content digest does not match its bytes")
+            os.replace(temporary, target)
+        finally:
+            temporary.unlink(missing_ok=True)
         return target
 
     def path(self, digest: str) -> Path | None:

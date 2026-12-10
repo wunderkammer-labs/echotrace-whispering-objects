@@ -209,4 +209,4 @@ def test_nginx_separates_public_http_staff_and_private_node_media(
                     Path(node.certificate),
                     Path(node.key),
                 )
-                assert fetcher(digest) == media
+                assert b"".join(fetcher(digest)) == media

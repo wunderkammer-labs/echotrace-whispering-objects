@@ -1,18 +1,19 @@
 import ssl
-import urllib.error
+import time
 import urllib.request
-from collections.abc import Callable
+from collections import deque
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
-from typing import Protocol
+from threading import Event, Thread
 
 from nodes.content import ContentCache
 
 TIMEOUT_S = 10
-MAX_BYTES = 16 << 20
+CHUNK_BYTES = 64 << 10
+WORKER_MS = 1000
 
-
-class Fetch(Protocol):
-    def __call__(self, digest: str) -> bytes | None: ...
+Fetch = Callable[[str], Iterable[bytes]]
+Manifest = tuple[dict[str, object], ...]
 
 
 class MediaFetch:
@@ -27,19 +28,14 @@ class MediaFetch:
         self.context = ssl.create_default_context(cafile=str(ca))
         self.context.load_cert_chain(str(certificate), str(key))
 
-    def __call__(self, digest: str) -> bytes | None:
+    def __call__(self, digest: str) -> Iterator[bytes]:
         request = urllib.request.Request(f"{self.base_url}/node/v1/content/{digest}")
-        try:
-            with urllib.request.urlopen(request, context=self.context, timeout=TIMEOUT_S) as reply:
-                data: bytes = reply.read(MAX_BYTES + 1)
-        except (urllib.error.URLError, OSError):
-            return None
-        if len(data) > MAX_BYTES:
-            return None
-        return data
+        with urllib.request.urlopen(request, context=self.context, timeout=TIMEOUT_S) as reply:
+            while chunk := reply.read(CHUNK_BYTES):
+                yield chunk
 
 
-def wanted(manifest: tuple[dict[str, object], ...]) -> list[str]:
+def wanted(manifest: Manifest) -> list[str]:
     digests: list[str] = []
     for row in manifest:
         for key in ("audio_digest", "murmur_digest"):
@@ -49,22 +45,15 @@ def wanted(manifest: tuple[dict[str, object], ...]) -> list[str]:
     return digests
 
 
-def sync(
-    cache: ContentCache,
-    manifest: tuple[dict[str, object], ...],
-    fetch: Callable[[str], bytes | None],
-) -> list[str]:
+def sync(cache: ContentCache, manifest: Manifest, fetch: Fetch) -> list[str]:
     verified: list[str] = []
     for digest in wanted(manifest):
         if cache.path(digest) is not None:
             verified.append(digest)
             continue
-        data = fetch(digest)
-        if data is None:
-            continue
         try:
-            cache.store(digest, data)
-        except ValueError:
+            cache.receive(digest, fetch(digest))
+        except (OSError, ValueError):
             continue
         verified.append(digest)
     return verified
@@ -74,7 +63,7 @@ class ContentPoller:
     def __init__(
         self,
         cache: ContentCache,
-        fetch: Callable[[str], bytes | None],
+        fetch: Fetch,
         interval_ms: int = 60_000,
     ) -> None:
         self.cache = cache
@@ -83,9 +72,7 @@ class ContentPoller:
         self.epoch: object = None
         self.next_ms = 0
 
-    def update(
-        self, now_ms: int, manifest: tuple[dict[str, object], ...], epoch: object
-    ) -> list[str]:
+    def update(self, now_ms: int, manifest: Manifest, epoch: object) -> list[str]:
         missing = [
             digest for digest in wanted(manifest) if self.cache.path(digest) is None
         ]
@@ -96,3 +83,36 @@ class ContentPoller:
         self.epoch = epoch
         self.next_ms = now_ms + self.interval_ms
         return sync(self.cache, manifest, self.fetch)
+
+
+class ContentWorker:
+    def __init__(self, poller: ContentPoller) -> None:
+        self.poller = poller
+        self.requests: deque[tuple[Manifest, object]] = deque(maxlen=1)
+        self.latest: tuple[Manifest, object] | None = None
+        self.verified: list[str] = []
+        self.stop_event = Event()
+        self.thread: Thread | None = None
+
+    def want(self, manifest: Manifest, epoch: object) -> None:
+        self.requests.append((manifest, epoch))
+
+    def step(self, now_ms: int) -> None:
+        while self.requests:
+            self.latest = self.requests.popleft()
+        if self.latest is not None:
+            self.verified = self.poller.update(now_ms, *self.latest)
+
+    def start(self) -> None:
+        self.thread = Thread(target=self._run, name="fetch", daemon=True)
+        self.thread.start()
+
+    def stop(self) -> None:
+        self.stop_event.set()
+        if self.thread is not None:
+            self.thread.join(timeout=2)
+
+    def _run(self) -> None:
+        while not self.stop_event.is_set():
+            self.step(time.monotonic_ns() // 1_000_000)
+            self.stop_event.wait(WORKER_MS / 1000)
