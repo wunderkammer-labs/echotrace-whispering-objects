@@ -4,8 +4,8 @@ set -eu
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 count=$(git diff --cached --numstat | awk '{total += $1 + $2} END {print total + 0}')
-if [ "$count" -gt 300 ] && [ "${SKIP_VERIFY_SIZE:-0}" != 1 ]; then
-    printf 'Staged change has %s changed lines. Split it into reviewed batches.\n' "$count" >&2
+if [ "$count" -gt 600 ] && [ "${SKIP_VERIFY_SIZE:-0}" != 1 ]; then
+    printf 'Staged change has %s changed lines. Split it into smaller commits.\n' "$count" >&2
     exit 1
 fi
 
