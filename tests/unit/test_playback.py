@@ -40,6 +40,10 @@ def run(
     return events
 
 
+def pairs(events: list[Event], kind: str) -> list[tuple[str, str]]:
+    return [(event.token, event.language) for event in events if event.kind == kind]
+
+
 def kinds(events: list[Event]) -> list[str]:
     return [event.kind for event in events]
 
@@ -226,3 +230,21 @@ def test_a_listener_who_steps_away_mid_playback_is_replayed_on_return() -> None:
     assert "playback.late_arrival" not in kinds(events)
     started = [event for event in events if event.kind == "playback.started"]
     assert [event.token for event in started] == ["t2"]
+
+
+def test_after_withdrawal_visits_fall_back_to_the_main_language() -> None:
+    drive = engine()
+    presence = Presence()
+    run(drive, presence, visits(t1="fr"), 0, 2000)
+    assert drive.current is not None and drive.current.language == "fr"
+    fallen_back = visits(t1="en", t2="en")
+    events = run(drive, presence, fallen_back, 2_100, 10_000)
+    heard = pairs(events, "whisper.heard")
+    assert heard[0] == ("t1", "fr")
+    assert ("t2", "fr") not in heard
+    started = pairs(events, "playback.started")
+    assert started == [("t2", "en")]
+    run(drive, presence, fallen_back, 10_100, 12_000, level=FAR)
+    events = run(drive, presence, fallen_back, 12_100, 22_500)
+    started = pairs(events, "playback.started")
+    assert ("t1", "en") in started
