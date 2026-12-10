@@ -132,4 +132,5 @@ def test_ten_node_processes_reconcile_inside_the_node_budget(tmp_path: Path) -> 
                                 peaks[child.pid], process.memory_info().rss
                             )
                     time.sleep(0.025)
+    print(f"ten node processes, highest peak {max(peaks.values())} bytes")
     assert max(peaks.values()) < BUDGET_BYTES
