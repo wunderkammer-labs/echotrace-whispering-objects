@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from nodes.content import ContentCache, digest_of, needed
+from nodes.content import ContentCache, digest_of
 
 
 def test_stored_content_is_found_by_its_digest(tmp_path: Path) -> None:
@@ -46,12 +46,3 @@ def test_content_in_use_is_never_evicted(tmp_path: Path) -> None:
     cache.evict(keep={kept})
     assert cache.path(kept) is not None
     assert cache.size() == 100
-
-
-def test_the_manifest_names_what_a_language_needs() -> None:
-    manifest: list[dict[str, object]] = [
-        {"language_id": "en", "audio_digest": "a" * 64, "murmur_digest": "b" * 64},
-        {"language_id": "fr", "audio_digest": "c" * 64, "murmur_digest": None},
-    ]
-    assert needed(manifest, "en") == ["a" * 64, "b" * 64]
-    assert needed(manifest) == ["a" * 64, "b" * 64, "c" * 64]

@@ -67,15 +67,3 @@ class ContentCache:
         return len(digest) == DIGEST_BYTES * 2 and all(
             character in "0123456789abcdef" for character in digest
         )
-
-
-def needed(manifest: list[dict[str, object]], language: str | None = None) -> list[str]:
-    digests: list[str] = []
-    for row in manifest:
-        if language is not None and row.get("language_id") != language:
-            continue
-        for key in ("audio_digest", "murmur_digest"):
-            value = row.get(key)
-            if isinstance(value, str) and value not in digests:
-                digests.append(value)
-    return digests
