@@ -68,3 +68,31 @@ def sync(
             continue
         verified.append(digest)
     return verified
+
+
+class ContentPoller:
+    def __init__(
+        self,
+        cache: ContentCache,
+        fetch: Callable[[str], bytes | None],
+        interval_ms: int = 60_000,
+    ) -> None:
+        self.cache = cache
+        self.fetch = fetch
+        self.interval_ms = interval_ms
+        self.epoch: object = None
+        self.next_ms = 0
+
+    def update(
+        self, now_ms: int, manifest: tuple[dict[str, object], ...], epoch: object
+    ) -> list[str]:
+        missing = [
+            digest for digest in wanted(manifest) if self.cache.path(digest) is None
+        ]
+        changed = epoch != self.epoch
+        due = missing and now_ms >= self.next_ms
+        if not changed and not due:
+            return [digest for digest in wanted(manifest) if self.cache.path(digest)]
+        self.epoch = epoch
+        self.next_ms = now_ms + self.interval_ms
+        return sync(self.cache, manifest, self.fetch)

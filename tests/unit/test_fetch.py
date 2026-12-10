@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from nodes.content import ContentCache, digest_of
-from nodes.fetch import sync, wanted
+from nodes.fetch import ContentPoller, sync, wanted
 
 
 def test_wanted_lists_each_digest_once() -> None:
@@ -44,3 +44,42 @@ def test_sync_refuses_bytes_that_do_not_match(tmp_path: Path) -> None:
 def test_sync_survives_an_unreachable_hub(tmp_path: Path) -> None:
     cache = ContentCache(tmp_path)
     assert sync(cache, ({"audio_digest": "e" * 64, "murmur_digest": None},), lambda _: None) == []
+
+
+def test_the_poller_retries_missing_content_after_the_interval(tmp_path: Path) -> None:
+    cache = ContentCache(tmp_path)
+    data = b"media"
+    digest = digest_of(data)
+    attempts: list[int] = []
+
+    def fetch(value: str) -> bytes | None:
+        attempts.append(1)
+        return None if len(attempts) == 1 else data
+
+    poller = ContentPoller(cache, fetch, interval_ms=1_000)
+    manifest: tuple[dict[str, object], ...] = (
+        {"audio_digest": digest, "murmur_digest": None},
+    )
+    assert poller.update(0, manifest, 1) == []
+    assert poller.update(500, manifest, 1) == []
+    assert poller.update(1_000, manifest, 1) == [digest]
+    assert poller.update(1_500, manifest, 1) == [digest]
+    assert len(attempts) == 2
+
+
+def test_the_poller_fetches_again_when_the_epoch_changes(tmp_path: Path) -> None:
+    cache = ContentCache(tmp_path)
+    digest = digest_of(b"media")
+    calls: list[str] = []
+
+    def fetch(value: str) -> bytes | None:
+        calls.append(value)
+        return b"media"
+
+    poller = ContentPoller(cache, fetch)
+    manifest: tuple[dict[str, object], ...] = (
+        {"audio_digest": digest, "murmur_digest": None},
+    )
+    assert poller.update(0, manifest, 1) == [digest]
+    assert poller.update(10, manifest, 2) == [digest]
+    assert len(calls) == 1

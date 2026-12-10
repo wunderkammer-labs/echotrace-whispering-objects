@@ -49,6 +49,13 @@ class NodeEndpoint:
         self.last_received = {}
         self.last_hub_ms = now_ms
         self.snapshots = SnapshotReader()
+        self.visits = {}
+        self.manifest = ()
+        self.settings = None
+        self.eligible = set()
+        self.object_id = None
+        self.story = None
+        self.verified = []
         self.publish(
             "hello",
             {

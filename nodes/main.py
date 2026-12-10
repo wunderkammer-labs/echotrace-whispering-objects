@@ -13,8 +13,7 @@ from nodes.audio import Mixer, open_output
 from nodes.ble import BleScan
 from nodes.content import ContentCache
 from nodes.endpoint import NodeEndpoint
-from nodes.fetch import MediaFetch
-from nodes.fetch import sync as sync_content
+from nodes.fetch import ContentPoller, MediaFetch
 from nodes.health import fault, temperature_mc
 from nodes.light import build as build_light
 from nodes.runtime import Runtime
@@ -87,7 +86,7 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda _signum, _frame: stop.set())
     started = time.monotonic_ns() // 1_000_000
-    content_epoch: object = None
+    poller = ContentPoller(cache, fetcher_used) if fetcher_used is not None else None
     next_health = started
     next_lease = started
     link.start()
@@ -134,9 +133,10 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
                 feeder(now - started, now, runtime, injected)
             if endpoint.lease.connected:
                 runtime.apply(endpoint.settings)
-            if fetcher_used is not None and endpoint.epochs.get("content_epoch") != content_epoch:
-                content_epoch = endpoint.epochs.get("content_epoch")
-                endpoint.verified = sync_content(cache, endpoint.manifest, fetcher_used)
+            if poller is not None:
+                endpoint.verified = poller.update(
+                    now, endpoint.manifest, endpoint.epochs.get("content_epoch")
+                )
             runtime.tick(now)
     finally:
         if scan is not None:

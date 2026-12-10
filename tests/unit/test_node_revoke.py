@@ -82,3 +82,16 @@ def test_a_lease_deadline_stops_playback_without_a_revoke() -> None:
     node, _, _, journey = granted()
     assert node.may_continue(journey, 5_999) is True
     assert node.may_continue(journey, 6_000) is False
+
+
+def test_a_hello_clears_state_from_the_previous_connection() -> None:
+    node, _, _, _ = synced()
+    node.verified = ["a" * 64]
+    node.hello(2_000)
+    assert node.visits == {}
+    assert node.manifest == ()
+    assert node.settings is None
+    assert node.eligible == set()
+    assert node.object_id is None
+    assert node.story is None
+    assert node.verified == []
