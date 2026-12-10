@@ -58,10 +58,13 @@ def _pin(value: object) -> int:
 def build(role: str, config: dict[str, object]) -> Light:
     if config.get("device") != "gpiozero":
         return NullLight()
-    import gpiozero  # type: ignore[import-not-found]
+    try:
+        import gpiozero  # type: ignore[import-not-found]
 
-    return GpioLight(
-        gpiozero.PWMLED(_pin(config["red_pin"])),
-        gpiozero.PWMLED(_pin(config["green_pin"])),
-        gpiozero.PWMLED(_pin(config["blue_pin"])),
-    )
+        return GpioLight(
+            gpiozero.PWMLED(_pin(config["red_pin"])),
+            gpiozero.PWMLED(_pin(config["green_pin"])),
+            gpiozero.PWMLED(_pin(config["blue_pin"])),
+        )
+    except Exception:
+        return NullLight()

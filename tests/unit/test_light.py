@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from nodes.light import BRIGHTNESS, STATES, GpioLight, NullLight
@@ -35,3 +37,13 @@ def test_the_gpio_light_sets_a_colour_and_a_brightness() -> None:
     assert [pin.value for pin in pins] == [0.0, 0.0, 0.0]
     light.close()
     assert all(pin.closed for pin in pins)
+
+
+def test_a_missing_gpio_library_falls_back_to_the_null_light(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "gpiozero", None)
+    from nodes.light import build
+
+    light = build("n1", {"device": "gpiozero", "red_pin": 12, "green_pin": 13, "blue_pin": 26})
+    assert isinstance(light, NullLight)
