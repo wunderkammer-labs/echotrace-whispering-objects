@@ -72,11 +72,30 @@ def test_a_fade_reaches_silence_and_stays_there() -> None:
     mixer = Mixer(output)
     mixer.play(tone(2))
     mixer.pump(20)
-    mixer.stop(fade_ms=1000)
-    mixer.pump(2000)
+    mixer.stop(fade_ms=500)
+    for now in range(100, 2001, 100):
+        mixer.pump(now)
     first = output.blocks
-    mixer.pump(4000)
+    for now in range(2100, 3001, 100):
+        mixer.pump(now)
     assert output.blocks == first
+
+
+def test_stopping_fades_the_whisper_not_just_the_murmur() -> None:
+    blocks: list[bytes] = []
+
+    class Capture(NullOutput):
+        def write(self, block: bytes) -> None:
+            blocks.append(block)
+
+    mixer = Mixer(Capture())
+    mixer.play(tone(2, amplitude=10_000))
+    mixer.pump(20)
+    mixer.stop(fade_ms=500)
+    mixer.pump(40)
+    last = array("h")
+    last.frombytes(blocks[-1])
+    assert max(last) > 0
 
 
 def test_a_whisper_ends_but_the_murmur_keeps_looping() -> None:

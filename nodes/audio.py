@@ -111,6 +111,7 @@ class Mixer:
         self.whisper: Clip | None = None
         self.running = False
         self.speaking = False
+        self.stopping = False
         self.fade_ms = 0
         self.fade_left_ms = 0
         self.next_ms = 0
@@ -126,6 +127,7 @@ class Mixer:
         whisper.rewind()
         self.whisper = whisper
         self.speaking = True
+        self.stopping = False
         self.running = True
         self.fade_left_ms = 0
         self.silent = False
@@ -133,12 +135,16 @@ class Mixer:
     def stop(self, fade_ms: int = 5000) -> None:
         self.fade_ms = fade_ms
         self.fade_left_ms = fade_ms
-        self.speaking = False
+        self.stopping = True
         self.running = False
 
     def pump(self, now_ms: int) -> None:
         if now_ms - self.next_ms > 1000:
             self.next_ms = now_ms - self.block_ms
+            self.fade_left_ms = 0
+            self.stopping = False
+            self.speaking = False
+            self.whisper = None
         while self.next_ms + self.block_ms <= now_ms:
             self.next_ms += self.block_ms
             self._block()
@@ -168,6 +174,11 @@ class Mixer:
             self.whisper = None
             if self.murmur is None:
                 self.running = False
+        if self.fade_left_ms == 0 and self.stopping:
+            self.stopping = False
+            self.speaking = False
+            self.whisper = None
+            self.silent = True
 
     def _murmur_block(self) -> Any | None:
         assert self.murmur is not None
