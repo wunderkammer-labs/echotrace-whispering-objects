@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+root=/var/lib/echotrace
+IFS= read -r generation < "$root/current"
+case "$generation" in
+    ????????-????-????-????-????????????) ;;
+    *) exit 64 ;;
+esac
+case "$generation" in
+    *[!a-f0-9-]*) exit 64 ;;
+esac
+python="$root/generations/$generation/runtime/bin/python"
+case "${1:-}" in
+    core) exec "$python" -Im hub.main --config /etc/echotrace/hub.json ;;
+    node) exec "$python" -Im nodes.main --config /etc/echotrace/node.json ;;
+    recovery)
+        exec "$python" -Im hub.recovery_cli --socket /run/echotrace-core/recovery.sock \
+            --fallback-socket /run/echotrace-host/recovery.sock
+        ;;
+    host-recovery)
+        exec "$python" -Im hub.host_recovery --socket /run/echotrace-host/control.sock \
+            --fallback-socket /run/echotrace-host/recovery.sock
+        ;;
+    web)
+        export ECHOTRACE_STATE_ROOT="$root"
+        exec "$root/generations/$generation/runtime/bin/gunicorn" \
+            --bind unix:/run/echotrace-web/web.sock --umask 7 --workers 1 \
+            --worker-class gthread --threads 4 'hub.dashboard.gateway:from_environment()'
+        ;;
+    *) exit 64 ;;
+esac

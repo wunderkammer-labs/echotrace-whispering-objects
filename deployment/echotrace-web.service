@@ -1,0 +1,22 @@
+[Unit]
+Description=echotrace local web gateway
+After=network.target
+
+[Service]
+User=echotrace-web
+Group=echotrace-proxy
+SupplementaryGroups=echotrace-core
+UMask=0007
+RuntimeDirectory=echotrace-web
+RuntimeDirectoryMode=0770
+ExecStart=/usr/lib/echotrace/launch web
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryHigh=160M
+
+[Install]
+WantedBy=multi-user.target

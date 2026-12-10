@@ -1,0 +1,21 @@
+[Unit]
+Description=echotrace restricted local clock and certificate operations
+
+[Service]
+User=root
+Group=echotrace-core
+UMask=0027
+RuntimeDirectory=echotrace-host
+RuntimeDirectoryMode=0751
+ExecStart=/usr/lib/echotrace/launch host-recovery
+Restart=on-failure
+CapabilityBoundingSet=CAP_SYS_TIME CAP_CHOWN CAP_DAC_OVERRIDE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/echotrace/transport /var/lib/echotrace/audit-queue /run/echotrace-host
+MemoryHigh=32M
+
+[Install]
+WantedBy=multi-user.target
