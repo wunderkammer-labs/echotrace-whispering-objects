@@ -1,0 +1,112 @@
+import ssl
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from queue import Full, Queue
+from threading import Event
+from typing import cast
+
+from paho.mqtt import client as mqtt
+from paho.mqtt.enums import CallbackAPIVersion
+from paho.mqtt.packettypes import PacketTypes
+from paho.mqtt.properties import Properties
+from paho.mqtt.reasoncodes import ReasonCode
+
+from shared.mqtt_topics import MAX_PAYLOAD
+
+packet_properties = cast(Callable[[int], Properties], Properties)
+
+
+@dataclass(frozen=True)
+class BrokerCredentials:
+    host: str
+    port: int
+    ca: Path
+    certificate: Path
+    key: Path
+
+
+class BrokerLink:
+    def __init__(
+        self,
+        identity: str,
+        credentials: BrokerCredentials,
+        subscriptions: Iterable[str],
+    ) -> None:
+        self.credentials = credentials
+        self.subscriptions = [(path, 1) for path in subscriptions]
+        self.incoming: Queue[tuple[str, bytes, bool]] = Queue(256)
+        self.connected = Event()
+        self.client = mqtt.Client(
+            CallbackAPIVersion.VERSION2,
+            client_id=identity,
+            protocol=mqtt.MQTTv5,
+        )
+        tls = ssl.create_default_context(cafile=str(credentials.ca))
+        tls.minimum_version = ssl.TLSVersion.TLSv1_2
+        tls.load_cert_chain(str(credentials.certificate), str(credentials.key))
+        self.client.tls_set_context(tls)
+        self.client.max_inflight_messages_set(16)
+        self.client.max_queued_messages_set(128)
+        self.client.reconnect_delay_set(min_delay=1, max_delay=15)
+        self.client.on_connect = self._connected
+        self.client.on_disconnect = self._disconnected
+        self.client.on_message = self._received
+
+    def _connected(
+        self,
+        client: mqtt.Client,
+        userdata: object,
+        flags: mqtt.ConnectFlags,
+        reason: ReasonCode,
+        properties: Properties | None,
+    ) -> None:
+        if not reason.is_failure:
+            if self.subscriptions:
+                client.subscribe(self.subscriptions)
+            self.connected.set()
+
+    def _disconnected(
+        self,
+        client: mqtt.Client,
+        userdata: object,
+        flags: mqtt.DisconnectFlags,
+        reason: ReasonCode,
+        properties: Properties | None,
+    ) -> None:
+        self.connected.clear()
+
+    def _received(self, client: mqtt.Client, userdata: object, message: mqtt.MQTTMessage) -> None:
+        if len(message.payload) <= MAX_PAYLOAD:
+            try:
+                self.incoming.put_nowait(
+                    (message.topic, bytes(message.payload), bool(message.retain))
+                )
+            except Full:
+                pass
+
+    def start(self) -> None:
+        properties = packet_properties(PacketTypes.CONNECT)
+        properties.SessionExpiryInterval = 0
+        properties.MaximumPacketSize = MAX_PAYLOAD + 256
+        self.client.connect_async(
+            self.credentials.host,
+            self.credentials.port,
+            keepalive=10,
+            clean_start=True,
+            properties=properties,
+        )
+        self.client.loop_start()
+
+    def publish(self, path: str, payload: bytes, qos: int) -> None:
+        if not self.connected.is_set():
+            raise ConnectionError("Broker is unavailable")
+        props = packet_properties(PacketTypes.PUBLISH)
+        props.MessageExpiryInterval = 2 if path.endswith("/lease/reply") else 30
+        result = self.client.publish(path, payload, qos=qos, retain=False, properties=props)
+        if result.rc != mqtt.MQTT_ERR_SUCCESS:
+            raise ConnectionError("Cannot queue broker publication")
+
+    def close(self) -> None:
+        self.client.disconnect()
+        self.client.loop_stop()
