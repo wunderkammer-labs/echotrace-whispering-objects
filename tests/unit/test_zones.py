@@ -90,7 +90,7 @@ def test_a_dead_battery_reads_as_not_seen() -> None:
 
 
 def test_zone_settings_parse_the_hub_names() -> None:
-    settings = ZoneSettings.from_sync(
+    settings = ZoneSettings().from_sync(
         {"notice_mm": 2600, "lean_mm": 1100, "listen_mm": 650, "volume": 80, "light": True}
     )
     assert settings == ZoneSettings(notice_mm=2600, lean_mm=1100, listen_mm=650)
@@ -99,3 +99,18 @@ def test_zone_settings_parse_the_hub_names() -> None:
 def test_zone_settings_reject_an_impossible_order() -> None:
     with pytest.raises(ValueError):
         ZoneSettings(notice_mm=500, lean_mm=1200, listen_mm=700)
+
+
+def test_the_signal_constants_come_from_the_deployment_file() -> None:
+    standard = ZoneSettings()
+    tuned = ZoneSettings.from_deployment({"reference_dbm": -65, "body_loss_db": 0})
+    assert tuned.listen_level == pytest.approx(standard.listen_level + 6)
+    synced = tuned.from_sync({"notice_mm": 2600, "lean_mm": 1100, "listen_mm": 650})
+    assert (synced.reference_dbm, synced.body_loss_db) == (-65.0, 0.0)
+
+
+def test_an_implausible_signal_constant_is_refused() -> None:
+    with pytest.raises(ValueError):
+        ZoneSettings.from_deployment({"reference_dbm": "loud"})
+    with pytest.raises(ValueError):
+        ZoneSettings.from_deployment({"body_loss_db": 90})

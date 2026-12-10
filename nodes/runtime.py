@@ -62,7 +62,7 @@ class Runtime:
 
     def apply(self, settings: dict[str, object] | None) -> None:
         try:
-            zone_settings = ZoneSettings.from_sync(settings)
+            zone_settings = self.settings.from_sync(settings)
         except ValueError:
             return
         if zone_settings != self.settings:

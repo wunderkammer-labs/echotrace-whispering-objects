@@ -1,5 +1,5 @@
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import log10
 
 SILENT = "silent"
@@ -23,9 +23,11 @@ LEVEL_CEILING = -45.0
 FAR_READING_MM = 5000
 
 
-def level_at(distance_mm: float) -> float:
+def level_at(
+    distance_mm: float, reference_dbm: float = REFERENCE_DBM, body_loss_db: float = BODY_LOSS_DB
+) -> float:
     metres = max(float(distance_mm), 1.0) / 1000.0
-    raw = REFERENCE_DBM - SLOPE * log10(metres) - BODY_LOSS_DB
+    raw = reference_dbm - SLOPE * log10(metres) - body_loss_db
     return max(LEVEL_FLOOR, min(LEVEL_CEILING, raw))
 
 
@@ -34,32 +36,46 @@ class ZoneSettings:
     notice_mm: int = 3000
     lean_mm: int = 1200
     listen_mm: int = 700
+    reference_dbm: float = REFERENCE_DBM
+    body_loss_db: float = BODY_LOSS_DB
 
     def __post_init__(self) -> None:
         if not 0 < self.listen_mm < self.lean_mm < self.notice_mm:
             raise ValueError("Zone distances must descend from Notice to Listen")
+        if not -100 <= self.reference_dbm <= -20 or not 0 <= self.body_loss_db <= 40:
+            raise ValueError("Signal constants are outside their plausible range")
 
     @classmethod
-    def from_sync(cls, settings: dict[str, object] | None) -> "ZoneSettings":
-        if settings is None:
-            return cls()
+    def from_deployment(cls, signal: dict[str, object]) -> "ZoneSettings":
         return cls(
+            reference_dbm=_decibels(signal.get("reference_dbm"), REFERENCE_DBM),
+            body_loss_db=_decibels(signal.get("body_loss_db"), BODY_LOSS_DB),
+        )
+
+    def from_sync(self, settings: dict[str, object] | None) -> "ZoneSettings":
+        if settings is None:
+            return replace(self, notice_mm=3000, lean_mm=1200, listen_mm=700)
+        return replace(
+            self,
             notice_mm=_millimetres(settings.get("notice_mm"), 3000),
             lean_mm=_millimetres(settings.get("lean_mm"), 1200),
             listen_mm=_millimetres(settings.get("listen_mm"), 700),
         )
 
+    def level(self, distance_mm: float) -> float:
+        return level_at(distance_mm, self.reference_dbm, self.body_loss_db)
+
     @property
     def listen_level(self) -> float:
-        return level_at(self.listen_mm)
+        return self.level(self.listen_mm)
 
     @property
     def lean_in_level(self) -> float:
-        return level_at(self.lean_mm)
+        return self.level(self.lean_mm)
 
     @property
     def notice_level(self) -> float:
-        return level_at(self.notice_mm)
+        return self.level(self.notice_mm)
 
 
 def _millimetres(value: object, fallback: int) -> int:
@@ -68,6 +84,14 @@ def _millimetres(value: object, fallback: int) -> int:
     if type(value) is not int or value <= 0:
         raise ValueError("Invalid zone distance")
     return value
+
+
+def _decibels(value: object, fallback: float) -> float:
+    if value is None:
+        return fallback
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("Invalid signal constant")
+    return float(value)
 
 
 @dataclass

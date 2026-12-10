@@ -16,6 +16,7 @@ from nodes.endpoint import NodeEndpoint
 from nodes.fetch import ContentPoller, MediaFetch
 from nodes.health import fault, temperature_mc
 from nodes.light import build as build_light
+from nodes.playback import HEARD_SHARE
 from nodes.runtime import Runtime
 from nodes.sensing import DistanceSource, Injected, open_source
 from nodes.zones import ZoneSettings
@@ -43,6 +44,13 @@ def fetcher(cfg: dict[str, object]) -> MediaFetch | None:
     )
 
 
+def deployment(cfg: dict[str, object]) -> tuple[ZoneSettings, float]:
+    share = cfg.get("heard_share", HEARD_SHARE)
+    if isinstance(share, bool) or not isinstance(share, (int, float)) or not 0 < share <= 1:
+        raise ValueError("heard_share must be a number above 0 and at most 1")
+    return ZoneSettings.from_deployment(section(cfg, "signal")), float(share)
+
+
 def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> None:
     identity = named(cfg["node_id"])
     link = BrokerLink(
@@ -66,11 +74,10 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
     else:
         source, sensor_fault = open_source(section(cfg, "sensor"))
     sink, audio_fault = open_output(section(cfg, "audio"))
-    share = cfg.get("heard_share", 0.6)
-    heard_share = float(share) if isinstance(share, (int, float)) and 0 < share <= 1 else 0.6
+    zone_settings, heard_share = deployment(cfg)
     runtime = Runtime(
         endpoint,
-        ZoneSettings(),
+        zone_settings,
         source,
         Mixer(sink),
         build_light(identity, section(cfg, "light")),
