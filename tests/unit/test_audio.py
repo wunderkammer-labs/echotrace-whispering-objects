@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from nodes.audio import RATE, Clip, FileOutput, Mixer, NullOutput
+from nodes.audio import RATE, Clip, FileOutput, Mixer, NullOutput, open_output
 
 
 def tone(seconds: float, amplitude: int = 8000) -> Clip:
@@ -44,6 +44,14 @@ def test_the_mixer_writes_one_block_each_twenty_milliseconds() -> None:
     assert output.blocks == 5
 
 
+def test_a_late_clock_does_not_render_a_backlog() -> None:
+    output = NullOutput()
+    mixer = Mixer(output)
+    mixer.set_murmur(tone(0.1))
+    mixer.pump(1_000_000)
+    assert output.blocks == 1
+
+
 def test_the_volume_scales_the_mixed_samples() -> None:
     mixed: list[bytes] = []
 
@@ -78,6 +86,24 @@ def test_a_whisper_ends_but_the_murmur_keeps_looping() -> None:
     mixer.pump(1000)
     assert mixer.speaking is False
     assert mixer.silent is False
+
+
+def test_a_missing_audio_device_falls_back_and_reports_a_fault(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(*_args: object) -> None:
+        raise OSError("no portaudio")
+
+    monkeypatch.setattr("nodes.audio.SoundDeviceOutput", broken)
+    sink, faulty = open_output({"device": "sounddevice"})
+    assert isinstance(sink, NullOutput)
+    assert faulty is True
+
+
+def test_the_null_device_reports_no_fault() -> None:
+    sink, faulty = open_output({})
+    assert isinstance(sink, NullOutput)
+    assert faulty is False
 
 
 def test_the_file_output_writes_a_wav(tmp_path: Path) -> None:

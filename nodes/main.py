@@ -9,7 +9,7 @@ from pathlib import Path
 from queue import Empty
 from threading import Event
 
-from nodes.audio import Mixer, NullOutput, SoundDeviceOutput
+from nodes.audio import Mixer, open_output
 from nodes.ble import BleScan
 from nodes.content import ContentCache
 from nodes.endpoint import NodeEndpoint
@@ -18,8 +18,7 @@ from nodes.fetch import sync as sync_content
 from nodes.health import fault, temperature_mc
 from nodes.light import build as build_light
 from nodes.runtime import Runtime
-from nodes.sensing import FixedFar, Injected
-from nodes.sensing import build as build_sensor
+from nodes.sensing import DistanceSource, Injected, open_source
 from nodes.zones import ZoneSettings
 from shared.mqtt_topics import HUB_CHANNELS, fields, named, topic
 from shared.mqtt_transport import BrokerLink
@@ -31,14 +30,6 @@ Feeder = Callable[[int, int, Runtime, Injected], None]
 def section(cfg: dict[str, object], key: str) -> dict[str, object]:
     value = cfg.get(key)
     return {} if value is None else fields(value)
-
-
-def output(cfg: dict[str, object]) -> NullOutput | SoundDeviceOutput:
-    audio = section(cfg, "audio")
-    if audio.get("device") == "sounddevice":
-        device = audio.get("name")
-        return SoundDeviceOutput(device if isinstance(device, str) else None)
-    return NullOutput()
 
 
 def fetcher(cfg: dict[str, object]) -> MediaFetch | None:
@@ -70,13 +61,22 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
     )
     cache = ContentCache(cache_path)
     injected = Injected() if feeder is not None else None
+    source: DistanceSource
+    if injected is not None:
+        source, sensor_fault = injected, False
+    else:
+        source, sensor_fault = open_source(section(cfg, "sensor"))
+    sink, audio_fault = open_output(section(cfg, "audio"))
+    share = cfg.get("heard_share", 0.6)
+    heard_share = float(share) if isinstance(share, (int, float)) and 0 < share <= 1 else 0.6
     runtime = Runtime(
         endpoint,
         ZoneSettings(),
-        injected if injected is not None else build_sensor(section(cfg, "sensor")),
-        Mixer(output(cfg)),
+        source,
+        Mixer(sink),
         build_light(identity, section(cfg, "light")),
         cache,
+        heard_share,
     )
     endpoint.audible = runtime.audible
     scanner = section(cfg, "scanner")
@@ -113,9 +113,8 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
                         memory_used_bytes=usage * (1 if sys.platform == "darwin" else 1024),
                         temp_mc=temperature_mc(),
                         fault=fault(
-                            audio=False,
-                            sensor=section(cfg, "sensor").get("device") == "vl53l1x"
-                            and isinstance(runtime.source, FixedFar),
+                            audio=audio_fault,
+                            sensor=sensor_fault,
                             storage_free=free if free > 0 else -1,
                         ),
                     )
@@ -144,6 +143,7 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
             scan.stop()
         link.close()
         runtime.mixer.close()
+        runtime.source.close()
 
 
 def main() -> None:

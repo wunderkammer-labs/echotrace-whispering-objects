@@ -1,3 +1,4 @@
+import time
 from statistics import median
 from typing import Protocol
 
@@ -9,10 +10,15 @@ DEFAULT_ADDRESS = 0x29
 class DistanceSource(Protocol):
     def read_mm(self) -> int | None: ...
 
+    def close(self) -> None: ...
+
 
 class FixedFar:
     def read_mm(self) -> int | None:
         return FAR_READING_MM
+
+    def close(self) -> None:
+        pass
 
 
 class Injected:
@@ -25,12 +31,20 @@ class Injected:
     def read_mm(self) -> int | None:
         return self.value
 
+    def close(self) -> None:
+        pass
+
 
 class MedianFilter:
     def __init__(self, source: DistanceSource, samples: int = 3) -> None:
         self.source = source
         self.readings: list[int] = []
         self.samples = samples
+
+    def close(self) -> None:
+        close = getattr(self.source, "close", None)
+        if close is not None:
+            close()
 
     def read_mm(self) -> int | None:
         reading = self.source.read_mm()
@@ -52,8 +66,11 @@ class Vl53L1X:
     def read_mm(self) -> int | None:
         if not self.opened:
             return None
+        deadline = time.monotonic() + 0.2
         while not self.sensor.check_for_data_ready():
-            pass
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(0.002)
         millimetres = self.sensor.get_distance()
         return None if millimetres <= 0 else int(millimetres)
 
@@ -84,3 +101,12 @@ def build(config: dict[str, object]) -> DistanceSource:
     if device == "none":
         return FixedFar()
     return MedianFilter(FixedFar())
+
+
+def open_source(config: dict[str, object]) -> tuple[DistanceSource, bool]:
+    if config.get("device") != "vl53l1x":
+        return build(config), False
+    try:
+        return build(config), False
+    except Exception:
+        return FixedFar(), True

@@ -3,7 +3,7 @@ import types
 
 import pytest
 
-from nodes.sensing import FixedFar, Injected, MedianFilter, Vl53L1X, build
+from nodes.sensing import FixedFar, Injected, MedianFilter, Vl53L1X, build, open_source
 from nodes.zones import FAR_READING_MM
 
 
@@ -63,6 +63,23 @@ def test_the_driver_wraps_the_upstream_library(monkeypatch: pytest.MonkeyPatch) 
     assert sensor.read_mm() is None
     sensor.close()
     assert calls[-2:] == ["stop", "close"]
+
+
+def test_a_missing_sensor_falls_back_and_reports_a_fault(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken() -> None:
+        raise OSError("no i2c")
+
+    monkeypatch.setattr("nodes.sensing.Vl53L1X", lambda *a, **k: broken())
+    source, faulty = open_source({"device": "vl53l1x"})
+    assert isinstance(source, FixedFar)
+    assert faulty is True
+
+
+def test_a_present_sensor_reports_no_fault(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("nodes.sensing.Vl53L1X", lambda *a, **k: Injected())
+    source, faulty = open_source({"device": "vl53l1x"})
+    assert faulty is False
+    assert isinstance(source, MedianFilter)
 
 
 def test_build_selects_the_configured_device() -> None:

@@ -137,6 +137,8 @@ class Mixer:
         self.running = False
 
     def pump(self, now_ms: int) -> None:
+        if now_ms - self.next_ms > 1000:
+            self.next_ms = now_ms - self.block_ms
         while self.next_ms + self.block_ms <= now_ms:
             self.next_ms += self.block_ms
             self._block()
@@ -194,3 +196,13 @@ class Mixer:
             scaled = round(total * gain)
             mixed[index] = max(MIN_SAMPLE, min(MAX_SAMPLE, scaled))
         return mixed.tobytes()
+
+
+def open_output(config: dict[str, object]) -> tuple[Output, bool]:
+    if config.get("device") != "sounddevice":
+        return NullOutput(), False
+    name = config.get("name")
+    try:
+        return SoundDeviceOutput(name if isinstance(name, str) else None), False
+    except Exception:
+        return NullOutput(), True
