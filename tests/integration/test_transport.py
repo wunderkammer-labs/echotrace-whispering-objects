@@ -16,6 +16,7 @@ from hub.proxy import nginx_config
 from hub.services.assets import write_asset
 from hub.services.generation import Generations, durable_text
 from hub.trust import broker_acl, broker_settings, issuer, leaf
+from nodes.fetch import MediaFetch
 from shared.mqtt_topics import topic
 from shared.mqtt_transport import BrokerCredentials, BrokerLink
 from tests.integration.transport_fixture import (
@@ -202,3 +203,10 @@ def test_nginx_separates_public_http_staff_and_private_node_media(
                     "GET",
                     resource,
                 ) == (200, media)
+                fetcher = MediaFetch(
+                    f"https://echotrace.local:{listen[2]}",
+                    server_ca.certificate,
+                    Path(node.certificate),
+                    Path(node.key),
+                )
+                assert fetcher(digest) == media
