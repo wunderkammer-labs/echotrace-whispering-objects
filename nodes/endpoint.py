@@ -220,3 +220,6 @@ class NodeEndpoint:
 
     def may_continue(self, journey: str, now_ms: int) -> bool:
         return journey in self.eligible and self.lease.may_continue(now_ms)
+
+    def may_start(self, journey: str, now_ms: int) -> bool:
+        return journey in self.eligible and self.lease.can_start(now_ms)

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from sim.rig import Rig, run, wav_bytes
+from sim.rig import run, wav_bytes
 from sim.trace import load
 
 TRACES = Path("sim/traces")
@@ -47,11 +47,27 @@ def test_a_late_arrival_is_replayed_in_simulation(tmp_path: Path) -> None:
     assert waits[0].split()[3] == started[1].split()[3]
 
 
-def test_a_lost_link_silences_the_node(tmp_path: Path) -> None:
-    rig = Rig(tmp_path, load(TRACES / "link-loss.trace"))
-    rig.run()
-    endpoint = rig.nodes["node-01"]
-    assert endpoint.link == "down"
+def silence_after(outcomes: list[str], cut_ms: int) -> int:
+    sound = [line.split() for line in outcomes if line.split()[2].startswith("audio.")]
+    assert sound[-1][2] == "audio.silent"
+    assert all(int(at) < cut_ms for at, _, kind in sound if kind == "audio.on")
+    return int(sound[-1][0]) - cut_ms
+
+
+def test_a_lost_link_silences_the_node_within_five_seconds(tmp_path: Path) -> None:
+    outcomes = run(TRACES / "link-loss.trace", tmp_path)
+    assert 0 < silence_after(outcomes, 3000) <= 5000
+
+
+def test_silent_packet_loss_silences_the_node_by_the_lease_deadline(tmp_path: Path) -> None:
+    outcomes = run(TRACES / "silent-loss.trace", tmp_path)
+    assert 0 < silence_after(outcomes, 3000) <= 5000
+    assert not [line for line in outcomes if line.split()[2] == "playback.started"][1:]
+
+
+def test_closing_mid_playback_fades_at_once(tmp_path: Path) -> None:
+    outcomes = run(TRACES / "close-mid-playback.trace", tmp_path)
+    assert 0 < silence_after(outcomes, 3000) <= 2000
 
 
 def test_returning_after_hearing_replays_in_simulation(tmp_path: Path) -> None:

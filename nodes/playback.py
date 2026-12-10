@@ -84,6 +84,7 @@ class PlaybackEngine:
         clips: dict[str, Clip],
         permitted: bool,
         light_on: bool = True,
+        may_start: bool | None = None,
     ) -> list[Event]:
         events: list[Event] = []
         self._observe(now_ms, zone, presence, visits, events)
@@ -98,10 +99,10 @@ class PlaybackEngine:
             self._credit(now_ms, zone, presence, events)
             if now_ms >= self.current.ends_ms:
                 self._finish()
-        if self.current is None:
+        if self.current is None and (permitted if may_start is None else may_start):
             self._start(now_ms, clips, events)
         self.last_tick = now_ms
-        self._light(zone, presence, now_ms, light_on)
+        self._light(zone, presence, now_ms, light_on and permitted)
         return events
 
     def _observe(

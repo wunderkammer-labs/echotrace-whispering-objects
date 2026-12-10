@@ -1,4 +1,5 @@
 # A node that loses the link mid-playback goes silent.
+0 node-01 content lang=en seconds=10 version=00000000-0000-0000-0000-0000000000a1
 0 global open exhibit=1
 0 node-01 distance mm=500
 0 node-01 beacon t1 rssi=-55

@@ -10,6 +10,9 @@ from nodes.playback import Event, PlaybackEngine, Visit
 from nodes.sensing import DistanceSource
 from nodes.zones import FAR_READING_MM, LEAN_IN, NOTICE, Presence, ZoneModel, ZoneSettings
 
+STOP_FADE_MS = 1500
+STOP_MARGIN_MS = STOP_FADE_MS + 100
+
 
 class Endpoint(Protocol):
     object_id: str | None
@@ -24,6 +27,8 @@ class Endpoint(Protocol):
     ) -> None: ...
 
     def may_continue(self, journey: str, now_ms: int) -> bool: ...
+
+    def may_start(self, journey: str, now_ms: int) -> bool: ...
 
 
 class Runtime:
@@ -110,15 +115,19 @@ class Runtime:
         self.zones.reading(FAR_READING_MM if reading is None else reading, now_ms)
         zone = self.zones.update(now_ms)
         visits = self.visits()
-        permitted = any(
-            self.endpoint.may_continue(visit.journey, now_ms) for visit in visits.values()
+        holding = any(
+            self.endpoint.may_continue(visit.journey, now_ms + STOP_MARGIN_MS)
+            for visit in visits.values()
+        )
+        starting = holding and any(
+            self.endpoint.may_start(visit.journey, now_ms) for visit in visits.values()
         )
         previous = self.engine.current
         light_on = bool((self.endpoint.settings or {}).get("light", True))
         events = self.engine.update(
-            now_ms, zone, self.presence, visits, self.clips, permitted, light_on
+            now_ms, zone, self.presence, visits, self.clips, holding, light_on, starting
         )
-        self._audio(now_ms, zone, previous)
+        self._audio(now_ms, zone, previous, holding, starting)
         self.light.show(self.engine.light)
         self.mixer.pump(now_ms)
         for event in events:
@@ -148,7 +157,9 @@ class Runtime:
         self.mixer.play(self.audio[language])
         return "played"
 
-    def _audio(self, now_ms: int, zone: str, previous: object) -> None:
+    def _audio(
+        self, now_ms: int, zone: str, previous: object, holding: bool, starting: bool
+    ) -> None:
         current = self.engine.current
         if current is not None and previous is None:
             self.mixer.set_murmur(None)
@@ -156,11 +167,12 @@ class Runtime:
             if clip is not None:
                 self.mixer.play(clip)
         elif current is None and previous is not None:
-            self.mixer.stop(1500)
+            self.mixer.stop(STOP_FADE_MS)
         if current is None:
             language = self._nearest_language(now_ms)
             murmur = self.murmurs.get(language) if language is not None else None
-            self.mixer.set_murmur(murmur if zone in {NOTICE, LEAN_IN} else None)
+            wanted = holding and (starting or self.mixer.murmur is not None)
+            self.mixer.set_murmur(murmur if wanted and zone in {NOTICE, LEAN_IN} else None)
 
     def _nearest_language(self, now_ms: int) -> str | None:
         best: tuple[float, str] | None = None

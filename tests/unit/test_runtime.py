@@ -31,6 +31,7 @@ class FakeEndpoint:
         )
         self.events: list[tuple[str, dict[str, object], dict[str, object]]] = []
         self.permitted = True
+        self.connected = True
 
     def queue_event(
         self, kind: str, scope: dict[str, object], body: dict[str, object], now_ms: int
@@ -39,6 +40,9 @@ class FakeEndpoint:
 
     def may_continue(self, journey: str, now_ms: int) -> bool:
         return self.permitted
+
+    def may_start(self, journey: str, now_ms: int) -> bool:
+        return self.permitted and self.connected
 
     def audible(self, object_id: str) -> str:
         return "failed"
@@ -179,3 +183,38 @@ def test_a_token_checked_in_mid_visit_stops_counting(tmp_path: Path) -> None:
         runtime.tick(now)
     assert runtime.zones.zone == "silent"
     assert mixer.murmur is None
+
+
+def test_no_playback_starts_once_the_link_is_lost(tmp_path: Path) -> None:
+    runtime, endpoint, mixer, source = build(tmp_path)
+    endpoint.connected = False
+    source.set(500)
+    drive(runtime, source, 3000)
+    assert runtime.engine.current is None
+    assert mixer.speaking is False
+    assert mixer.murmur is None
+    assert [kind for kind, _, _ in endpoint.events] == ["notice"]
+
+
+def test_a_disconnected_object_keeps_its_running_playback_until_the_deadline(
+    tmp_path: Path,
+) -> None:
+    runtime, endpoint, mixer, source = build(tmp_path)
+    source.set(500)
+    drive(runtime, source, 1600)
+    endpoint.connected = False
+    runtime.beacon("beacon-1", NEAR, 1700)
+    runtime.tick(1700)
+    assert mixer.speaking is True
+    assert runtime.engine.light == "playing"
+
+
+def test_the_light_goes_dark_when_permission_ends(tmp_path: Path) -> None:
+    runtime, endpoint, _, source = build(tmp_path)
+    source.set(2500)
+    drive(runtime, source, 300)
+    assert runtime.engine.light == "murmur"
+    endpoint.permitted = False
+    runtime.beacon("beacon-1", NEAR, 400)
+    runtime.tick(400)
+    assert runtime.engine.light == "off"

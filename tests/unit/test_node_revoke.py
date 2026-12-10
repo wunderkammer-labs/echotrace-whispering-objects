@@ -95,3 +95,11 @@ def test_a_hello_clears_state_from_the_previous_connection() -> None:
     assert node.object_id is None
     assert node.story is None
     assert node.verified == []
+
+
+def test_a_detected_disconnect_stops_new_starts_but_not_the_running_deadline() -> None:
+    node, _, _, journey = granted()
+    assert node.may_start(journey, 1_100) is True
+    node.lease.disconnect()
+    assert node.may_start(journey, 1_100) is False
+    assert node.may_continue(journey, 1_100) is True

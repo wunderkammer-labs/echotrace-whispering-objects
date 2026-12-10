@@ -10,11 +10,15 @@ from uuid import UUID, uuid4
 
 from nodes.audio import RATE, Mixer, NullOutput
 from nodes.content import ContentCache, digest_of
+from nodes.lease import LEASE_MS
 from nodes.light import NullLight
 from nodes.runtime import Runtime
 from nodes.sensing import Injected
 from nodes.zones import ZoneSettings
 from sim.trace import Line, load
+
+LEASE_REQUEST_MS = 1000
+LINK_STATES = {"up", "down", "silent"}
 
 
 def settings() -> dict[str, object]:
@@ -32,24 +36,33 @@ class SimEndpoint:
     settings: dict[str, object] | None = field(default_factory=settings)
     open: bool = False
     link: str = "up"
+    deadline_ms: int = 0
+    next_request_ms: int = 0
     events: list[tuple[int, str, str, str]] = field(default_factory=list)
+
+    def advance(self, now_ms: int) -> None:
+        if not self.open:
+            self.deadline_ms = 0
+        elif self.link == "up" and now_ms >= self.next_request_ms:
+            self.deadline_ms = now_ms + LEASE_MS
+            self.next_request_ms = now_ms + LEASE_REQUEST_MS
 
     def queue_event(
         self, kind: str, scope: dict[str, object], body: dict[str, object], now_ms: int
     ) -> None:
-        if not self.permitted(now_ms):
-            return
+        if self.link == "down":
+            raise ValueError("The node has not reconciled")
         self.events.append(
             (now_ms, kind, str(scope.get("journey", "")), str(body.get("language", "")))
         )
 
     def may_continue(self, journey: str, now_ms: int) -> bool:
-        return self.permitted(now_ms) and any(
+        return now_ms < self.deadline_ms and any(
             row.get("journey") == journey for row in self.visits.values()
         )
 
-    def permitted(self, _now_ms: int) -> bool:
-        return self.open and self.link == "up"
+    def may_start(self, journey: str, now_ms: int) -> bool:
+        return self.link != "down" and self.may_continue(journey, now_ms)
 
 
 class Rig:
@@ -148,10 +161,16 @@ class Rig:
             version = UUID(line.values["version"])
             self.add_content(language, version, int(line.values["seconds"]))
         elif line.kind == "link":
+            if line.values["state"] not in LINK_STATES:
+                raise ValueError(f"Unknown link state {line.values['state']}")
             endpoint.link = line.values["state"]
+            if endpoint.link == "up":
+                endpoint.next_request_ms = 0
 
     def run(self) -> list[str]:
         outcomes: list[str] = []
+        self.sound: list[str] = []
+        self.audible: dict[str, bool] = {}
         now = 0
         for line in self.lines:
             while now <= line.at_ms:
@@ -169,13 +188,19 @@ class Rig:
                     outcomes.append(
                         f"{at_ms} {name} {kind} journey={journey} language={language}"
                     )
+        outcomes.extend(self.sound)
         return sorted(outcomes, key=lambda text: int(text.split()[0]))
 
     def tick(self, now: int) -> None:
         for name, runtime in self.runtimes.items():
+            self.nodes[name].advance(now)
             for token, rssi in self.levels.get(name, {}).items():
                 runtime.beacon(token, rssi, now)
             runtime.tick(now)
+            audible = not runtime.mixer.silent
+            if audible != self.audible.get(name, False):
+                self.audible[name] = audible
+                self.sound.append(f"{now} {name} audio.{'on' if audible else 'silent'}")
 
 
 def wav_bytes(seconds: int) -> bytes:
