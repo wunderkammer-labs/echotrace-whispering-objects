@@ -38,6 +38,7 @@ def test_two_languages_take_turns_in_simulation(tmp_path: Path) -> None:
     assert "journey=11111111-1111-1111-1111-111111111111" in started[0]
     assert "language=en" in started[0]
     assert "language=fr" in started[1]
+    assert kinds.index("audio.silent") > len(kinds) - 1 - kinds[::-1].index("whisper.heard")
 
 
 def test_a_late_arrival_is_replayed_in_simulation(tmp_path: Path) -> None:
@@ -46,6 +47,8 @@ def test_a_late_arrival_is_replayed_in_simulation(tmp_path: Path) -> None:
     assert len(started) == 2
     waits = [line for line in outcomes if line.split()[2] == "playback.late_arrival"]
     assert len(waits) == 1
+    kinds = [line.split()[2] for line in outcomes]
+    assert kinds.index("audio.silent") > len(kinds) - 1 - kinds[::-1].index("whisper.heard")
     assert waits[0].split()[3] == started[1].split()[3]
 
 

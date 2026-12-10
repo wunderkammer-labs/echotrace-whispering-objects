@@ -167,15 +167,15 @@ class Runtime:
         self, now_ms: int, zone: str, previous: object, holding: bool, starting: bool
     ) -> None:
         current = self.engine.current
-        if current is not None and previous is None:
-            clip = self.audio.get(current.language)
+        if current is not previous:
+            clip = None if current is None else self.audio.get(current.language)
             if clip is not None:
                 self.in_use = {clip.path.name}
                 self.mixer.play(clip)
-        elif current is None and previous is not None:
-            self.mixer.stop(STOP_FADE_MS)
-            self.in_use = set()
-            self._evict()
+            else:
+                self.mixer.stop(STOP_FADE_MS)
+                self.in_use = set()
+                self._evict()
         gain = {NOTICE: NOTICE_MURMUR_GAIN, LEAN_IN: LEAN_IN_MURMUR_GAIN}.get(zone)
         language = self._nearest_language(now_ms)
         murmur = self.murmurs.get(language) if language is not None else None
