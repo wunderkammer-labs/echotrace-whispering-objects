@@ -112,7 +112,12 @@ class PlaybackEngine:
         visits: dict[str, Visit],
         events: list[Event],
     ) -> None:
+        tracked = presence.tracked(now_ms)
         for token, visit in visits.items():
+            if token not in tracked:
+                self.heard[token] = False
+                self.served[token] = False
+                continue
             if self.noticed.get(token) != visit.language:
                 self.noticed[token] = visit.language
                 events.append(

@@ -52,6 +52,18 @@ def test_a_token_in_listen_starts_one_playback() -> None:
     assert drive.light == "playing"
 
 
+def test_an_absent_token_gets_no_notice() -> None:
+    drive = engine()
+    presence = Presence()
+    people = visits(t1="en", t2="en")
+    events = []
+    for now in range(0, 101, 50):
+        presence.seen("t1", NEAR, now)
+        events.extend(drive.update(now, LISTEN, presence, people, CLIPS, True))
+    noticed = [event.token for event in events if event.kind == "notice"]
+    assert noticed == ["t1"]
+
+
 def test_the_playback_id_is_a_canonical_uuid() -> None:
     drive = engine()
     events = run(drive, Presence(), visits(t1="en"), 0, 100)
