@@ -98,3 +98,13 @@ def test_the_simulated_clip_is_a_real_wav() -> None:
     data = wav_bytes(1)
     assert data[:4] == b"RIFF"
     assert data[8:12] == b"WAVE"
+
+
+def test_a_dead_battery_does_not_disturb_the_other_journey(tmp_path: Path) -> None:
+    outcomes = run(TRACES / "dead-battery.trace", tmp_path)
+    started = [line for line in outcomes if line.split()[2] == "playback.started"]
+    heard = [line for line in outcomes if line.split()[2] == "whisper.heard"]
+    assert len(started) == 2
+    assert [line.split()[3] for line in heard] == [
+        "journey=88888888-8888-8888-8888-888888888888"
+    ]

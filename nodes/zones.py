@@ -13,6 +13,7 @@ LISTEN_ENTER_MS = 1500
 EXIT_MS = 2000
 NOTICE_EXIT_MS = 3000
 UNSEEN_MS = 3000
+FRESH_MS = 1000
 MEDIAN_SAMPLES = 3
 ALPHA = 0.4
 REFERENCE_DBM = -59.0
@@ -126,6 +127,12 @@ class Presence:
     def level_of(self, token: str, now_ms: int) -> float | None:
         beacon = self.tracked(now_ms).get(token)
         return None if beacon is None else beacon.level
+
+    def fresh_level(self, token: str, now_ms: int) -> float | None:
+        beacon = self.tracked(now_ms).get(token)
+        if beacon is None or now_ms - beacon.last_seen_ms > FRESH_MS:
+            return None
+        return beacon.level
 
     def above(self, level: float, now_ms: int) -> list[str]:
         return [

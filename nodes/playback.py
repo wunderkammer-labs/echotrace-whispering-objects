@@ -221,7 +221,8 @@ class PlaybackEngine:
         total = max(1, self.current.duration_ms)
         step = 0 if self.last_tick is None else now_ms - self.last_tick
         for listener in self.current.listeners.values():
-            if zone == LISTEN and self._listening(zone, presence, listener.visit.token, now_ms):
+            level = presence.fresh_level(listener.visit.token, now_ms)
+            if zone == LISTEN and level is not None and level >= self.settings.listen_level:
                 listener.above_ms += step
             if listener.credited:
                 continue

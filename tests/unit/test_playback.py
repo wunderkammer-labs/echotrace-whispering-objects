@@ -248,3 +248,15 @@ def test_after_withdrawal_visits_fall_back_to_the_main_language() -> None:
     events = run(drive, presence, fallen_back, 12_100, 22_500)
     started = pairs(events, "playback.started")
     assert ("t1", "en") in started
+
+
+def test_a_token_that_stops_advertising_earns_no_more_credit() -> None:
+    drive = engine()
+    presence = Presence()
+    both = visits(t1="en", t2="en")
+    run(drive, presence, both, 0, 2_000)
+    events: list[Event] = []
+    for now in range(2_100, 9_901, 100):
+        presence.seen("t1", NEAR, now)
+        events.extend(drive.update(now, LISTEN, presence, both, CLIPS, True))
+    assert pairs(events, "whisper.heard") == [("t1", "en")]
