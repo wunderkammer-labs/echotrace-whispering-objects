@@ -1,5 +1,4 @@
 import time
-from statistics import median
 from typing import Protocol
 
 from nodes.zones import FAR_READING_MM
@@ -33,25 +32,6 @@ class Injected:
 
     def close(self) -> None:
         pass
-
-
-class MedianFilter:
-    def __init__(self, source: DistanceSource, samples: int = 3) -> None:
-        self.source = source
-        self.readings: list[int] = []
-        self.samples = samples
-
-    def close(self) -> None:
-        close = getattr(self.source, "close", None)
-        if close is not None:
-            close()
-
-    def read_mm(self) -> int | None:
-        reading = self.source.read_mm()
-        if reading is None:
-            return None
-        self.readings = (self.readings + [reading])[-self.samples:]
-        return round(median(self.readings))
 
 
 class Vl53L1X:
@@ -92,15 +72,11 @@ def _number(value: object, fallback: int) -> int:
 def build(config: dict[str, object]) -> DistanceSource:
     device = config.get("device")
     if device == "vl53l1x":
-        return MedianFilter(
-            Vl53L1X(
-                _number(config.get("i2c_bus"), 1),
-                _number(config.get("address"), DEFAULT_ADDRESS),
-            )
+        return Vl53L1X(
+            _number(config.get("i2c_bus"), 1),
+            _number(config.get("address"), DEFAULT_ADDRESS),
         )
-    if device == "none":
-        return FixedFar()
-    return MedianFilter(FixedFar())
+    return FixedFar()
 
 
 def open_source(config: dict[str, object]) -> tuple[DistanceSource, bool]:

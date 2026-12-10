@@ -3,7 +3,7 @@ import types
 
 import pytest
 
-from nodes.sensing import FixedFar, Injected, MedianFilter, Vl53L1X, build, open_source
+from nodes.sensing import FixedFar, Injected, Vl53L1X, build, open_source
 from nodes.zones import FAR_READING_MM
 
 
@@ -17,16 +17,6 @@ def test_the_injected_source_can_be_set_and_cleared() -> None:
     assert source.read_mm() == 700
     source.set(None)
     assert source.read_mm() is None
-
-
-def test_the_median_filter_ignores_one_spike() -> None:
-    source = Injected()
-    filtered = MedianFilter(source)
-    source.set(1000)
-    assert filtered.read_mm() == 1000
-    assert filtered.read_mm() == 1000
-    source.set(4000)
-    assert filtered.read_mm() == 1000
 
 
 def test_the_driver_wraps_the_upstream_library(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -79,9 +69,9 @@ def test_a_present_sensor_reports_no_fault(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr("nodes.sensing.Vl53L1X", lambda *a, **k: Injected())
     source, faulty = open_source({"device": "vl53l1x"})
     assert faulty is False
-    assert isinstance(source, MedianFilter)
+    assert isinstance(source, Injected)
 
 
 def test_build_selects_the_configured_device() -> None:
     assert isinstance(build({"device": "none"}), FixedFar)
-    assert isinstance(build({}), MedianFilter)
+    assert isinstance(build({}), FixedFar)
