@@ -40,6 +40,14 @@ RECEIPT_GRACE_MS = 120_000
 RETENTION_DAYS = (("device_log", 90), ("activity_log", 365))
 
 
+def held(since: dict[str, int], key: str, condition: bool, now: Moment) -> bool:
+    if not condition:
+        since.pop(key, None)
+        return False
+    first = since.setdefault(key, now.mono_ms)
+    return now.mono_ms - first >= GRACE_MS
+
+
 class Diagnostics:
     def __init__(self, db: sqlite3.Connection, registry: Registry, started_mono_ms: int) -> None:
         self.db = db
@@ -49,11 +57,7 @@ class Diagnostics:
         self.certificate_expiry_ms: int | None = None
 
     def held(self, key: str, condition: bool, now: Moment) -> bool:
-        if not condition:
-            self.since.pop(key, None)
-            return False
-        first = self.since.setdefault(key, now.mono_ms)
-        return now.mono_ms - first >= GRACE_MS
+        return held(self.since, key, condition, now)
 
     def observe(self, now: Moment) -> None:
         settled = now.mono_ms - self.started_mono_ms >= GRACE_MS

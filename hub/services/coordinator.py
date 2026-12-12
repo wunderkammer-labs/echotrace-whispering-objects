@@ -8,6 +8,7 @@ from hub.services.clock_state import refresh_clock
 from hub.services.diagnostics import Diagnostics, log_health
 from hub.services.event_sink import EventRefused, EventSink
 from hub.services.exhibit import Exhibit
+from hub.services.issues import Issues
 from hub.services.registry import Registry
 from hub.services.revocations import pending, reconciled
 from hub.services.time import Moment
@@ -59,6 +60,7 @@ class Coordinator:
         self.events = EventSink(db, self.registry)
         self.checks = Checks(db, self.registry)
         self.diagnostics = Diagnostics(db, self.registry, started_mono_ms)
+        self.issues = Issues(db, self.registry, started_mono_ms)
         self.clock_synchronised = clock_synchronised
         self.upkeep = upkeep
         self.next_minute_ms = started_mono_ms
@@ -164,6 +166,7 @@ class Coordinator:
                 self.sent_revocations.add(notice)
         if not self.exhibit.clock_recovery:
             self.diagnostics.observe(now)
+            self.issues.observe(now)
         self.maintain(now)
         keys = ("gate_rev", "eligibility_epoch", "settings_epoch", "content_epoch")
         signature = tuple(int(state[key]) for key in keys) + (int(self.exhibit.admitting()),)
