@@ -6,7 +6,7 @@ unexport PYTHONHOME PYTHONPATH PYTEST_ADDOPTS PYTEST_PLUGINS
 export PYTHONNOUSERSITE := 1
 export PYTEST_DISABLE_PLUGIN_AUTOLOAD := 1
 
-.PHONY: verify lint test slow isolation visual tokens bench bench-ten
+.PHONY: verify lint test slow browser isolation visual tokens bench bench-ten
 verify: lint test isolation visual
 
 lint:
@@ -21,8 +21,12 @@ lint:
 test:
 	"$(PYTHON)" -I -m pytest -q -m 'not slow'
 
-slow:
+slow: browser
 	"$(PYTHON)" -I -m pytest -q
+
+browser:
+	node_modules/.bin/playwright test
+	node scripts/visual-diff.mjs
 
 isolation:
 	"$(PYTHON)" -I scripts/verify_isolation.py

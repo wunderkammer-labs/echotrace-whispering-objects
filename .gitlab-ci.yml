@@ -26,6 +26,8 @@ main:
     paths:
       - build/visual/
       - build/phase-00/
+      - tests/visual/differences/
+      - tests/visual/captures/
 
 nightly-and-tags:
   extends: main
