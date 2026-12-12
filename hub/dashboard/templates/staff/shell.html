@@ -13,10 +13,10 @@
 <nav class="sidebar" id="main-nav" aria-label="Main">
 <div class="brand">
 <img class="brand-logo logo-light" src="{{ url_for('static', filename='icons/logo-light.svg') }}"
-     alt="">
+     alt="echotrace">
 <img class="brand-logo logo-contrast" src="{{ url_for('static', filename='icons/logo-high-contrast.svg') }}"
-     alt="{{ story_name }} logo">
-<span class="brand-story type-interface-label">{{ story_name }}</span>
+     alt="echotrace">
+<span class="brand-story type-interface-small">{{ story_name }}</span>
 </div>
 {% for heading, items in nav_main %}
 {% if heading %}

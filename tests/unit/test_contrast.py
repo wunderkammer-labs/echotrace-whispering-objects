@@ -58,3 +58,57 @@ def test_status_pairs_keep_aa_contrast() -> None:
     tokens = _tokens()
     for pair in AA_PAIRS:
         assert _ratio(tokens, pair) >= 4.5, pair
+
+
+SHELL_TEXT_PAIRS = (
+    ("color-text-primary", "color-bg-canvas"),
+    ("color-text-primary", "color-bg-surface"),
+    ("color-text-primary", "color-bg-sidebar"),
+    ("color-text-secondary", "color-bg-sidebar"),
+    ("color-text-secondary", "color-bg-canvas"),
+    ("color-text-brand-strong", "color-bg-brand-subtle"),
+    ("color-status-success", "color-bg-success-subtle"),
+    ("color-status-warning", "color-bg-warning-subtle"),
+    ("color-status-danger", "color-bg-danger-subtle"),
+    ("color-text-on-brand", "color-action-primary"),
+)
+
+SHELL_EDGE_PAIRS = (
+    ("color-border-focus", "color-bg-canvas"),
+    ("color-border-focus", "color-bg-sidebar"),
+)
+
+
+def _block(css: str, selector: str) -> dict[str, str]:
+    start = css.index(selector + " {")
+    end = css.index("}", start)
+    body = css[start:end]
+    return dict(re.findall(r"--([a-z0-9-]+):\s*([^;]+);", body))
+
+
+def _theme(name: str) -> dict[str, tuple[int, int, int]]:
+    css = TOKENS.read_text()
+    values = {**_block(css, ":root"), **_block(css, f'[data-staff-theme="{name}"]')}
+
+    def resolve(value: str) -> tuple[int, int, int]:
+        reference = re.fullmatch(r"var\(--([a-z0-9-]+)\)", value.strip())
+        if reference:
+            return resolve(values[reference.group(1)])
+        parts = [round(float(part)) for part in re.findall(r"[\d.]+", value)[:3]]
+        return parts[0], parts[1], parts[2]
+
+    return {key: resolve(value) for key, value in values.items() if key.startswith("color-")}
+
+
+@pytest.mark.parametrize("theme", ["default", "high-contrast"])
+def test_shell_text_keeps_aa_contrast_in_both_themes(theme: str) -> None:
+    tokens = _theme(theme)
+    for pair in SHELL_TEXT_PAIRS:
+        assert _ratio(tokens, pair) >= 4.5, (theme, pair, _ratio(tokens, pair))
+
+
+@pytest.mark.parametrize("theme", ["default", "high-contrast"])
+def test_shell_focus_rings_stand_out_in_both_themes(theme: str) -> None:
+    tokens = _theme(theme)
+    for pair in SHELL_EDGE_PAIRS:
+        assert _ratio(tokens, pair) >= 3, (theme, pair, _ratio(tokens, pair))
