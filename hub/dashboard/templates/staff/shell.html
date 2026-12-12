@@ -53,7 +53,7 @@
 <button class="menu-button" type="button" aria-controls="main-nav" aria-expanded="false">
 <span class="icon" style="--icon: url({{ url_for('static', filename='icons/menu.svg') }})"
       aria-hidden="true"></span>
-<span class="type-interface-nav">Menu</span>
+<span class="type-interface-body-strong">Menu</span>
 </button>
 <img class="topbar-logo logo-light" src="{{ url_for('static', filename='icons/logo-light.svg') }}" alt="">
 <img class="topbar-logo logo-contrast" src="{{ url_for('static', filename='icons/logo-high-contrast.svg') }}" alt="">
@@ -78,7 +78,7 @@
 <button class="user-menu" type="button" aria-haspopup="menu" aria-expanded="false">
 <span class="icon" aria-hidden="true"
       style="--icon: url({{ url_for('static', filename='icons/user-round.svg') }})"></span>
-<span class="user-name type-interface-nav">{{ account[0] }}</span>
+<span class="user-name type-interface-body-strong">{{ account[0] }}</span>
 <span class="icon icon-16" aria-hidden="true"
       style="--icon: url({{ url_for('static', filename='icons/chevron-down.svg') }})"></span>
 </button>
