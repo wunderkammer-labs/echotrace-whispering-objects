@@ -100,16 +100,14 @@ def _count(n: int) -> str:
 
 def badge(db: sqlite3.Connection, now: Moment, *, tablet: bool = False) -> Badge:
     state = installation(db)
-    issues = open_issues(db)
-    fix = [issue for issue in issues if issue.level == "fix_now"]
-    check = [issue for issue in issues if issue.level == "check_today"]
-    group, level = (fix, "fix_now") if fix else (check, "check_today")
-    if group:
-        label = "Fix now" if level == "fix_now" else "Check today"
-        named = len(group) == 1 and not tablet
-        detail = issue_text(group[0]) if named else _count(len(group))
-        return Badge(bool(state["is_open"]), level, f"{label}: {detail}", len(group))
-    return Badge(bool(state["is_open"]), "ready", "System ready", 0)
+    counted = [issue for issue in open_issues(db) if issue.level != "reminder"]
+    if not counted:
+        return Badge(bool(state["is_open"]), "ready", "System ready", 0)
+    level = counted[0].level
+    label = "Fix now" if level == "fix_now" else "Check today"
+    named = len(counted) == 1 and not tablet
+    detail = issue_text(counted[0]) if named else _count(len(counted))
+    return Badge(bool(state["is_open"]), level, f"{label}: {detail}", len(counted))
 
 
 class Issues:
@@ -174,7 +172,7 @@ class Issues:
                 )
             seen = self.db.execute(
                 """
-                SELECT t.id,t.state,t.last_seen_ms,j.checkout_mono_ms
+                SELECT t.id,t.state,t.last_seen_ms,j.checkout_ms
                 FROM token t
                 LEFT JOIN active_visit v ON v.token_id=t.id
                 LEFT JOIN journey j ON j.id=v.journey_id
@@ -183,7 +181,7 @@ class Issues:
             for row in seen:
                 last = row["last_seen_ms"]
                 if last is None:
-                    last = row["checkout_mono_ms"]
+                    last = row["checkout_ms"]
                 signal_issue(
                     self.db,
                     f"unseen/{row['id']}",
@@ -192,6 +190,6 @@ class Issues:
                     "check_today",
                     row["state"] == "out"
                     and last is not None
-                    and last <= now.mono_ms - TOKEN_UNSEEN_MS,
+                    and last <= now.wall_ms - TOKEN_UNSEEN_MS,
                     now,
                 )

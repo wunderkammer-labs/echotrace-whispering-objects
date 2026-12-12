@@ -6,7 +6,7 @@ import pytest
 
 from hub.services.diagnostics import GRACE_MS, signal_issue
 from hub.services.issues import TOKEN_UNSEEN_MS, Badge, Issues, badge, issue_text, open_issues
-from tests.unit.visit_harness import HUB0, Visit
+from tests.unit.visit_harness import HUB0, WALL0, Visit
 
 SETTLED = 120_000
 
@@ -91,14 +91,26 @@ def test_unseen_issue_fires_hours_after_checkout_and_clears_on_sighting(
     engine = watch(visit)
     engine.observe(visit.at(SETTLED))
     assert "unseen/" + ids["token_a"] not in active_keys(gallery)
-    gallery.execute(
-        "UPDATE journey SET checkout_mono_ms=?", (HUB0 - 3 * TOKEN_UNSEEN_MS,)
-    )
+    gallery.execute("UPDATE journey SET checkout_ms=?", (WALL0 - 3 * TOKEN_UNSEEN_MS,))
     engine.observe(visit.at(SETTLED + 1_000))
     assert "unseen/" + ids["token_a"] in active_keys(gallery)
-    gallery.execute("UPDATE token SET last_seen_ms=?", (HUB0 + SETTLED,))
+    gallery.execute("UPDATE token SET last_seen_ms=?", (WALL0 + SETTLED,))
     engine.observe(visit.at(SETTLED + 2_000))
     assert "unseen/" + ids["token_a"] not in active_keys(gallery)
+
+
+def test_unseen_issue_ignores_a_restarted_hub_counter(
+    gallery: Connection, ids: dict[str, str]
+) -> None:
+    visit = Visit(gallery, ids)
+    engine = watch(visit)
+    gallery.execute("UPDATE journey SET checkout_mono_ms=?", (HUB0 - 3 * TOKEN_UNSEEN_MS,))
+    gallery.execute("UPDATE journey SET checkout_ms=?", (WALL0 + SETTLED - 60_000,))
+    engine.observe(visit.at(SETTLED))
+    assert "unseen/" + ids["token_a"] not in active_keys(gallery)
+    gallery.execute("UPDATE token SET last_seen_ms=?", (WALL0 - 3 * TOKEN_UNSEEN_MS,))
+    engine.observe(visit.at(SETTLED + 1_000))
+    assert "unseen/" + ids["token_a"] in active_keys(gallery)
 
 
 def test_badge_forms_match_the_boards(gallery: Connection, ids: dict[str, str]) -> None:
@@ -113,8 +125,10 @@ def test_badge_forms_match_the_boards(gallery: Connection, ids: dict[str, str]) 
     signal_issue(gallery, "hub/reach", "hub", "hub_unreachable", "fix_now", True, now)
     assert badge(gallery, now).text == "Fix now: 2 issues"
     signal_issue(gallery, "hub/storage", "hub", "storage_full", "check_today", True, now)
-    assert badge(gallery, now).text == "Fix now: 2 issues"
-    gallery.execute("DELETE FROM active_issue WHERE key IN ('silent/whisper','hub/reach')")
+    assert badge(gallery, now) == Badge(True, "fix_now", "Fix now: 3 issues", 3)
+    gallery.execute("DELETE FROM active_issue WHERE key='hub/reach'")
+    assert badge(gallery, now) == Badge(True, "fix_now", "Fix now: 2 issues", 2)
+    gallery.execute("DELETE FROM active_issue WHERE key='silent/whisper'")
     assert badge(gallery, now).text == "Check today: hub storage is nearly full"
     signal_issue(gallery, "reminder/x", "hub", "clock_unconfirmed", "reminder", True, now)
     assert badge(gallery, now).text == "Check today: hub storage is nearly full"
