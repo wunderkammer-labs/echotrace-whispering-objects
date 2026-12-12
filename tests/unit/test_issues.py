@@ -70,16 +70,18 @@ def test_battery_issue_follows_level_and_token_state(
 ) -> None:
     visit = Visit(gallery, ids)
     engine = watch(visit)
-    gallery.execute("UPDATE token SET battery=15 WHERE id=?", (ids["token_a"],))
+    gallery.execute("UPDATE token SET battery='low' WHERE id=?", (ids["token_a"],))
     engine.observe(visit.at(SETTLED))
     assert "battery/" + ids["token_a"] in active_keys(gallery)
-    gallery.execute("UPDATE token SET battery=5 WHERE id=?", (ids["token_a"],))
+    gallery.execute("UPDATE token SET battery='very_low' WHERE id=?", (ids["token_a"],))
     engine.observe(visit.at(SETTLED + 1_000))
     assert facts(gallery, "battery_low") == 1
-    gallery.execute("UPDATE token SET battery=80 WHERE id=?", (ids["token_a"],))
+    gallery.execute("UPDATE token SET battery='ok' WHERE id=?", (ids["token_a"],))
     engine.observe(visit.at(SETTLED + 2_000))
     assert "battery/" + ids["token_a"] not in active_keys(gallery)
-    gallery.execute("UPDATE token SET state='lost',battery=5 WHERE id=?", (ids["token_a"],))
+    gallery.execute(
+        "UPDATE token SET state='lost',battery='very_low' WHERE id=?", (ids["token_a"],)
+    )
     engine.observe(visit.at(SETTLED + 3_000))
     assert "battery/" + ids["token_a"] not in active_keys(gallery)
 
@@ -147,6 +149,6 @@ def test_issue_text_names_tokens_and_objects(gallery: Connection, ids: dict[str,
     signal_issue(
         gallery, "battery/" + ids["token_a"], "token", "battery_low", "check_today", True, now
     )
-    gallery.execute("UPDATE token SET battery=5 WHERE id=?", (ids["token_a"],))
+    gallery.execute("UPDATE token SET battery='very_low' WHERE id=?", (ids["token_a"],))
     issues = {issue.key: issue for issue in open_issues(gallery)}
     assert issue_text(issues["battery/" + ids["token_a"]]) == "Token 07 battery very low"

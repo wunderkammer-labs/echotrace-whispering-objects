@@ -75,7 +75,7 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
                 (opened,),
             )
             db.execute(
-                "INSERT INTO token (id, number, battery) VALUES ('token-1', '07', 15)",
+                "INSERT INTO token (id, number, battery) VALUES ('token-1', '07', 'low')",
             )
             db.execute(
                 "UPDATE issue_fact SET object_id='object-1' WHERE kind='not_responding'",

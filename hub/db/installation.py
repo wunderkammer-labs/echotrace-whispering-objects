@@ -134,7 +134,7 @@ CREATE TABLE token (
     generation INTEGER NOT NULL DEFAULT 0 CHECK(generation >= 0),
     reconcile INTEGER NOT NULL DEFAULT 0 CHECK(reconcile IN (0,1)),
     last_seen_ms INTEGER,
-    battery INTEGER CHECK(battery BETWEEN 0 AND 100),
+    battery TEXT CHECK(battery IN ('ok','low','very_low')),
     CHECK(reconcile=0 OR state='out')
 ) STRICT;
 CREATE UNIQUE INDEX live_token_number ON token(number) WHERE state!='retired';

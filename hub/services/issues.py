@@ -9,8 +9,6 @@ from hub.services.registry import READY_MS, Registry
 from hub.services.time import Moment
 from hub.services.visits import installation
 
-BATTERY_LOW_PERCENT = 20
-BATTERY_VERY_LOW_PERCENT = 10
 TOKEN_UNSEEN_MS = 2 * 3_600_000
 STORAGE_FULL_PERCENT = 85
 
@@ -42,7 +40,7 @@ class Issue:
     object_id: str | None
     object_name: str | None
     token_number: str | None
-    battery: int | None
+    battery: str | None
 
 
 @dataclass(frozen=True)
@@ -85,11 +83,7 @@ def open_issues(db: sqlite3.Connection) -> list[Issue]:
 def issue_text(issue: Issue) -> str:
     template = DISPLAY[issue.kind]
     if issue.kind == "battery_low":
-        level = (
-            "very low"
-            if issue.battery is not None and issue.battery < BATTERY_VERY_LOW_PERCENT
-            else "low"
-        )
+        level = "very low" if issue.battery == "very_low" else "low"
         return template.format(number=issue.token_number, level=level)
     return template.format(name=issue.object_name or "an object", number=issue.token_number)
 
@@ -167,7 +161,7 @@ class Issues:
                     "token",
                     "battery_low",
                     "check_today",
-                    row["state"] in ("desk", "out") and row["battery"] < BATTERY_LOW_PERCENT,
+                    row["state"] in ("desk", "out") and row["battery"] in ("low", "very_low"),
                     now,
                 )
             seen = self.db.execute(

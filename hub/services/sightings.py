@@ -1,13 +1,25 @@
 import sqlite3
 from dataclasses import dataclass
 
+BATTERY_LOW_MV = 2800
+BATTERY_VERY_LOW_MV = 2500
+BATTERY_MV_LIMIT = 65535
+
 
 @dataclass(frozen=True)
 class Sighting:
     beacon: str
     rssi: int
     mono_ms: int
-    battery: int | None = None
+    battery_mv: int | None = None
+
+
+def battery_level(millivolts: int) -> str:
+    if millivolts < BATTERY_VERY_LOW_MV:
+        return "very_low"
+    if millivolts < BATTERY_LOW_MV:
+        return "low"
+    return "ok"
 
 
 class HubRadio:
@@ -20,7 +32,7 @@ class HubRadio:
     def observe(self, sighting: Sighting) -> None:
         if not sighting.beacon or len(sighting.beacon) > 128 or not -127 <= sighting.rssi <= 20:
             raise ValueError("Invalid beacon sighting")
-        if sighting.battery is not None and not 0 <= sighting.battery <= 100:
+        if sighting.battery_mv is not None and not 0 <= sighting.battery_mv <= BATTERY_MV_LIMIT:
             raise ValueError("Invalid battery value")
         old = self.known.get(sighting.beacon)
         if old is not None and sighting.mono_ms < old.mono_ms:
