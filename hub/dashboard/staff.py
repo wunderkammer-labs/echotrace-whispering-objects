@@ -1,22 +1,21 @@
 import os
+import shutil
 import sqlite3
 import time
-from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, g, jsonify, render_template, request
 
 from hub.db.store import connect
 from hub.services.generation import Generations
-from hub.services.issues import badge, issue_text, open_issues
+from hub.services.issue_rows import Context, all_clear, clock, describe, summary
+from hub.services.issues import badge, open_issues
 from hub.services.time import Moment
 from hub.services.visits import installation
 
 SESSION_COOKIE = "echotrace_staff_session"
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
-LEVEL_LABELS = {"fix_now": "Fix now", "check_today": "Check today", "reminder": "Reminder"}
 ICON_BY_LEVEL = {
     "ready": "circle-check",
     "check_today": "triangle-alert",
@@ -50,13 +49,6 @@ def _clock() -> Moment:
     return Moment(wall_ms=int(time.time() * 1000), mono_ms=0, boot="", confirmed=False)
 
 
-def _time_of(wall_ms: int, timezone: str) -> str:
-    local = datetime.fromtimestamp(wall_ms / 1000, ZoneInfo(timezone))
-    hour = local.hour % 12 or 12
-    suffix = "am" if local.hour < 12 else "pm"
-    return f"{hour}:{local.minute:02d} {suffix}"
-
-
 def session_digest(cookie: str) -> str:
     return sha256(cookie.encode()).hexdigest()
 
@@ -83,11 +75,22 @@ def current_database(state_root: Path) -> Path:
     return generations.path(generations.selected()) / "hub.db"
 
 
-def _state(db: sqlite3.Connection) -> dict[str, object]:
-    mark = badge(db, _clock())
-    tablet = badge(db, _clock(), tablet=True)
-    issues = open_issues(db)
+def _storage_percent(path: Path) -> int:
+    usage = shutil.disk_usage(path)
+    return round(usage.used / (usage.used + usage.free) * 100)
+
+
+def _state(db: sqlite3.Connection, storage: Path) -> dict[str, object]:
+    now = _clock()
+    mark = badge(db, now)
+    tablet = badge(db, now, tablet=True)
     hub = installation(db)
+    context = Context(now.wall_ms, hub["timezone"], _storage_percent(storage))
+    rows = [describe(db, issue, context) for issue in open_issues(db)]
+    objects = db.execute(
+        "SELECT count(*) FROM object WHERE story_id=? AND removed_ms IS NULL",
+        (hub["story_id"],),
+    ).fetchone()[0]
     story = db.execute(
         "SELECT name FROM story WHERE id=?", (hub["story_id"],),
     ).fetchone()
@@ -101,8 +104,8 @@ def _state(db: sqlite3.Connection) -> dict[str, object]:
     return {
         "story_name": story["name"] if story else "",
         "open": mark.open,
-        "opened_since": _time_of(opened, hub["timezone"]) if opened else "",
-        "closed_since": _time_of(closed, hub["timezone"]) if closed else "",
+        "opened_since": clock(opened, hub["timezone"]) if opened else "",
+        "closed_since": clock(closed, hub["timezone"]) if closed else "",
         "badge": {
             "open": mark.open,
             "level": mark.level,
@@ -112,10 +115,9 @@ def _state(db: sqlite3.Connection) -> dict[str, object]:
             "state_icon": f"icons/{'sunrise' if mark.open else 'moon'}.svg",
             "health_icon": f"icons/{ICON_BY_LEVEL[mark.level]}.svg",
         },
-        "issues": [
-            {"key": issue.key, "level": issue.level, "text": issue_text(issue)}
-            for issue in issues
-        ],
+        "issue_rows": rows,
+        "issues_summary": summary(rows),
+        "all_clear": all_clear(objects),
     }
 
 
@@ -132,13 +134,12 @@ def application(state_root: Path) -> Flask:
             return Response(status=503)
         try:
             account = _account(db)
-            state = _state(db)
+            if account is None:
+                return Response("Not signed in", status=401)
+            g.account = account
+            g.state = _state(db, current_database(state_root).parent)
         finally:
             db.close()
-        if account is None:
-            return Response("Not signed in", status=401)
-        g.account = account
-        g.state = state
         return None
 
     @app.context_processor
@@ -148,7 +149,6 @@ def application(state_root: Path) -> Flask:
             "theme": THEME_BY_ACCOUNT[g.account[1]],
             "nav_main": NAV[:-1],
             "nav_bottom": NAV[-1:],
-            "LEVEL_LABELS": LEVEL_LABELS,
             **g.state,
         }
 
@@ -162,7 +162,13 @@ def application(state_root: Path) -> Flask:
 
     @app.get("/api/status")
     def status() -> Response:
-        return jsonify({"badge": g.state["badge"], "issues": g.state["issues"]})
+        return jsonify(
+            {
+                "badge": g.state["badge"],
+                "issues_summary": g.state["issues_summary"],
+                "issues_html": render_template("staff/issue_list.html"),
+            }
+        )
 
     return app
 

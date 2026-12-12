@@ -82,10 +82,11 @@ test("the badge counts and names issues the same way the Issues page does", asyn
   await waitReady(target);
   await page.setViewportSize({ width: 1440, height: 1024 });
   await page.clock.install();
-  await open(page, target, "/");
+  await open(page, target, "/issues");
   await expect(page.locator(".badge-health-label")).toHaveText(
     "Check today: Token 07 battery low",
   );
+  await expect(page.locator(".issue-title")).toHaveText("Token 07’s battery is low.");
   await expect(page.locator(".nav-count")).toHaveText("1");
   await run(
     ".venv/bin/python",
@@ -98,8 +99,9 @@ test("the badge counts and names issues the same way the Issues page does", asyn
   );
   await page.clock.runFor(6000);
   await expect(page.locator(".badge-health-label")).toHaveText("System ready");
-  await page.goto(`http://127.0.0.1:${target}/issues`);
-  await expect(page.locator(".issue-empty")).toHaveText("Nothing needs attention");
+  await expect(page.locator(".nav-count")).toHaveCount(0);
+  await expect(page.locator("[data-issues-summary]")).toHaveText("Nothing is wrong right now.");
+  await expect(page.locator(".all-clear-title")).toHaveText("Nothing needs attention");
 });
 
 test("polling backs off while requests fail and resumes after", async ({ page }) => {

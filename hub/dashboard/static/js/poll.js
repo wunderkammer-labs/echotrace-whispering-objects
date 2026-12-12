@@ -47,48 +47,14 @@ function paint(payload) {
   const current = document.querySelector(".nav-count");
   if (badge.count && current) current.textContent = String(badge.count);
   if (!badge.count && current) current.remove();
-  paintIssues(payload.issues);
+  paintIssues(payload.issues_summary, payload.issues_html);
 }
 
-function paintIssues(issues) {
-  const list = document.querySelector(".issue-list");
-  const empty = document.querySelector(".issue-empty");
-  if (!list && !empty) return;
-  const levelLabel = {
-    fix_now: "Fix now",
-    check_today: "Check today",
-    reminder: "Reminder",
-  };
-  if (!issues.length) {
-    list?.remove();
-    if (empty) return;
-    const paragraph = document.createElement("p");
-    paragraph.className = "issue-empty type-interface-body";
-    paragraph.textContent = "Nothing needs attention";
-    document.querySelector(".page-header").after(paragraph);
-    return;
-  }
-  empty?.remove();
-  let rows = list;
-  if (!rows) {
-    rows = document.createElement("ul");
-    rows.className = "issue-list";
-    document.querySelector(".page-header").after(rows);
-  }
-  rows.textContent = "";
-  for (const issue of issues) {
-    const row = document.createElement("li");
-    row.className = "issue-row";
-    row.dataset.level = issue.level;
-    const severity = document.createElement("span");
-    severity.className = "issue-severity type-interface-label";
-    severity.textContent = levelLabel[issue.level];
-    const text = document.createElement("p");
-    text.className = "issue-text type-interface-heading-3";
-    text.textContent = issue.text;
-    row.append(severity, text);
-    rows.append(row);
-  }
+function paintIssues(summary, html) {
+  const area = document.querySelector("[data-issue-area]");
+  if (!area) return;
+  document.querySelector("[data-issues-summary]").textContent = summary;
+  if (area.innerHTML.trim() !== html.trim()) area.innerHTML = html;
 }
 
 function schedule() {

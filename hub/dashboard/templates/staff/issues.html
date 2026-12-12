@@ -3,17 +3,9 @@
 {% block page %}
 <div class="page-header">
 <h1 class="page-title type-interface-display">Issues</h1>
+<p class="page-description type-interface-body-large" data-issues-summary>{{ issues_summary }}</p>
 </div>
-{% if issues %}
-<ul class="issue-list">
-{% for issue in issues %}
-<li class="issue-row" data-level="{{ issue['level'] }}">
-<span class="issue-severity type-interface-label">{{ LEVEL_LABELS[issue['level']] }}</span>
-<p class="issue-text type-interface-heading-3">{{ issue['text'] }}</p>
-</li>
-{% endfor %}
-</ul>
-{% else %}
-<p class="issue-empty type-interface-body">Nothing needs attention</p>
-{% endif %}
+<div class="issue-area" data-issue-area aria-live="polite">
+{% include "staff/issue_list.html" %}
+</div>
 {% endblock %}

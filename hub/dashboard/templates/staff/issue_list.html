@@ -1,0 +1,38 @@
+{% if issue_rows %}
+<ul class="issue-list">
+{% for row in issue_rows %}
+<li class="issue-row" data-level="{{ row.level }}" data-key="{{ row.key }}">
+<div class="issue-content">
+<p class="issue-severity type-interface-label">
+<span class="icon icon-16" aria-hidden="true"
+      style="--icon: url({{ url_for('static', filename='icons/' ~ row.icon ~ '.svg') }})"></span>{{ row.severity }}</p>
+<h2 class="issue-title type-interface-heading-3">{{ row.title }}</h2>
+{% if row.body %}
+<p class="issue-body type-interface-body">{{ row.body }}</p>
+{% endif %}
+</div>
+<div class="issue-actions">
+{% for action in row.actions %}
+{% if action.href %}
+<a class="button {{ 'button-primary' if action.primary else 'button-secondary' }} type-interface-body-strong"
+   href="{{ action.href }}">{{ action.label }}</a>
+{% else %}
+<button class="button {{ 'button-primary' if action.primary else 'button-secondary' }} type-interface-body-strong"
+        type="button">{{ action.label }}</button>
+{% endif %}
+{% endfor %}
+</div>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="all-clear">
+<span class="all-clear-tile" aria-hidden="true">
+<span class="icon" style="--icon: url({{ url_for('static', filename='icons/circle-check.svg') }})"></span>
+</span>
+<div class="all-clear-text">
+<p class="all-clear-title type-interface-body-strong">Nothing needs attention</p>
+<p class="all-clear-body type-interface-body">{{ all_clear }}</p>
+</div>
+</div>
+{% endif %}

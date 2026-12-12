@@ -6,7 +6,7 @@ from flask.testing import FlaskClient
 
 from hub.dashboard.staff import SESSION_COOKIE, application, current_database
 from hub.db.store import connect
-from hub.services.issues import badge, issue_text, open_issues
+from hub.services.issues import badge
 from hub.services.time import Moment
 from scripts.staff_demo_server import DEMO_SESSION, seed
 
@@ -102,13 +102,14 @@ def test_the_api_reports_the_same_badge_and_issues(state_root: Path) -> None:
     db = connect(current_database(state_root), readonly=True)
     now = Moment(wall_ms=int(time.time() * 1000), mono_ms=0, boot="", confirmed=False)
     expected_badge = badge(db, now)
-    expected_issues = [issue_text(issue) for issue in open_issues(db)]
     db.close()
     payload = signed(application(state_root).test_client()).get("/api/status").get_json()
     assert payload["badge"]["open"] == expected_badge.open
     assert payload["badge"]["level"] == expected_badge.level
     assert payload["badge"]["desktop"] == expected_badge.text
-    assert [issue["text"] for issue in payload["issues"]] == expected_issues
+    page = signed(application(state_root).test_client()).get("/issues").get_data(as_text=True)
+    assert payload["issues_summary"] in page
+    assert payload["issues_html"].strip() in page
 
 
 def test_polling_never_extends_the_idle_session(state_root: Path) -> None:
@@ -126,12 +127,15 @@ def test_polling_never_extends_the_idle_session(state_root: Path) -> None:
 
 def test_an_empty_day_says_nothing_needs_attention(client: FlaskClient) -> None:
     body = signed(client).get("/issues").get_data(as_text=True)
+    assert "Nothing is wrong right now." in body
     assert "Nothing needs attention" in body
+    assert "All 5 objects are checking in" in body
 
 
 def test_open_issues_are_listed_with_their_level(tmp_path: Path) -> None:
     root = tmp_path / "state"
     seed(root, "fix-now")
     body = signed(application(root).test_client()).get("/issues").get_data(as_text=True)
-    assert "Lantern Case is silent" in body
-    assert "Fix now" in body
+    assert "Two open issues. The most serious comes first." in body
+    assert body.index("Lantern Case has gone silent.") < body.index("Token 07’s battery is low.")
+    assert "Fix now: 2 issues" in body
