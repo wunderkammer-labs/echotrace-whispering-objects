@@ -43,7 +43,14 @@ include = ["hub", "hub.*", "nodes", "nodes.*", "shared", "shared.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-hub = ["dashboard/static/css/design-tokens.css"]
+hub = [
+  "dashboard/static/css/*.css",
+  "dashboard/static/js/*.js",
+  "dashboard/static/icons/*.svg",
+  "dashboard/static/fonts/*.woff2",
+  "dashboard/static/fonts/OFL.txt",
+  "dashboard/templates/staff/*.html",
+]
 
 [tool.ruff]
 target-version = "py310"

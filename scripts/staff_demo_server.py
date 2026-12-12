@@ -1,0 +1,96 @@
+import argparse
+import time
+from pathlib import Path
+
+from hub.dashboard.staff import application
+from hub.db.store import connect, mutation, open_current
+
+SCENARIOS = ("ready", "closed", "fix-now", "check-today")
+STORY_NAME = "The Lantern Case"
+OPENED_MS_AGO = 5 * 3_600_000
+
+
+def seed(root: Path, scenario: str, theme: str = "default") -> None:
+    if scenario not in SCENARIOS:
+        raise ValueError(f"unknown scenario {scenario}")
+    root.mkdir(parents=True, exist_ok=True)
+    db_path = root / "hub.db"
+    db_path.unlink(missing_ok=True)
+    db = connect(db_path)
+    open_current(db)
+    now = int(time.time() * 1000)
+    with mutation(db):
+        db.execute(
+            "INSERT INTO story (id, name) VALUES ('story-1', ?)", (STORY_NAME,),
+        )
+        db.execute(
+            "UPDATE installation SET installation_id='installation-1',"
+            " recovery_id='recovery-1', story_id='story-1', is_open=?,"
+            " timezone='America/Detroit'",
+            (0 if scenario == "closed" else 1,),
+        )
+        opened = now - OPENED_MS_AGO
+        db.execute(
+            "INSERT INTO exhibit_session (id, story_id, opened_ms, closed_ms, close_reason)"
+            " VALUES ('session-1', 'story-1', ?, ?, ?)",
+            (
+                opened,
+                now - 3_600_000 if scenario == "closed" else None,
+                "close" if scenario == "closed" else None,
+            ),
+        )
+        db.execute(
+            "INSERT INTO staff_account (id, username, full_name, role, credential_hash, theme)"
+            " VALUES ('account-1', 'dana', 'Dana Reyes', 'administrator', 'not-a-credential',"
+            f" '{theme}')",
+        )
+        db.execute(
+            "INSERT INTO staff_session (digest, account_id, revision, last_activity_ms,"
+            " expires_ms, persistent) VALUES ('session-1', 'account-1', 0, ?, ?, 0)",
+            (now, now + 86_400_000),
+        )
+        facts = {
+            "fix-now": (
+                ("silent/object-1", "object", "not_responding", "fix_now"),
+            ),
+            "check-today": (("battery/token-1", "token", "battery_low", "check_today"),),
+        }.get(scenario, ())
+        for index, (key, subject, kind, level) in enumerate(facts):
+            db.execute(
+                "INSERT INTO issue_fact (id, story_id, subject, kind, level, raised_ms)"
+                " VALUES (?, 'story-1', ?, ?, ?, ?)",
+                (f"fact-{index}", subject, kind, level, now - 600_000),
+            )
+            db.execute(
+                "INSERT INTO active_issue (key, fact_id) VALUES (?, ?)", (key, f"fact-{index}"),
+            )
+        if facts:
+            db.execute(
+                "INSERT INTO object (id, story_id, public_id, role, name, position, added_ms)"
+                " VALUES ('object-1', 'story-1', 'OBJECT-1', 'whisper', 'Lantern Case', 0, ?)",
+                (opened,),
+            )
+            db.execute(
+                "INSERT INTO token (id, number, battery) VALUES ('token-1', '07', 15)",
+            )
+            db.execute(
+                "UPDATE issue_fact SET object_id='object-1' WHERE kind='not_responding'",
+            )
+    db.close()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", required=True)
+    parser.add_argument("--port", required=True, type=int)
+    parser.add_argument("--scenario", required=True, choices=SCENARIOS)
+    parser.add_argument("--theme", default="default", choices=("default", "high_contrast"))
+    args = parser.parse_args()
+    root = Path(args.root)
+    root.mkdir(parents=True, exist_ok=True)
+    seed(root, args.scenario, args.theme)
+    application(root).run(host="127.0.0.1", port=args.port, threaded=True)
+
+
+if __name__ == "__main__":
+    main()

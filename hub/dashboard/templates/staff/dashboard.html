@@ -1,0 +1,13 @@
+{% extends "staff/shell.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page %}
+<div class="page-header">
+<h1 class="page-title type-interface-display">Dashboard</h1>
+<p class="page-description type-interface-body-large"
+  >{% if open %}Open since {{ opened_since }}. Everything is running.{% else %}Closed since {{ closed_since }}. Objects are silent and nothing is being logged.{% endif %}</p>
+</div>
+<section class="placeholder" aria-label="Dashboard content">
+<p class="type-interface-body">The dashboard's stats, quick actions and issue rows arrive in phase 8.
+This shell is the placeholder page phase 3a builds.</p>
+</section>
+{% endblock %}

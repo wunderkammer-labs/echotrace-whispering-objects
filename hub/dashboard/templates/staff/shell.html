@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-staff-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ story_name }}{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/shell.css') }}">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="shell">
+<nav class="sidebar" id="main-nav" aria-label="Main">
+<div class="brand">
+<img class="brand-logo logo-light" src="{{ url_for('static', filename='icons/logo-light.svg') }}"
+     alt="">
+<img class="brand-logo logo-contrast" src="{{ url_for('static', filename='icons/logo-high-contrast.svg') }}"
+     alt="{{ story_name }} logo">
+<span class="brand-story type-interface-label">{{ story_name }}</span>
+</div>
+{% for heading, items in nav_main %}
+{% if heading %}
+<p class="nav-heading type-interface-group-heading">{{ heading }}</p>
+{% endif %}
+{% for key, label, icon, href in items %}
+<a class="nav-item{{ ' is-active' if key == active }}" href="{{ href }}"
+  {%- if key == active %} aria-current="page"{% endif %}>
+<span class="icon" style="--icon: url({{ url_for('static', filename='icons/' ~ icon ~ '.svg') }})"
+      aria-hidden="true"></span>
+<span class="nav-label type-interface-nav">{{ label }}</span>
+{%- if key == 'issues' and badge['count'] %}
+<span class="nav-count type-interface-badge">{{ badge['count'] }}</span>
+{%- endif %}
+</a>
+{% endfor %}
+{% endfor %}
+<div class="nav-spacer"></div>
+{% for heading, items in nav_bottom %}
+{% for key, label, icon, href in items %}
+<a class="nav-item{{ ' is-active' if key == active }}" href="{{ href }}"
+  {%- if key == active %} aria-current="page"{% endif %}>
+<span class="icon" style="--icon: url({{ url_for('static', filename='icons/' ~ icon ~ '.svg') }})"
+      aria-hidden="true"></span>
+<span class="nav-label type-interface-nav">{{ label }}</span>
+</a>
+{% endfor %}
+{% endfor %}
+</nav>
+<div class="nav-backdrop" hidden></div>
+<div class="content">
+<header class="topbar">
+<div class="topbar-left">
+<button class="menu-button" type="button" aria-controls="main-nav" aria-expanded="false">
+<span class="icon" style="--icon: url({{ url_for('static', filename='icons/menu.svg') }})"
+      aria-hidden="true"></span>
+<span class="type-interface-nav">Menu</span>
+</button>
+<img class="topbar-logo logo-light" src="{{ url_for('static', filename='icons/logo-light.svg') }}" alt="">
+<img class="topbar-logo logo-contrast" src="{{ url_for('static', filename='icons/logo-high-contrast.svg') }}" alt="">
+<a class="badge" href="/issues" data-level="{{ badge['level'] }}">
+<span class="badge-state">
+<span class="icon" aria-hidden="true"
+      style="--icon: url({{ url_for('static', filename=badge['state_icon']) }})"></span>
+<span class="badge-state-label type-interface-body-strong" data-badge-open
+      >{{ 'Exhibit open' if badge['open'] else 'Exhibit closed' }}</span>
+</span>
+<span class="badge-health">
+<span class="icon icon-16" aria-hidden="true"
+      style="--icon: url({{ url_for('static', filename=badge['health_icon']) }})"></span>
+<span class="badge-health-label type-interface-body-strong"
+      data-badge-desktop="{{ badge['desktop'] }}"
+      data-badge-tablet="{{ badge['tablet'] }}"
+      >{{ badge['desktop'] }}</span>
+</span>
+</a>
+</div>
+<div class="topbar-right">
+<button class="user-menu" type="button" aria-haspopup="menu" aria-expanded="false">
+<span class="icon" aria-hidden="true"
+      style="--icon: url({{ url_for('static', filename='icons/user-round.svg') }})"></span>
+<span class="user-name type-interface-nav">{{ account[0] }}</span>
+<span class="icon icon-16" aria-hidden="true"
+      style="--icon: url({{ url_for('static', filename='icons/chevron-down.svg') }})"></span>
+</button>
+</div>
+</header>
+<main class="main" id="main">
+{% block page %}{% endblock %}
+</main>
+</div>
+</div>
+<script src="{{ url_for('static', filename='js/poll.js') }}"></script>
+</body>
+</html>

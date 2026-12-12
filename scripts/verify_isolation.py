@@ -36,12 +36,15 @@ ROOT_FILES = {
     "package-lock.json",
     "package.json",
     "pyproject.toml",
+    "playwright.config.mjs",
     "uv.lock",
 }
 COMMAND_FILES = {
     ".githooks/pre-commit",
     "scripts/tokens.mjs",
+    "scripts/staff_demo_server.py",
     "scripts/verify_isolation.py",
+    "scripts/visual-diff.mjs",
     "scripts/visual-seed.mjs",
     "deployment/launch",
     "deployment/echotrace-core.service",
@@ -52,7 +55,8 @@ COMMAND_FILES = {
     "deployment/echotrace-host-recovery.service",
     "deployment/echotrace-ssh-recovery.service",
 }
-TOKEN_CSS = Path("hub/dashboard/static/css/design-tokens.css")
+FONT_LICENSE = Path("hub/dashboard/static/fonts/OFL.txt")
+DASHBOARD_ASSET_SUFFIXES = {".css", ".js", ".svg", ".woff2"}
 OLD_ENTRIES = ("dashboard_app.py", "hub_listener.py", "docker-compose", "content_pack")
 
 
@@ -71,8 +75,16 @@ def allowed(path: Path) -> bool:
     path_name = path.as_posix()
     if path.is_absolute() or ".." in path.parts or path.name in OLD_ENTRIES:
         return False
-    if path_name in ROOT_FILES | COMMAND_FILES or path == TOKEN_CSS:
+    if path_name in ROOT_FILES | COMMAND_FILES:
         return True
+    if path == FONT_LICENSE:
+        return True
+    if path.is_relative_to("hub/dashboard/static"):
+        return path.suffix in DASHBOARD_ASSET_SUFFIXES
+    if path.is_relative_to("hub/dashboard/templates"):
+        return path.suffix == ".html"
+    if path.is_relative_to("tests/visual/differences"):
+        return path.suffix == ".md"
     if path.is_relative_to("sim/traces"):
         return path.suffix == ".trace"
     if path.parts[0] in RUNTIME:

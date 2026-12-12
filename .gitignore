@@ -71,3 +71,6 @@ README_CHANGE_PROPOSAL.md
 .github/skills/*/scripts/
 screenshot-home.png
 .playwright-mcp/
+test-results/
+playwright-report/
+tests/visual/captures/

@@ -6,7 +6,7 @@ export default [
   js.configs.recommended,
   {
     files: ['*.mjs', 'scripts/**/*.mjs', 'tests/e2e/**/*.mjs'],
-    languageOptions: { globals: globals.node },
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
     files: ['hub/dashboard/static/**/*.js'],

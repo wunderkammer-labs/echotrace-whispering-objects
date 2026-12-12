@@ -27,6 +27,8 @@ DISPLAY = {
     "certificate_expiring": "a hub certificate expires soon",
 }
 
+DECLARED_LEVELS = {"missing_content": "fix_now"}
+
 LEVEL_ORDER = "CASE level WHEN 'fix_now' THEN 0 WHEN 'check_today' THEN 1 ELSE 2 END"
 
 
