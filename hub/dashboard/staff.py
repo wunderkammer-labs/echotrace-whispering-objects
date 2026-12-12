@@ -2,18 +2,21 @@ import os
 import sqlite3
 import time
 from datetime import datetime
+from hashlib import sha256
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, g, jsonify, render_template, request
 
 from hub.db.store import connect
+from hub.services.generation import Generations
 from hub.services.issues import badge, issue_text, open_issues
 from hub.services.time import Moment
 from hub.services.visits import installation
 
 SESSION_COOKIE = "echotrace_staff_session"
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
+LEVEL_LABELS = {"fix_now": "Fix now", "check_today": "Check today", "reminder": "Reminder"}
 ICON_BY_LEVEL = {
     "ready": "circle-check",
     "check_today": "triangle-alert",
@@ -54,21 +57,30 @@ def _time_of(wall_ms: int, timezone: str) -> str:
     return f"{hour}:{local.minute:02d} {suffix}"
 
 
+def session_digest(cookie: str) -> str:
+    return sha256(cookie.encode()).hexdigest()
+
+
 def _account(db: sqlite3.Connection) -> tuple[str, str] | None:
-    digest = request.cookies.get(SESSION_COOKIE, "")
-    if not digest:
+    cookie = request.cookies.get(SESSION_COOKIE, "")
+    if not cookie:
         return None
     row = db.execute(
         """
         SELECT a.full_name, a.theme, s.expires_ms
         FROM staff_session s JOIN staff_account a ON a.id=s.account_id
-        WHERE s.digest=?
+        WHERE s.digest=? AND a.active=1 AND s.revision=a.revision
         """,
-        (digest,),
+        (session_digest(cookie),),
     ).fetchone()
     if row is None or row["expires_ms"] < _clock().wall_ms:
         return None
     return row["full_name"], row["theme"]
+
+
+def current_database(state_root: Path) -> Path:
+    generations = Generations(state_root)
+    return generations.path(generations.selected()) / "hub.db"
 
 
 def _state(db: sqlite3.Connection) -> dict[str, object]:
@@ -109,11 +121,15 @@ def _state(db: sqlite3.Connection) -> dict[str, object]:
 
 def application(state_root: Path) -> Flask:
     app = Flask(__name__, static_folder="static", template_folder="templates")
-    db_path = state_root / "hub.db"
 
     @app.before_request
     def load_state() -> Response | None:
-        db = connect(db_path, readonly=True)
+        try:
+            if Generations(state_root).journal.exists():
+                return Response(status=503)
+            db = connect(current_database(state_root), readonly=True)
+        except (FileNotFoundError, ValueError):
+            return Response(status=503)
         try:
             account = _account(db)
             state = _state(db)
@@ -132,6 +148,7 @@ def application(state_root: Path) -> Flask:
             "theme": THEME_BY_ACCOUNT[g.account[1]],
             "nav_main": NAV[:-1],
             "nav_bottom": NAV[-1:],
+            "LEVEL_LABELS": LEVEL_LABELS,
             **g.state,
         }
 
@@ -145,12 +162,7 @@ def application(state_root: Path) -> Flask:
 
     @app.get("/api/status")
     def status() -> Response:
-        db = connect(db_path, readonly=True)
-        try:
-            state = _state(db)
-        finally:
-            db.close()
-        return jsonify({"badge": state["badge"], "issues": state["issues"]})
+        return jsonify({"badge": g.state["badge"], "issues": g.state["issues"]})
 
     return app
 

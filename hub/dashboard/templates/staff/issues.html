@@ -8,7 +8,7 @@
 <ul class="issue-list">
 {% for issue in issues %}
 <li class="issue-row" data-level="{{ issue['level'] }}">
-<span class="issue-severity type-interface-label">{{ 'Fix now' if issue['level'] == 'fix_now' else 'Check today' }}</span>
+<span class="issue-severity type-interface-label">{{ LEVEL_LABELS[issue['level']] }}</span>
 <p class="issue-text type-interface-heading-3">{{ issue['text'] }}</p>
 </li>
 {% endfor %}

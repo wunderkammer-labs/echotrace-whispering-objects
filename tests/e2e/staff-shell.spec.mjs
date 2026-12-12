@@ -91,7 +91,7 @@ test("the badge counts and names issues the same way the Issues page does", asyn
     ".venv/bin/python",
     [
       "-c",
-      `import sqlite3,time;db=sqlite3.connect(f'/tmp/et-e2e-${target}/hub.db');`
+      `import sqlite3,time;db=sqlite3.connect(f'/tmp/et-e2e-${target}/generations/00000000-0000-4000-8000-000000000001/hub.db');`
       + `db.execute('UPDATE issue_fact SET resolved_ms=?', (int(time.time()*1000),));`
       + `db.execute('DELETE FROM active_issue');db.commit()`,
     ],
@@ -121,8 +121,11 @@ test("polling backs off while requests fail and resumes after", async ({ page })
   expect(requests).toBeLessThanOrEqual(4);
   await page.unroute("**/api/status");
   const before = successes;
-  for (let i = 0; i < 20; i += 1) await page.clock.runFor(5000);
-  await expect.poll(() => successes).toBeGreaterThan(before);
+  for (let i = 0; i < 20 && successes === before; i += 1) {
+    await page.clock.runFor(5000);
+    await page.waitForTimeout(100);
+  }
+  expect(successes).toBeGreaterThan(before);
 });
 
 test("a hidden tab stops polling and coming back resumes it", async ({ page }) => {
@@ -171,6 +174,56 @@ test("the tablet drawer opens from the menu button and closes on Escape", async 
   await expect(page.locator(".nav-backdrop")).toBeHidden();
 });
 
+test("a hung status request is abandoned and polling carries on", async ({ page }) => {
+  const target = start("ready", "default");
+  await waitReady(target);
+  await page.clock.install();
+  await open(page, target, "/");
+  let requests = 0;
+  await page.route("**/api/status", () => {
+    requests += 1;
+  });
+  for (let i = 0; i < 8; i += 1) await page.clock.runFor(5000);
+  await expect.poll(() => requests).toBeGreaterThanOrEqual(2);
+});
+
+for (const width of [820, 768]) {
+  test(`the closed drawer is out of the keyboard route at ${width} px`, async ({ page }) => {
+    const target = start("ready", "default");
+    await waitReady(target);
+    await page.setViewportSize({ width, height: 1180 });
+    await open(page, target, "/");
+    await expect(page.locator(".sidebar")).toBeHidden();
+    const menu = page.locator(".menu-button");
+    await menu.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".sidebar .nav-item").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await expect(page.locator(".sidebar")).toBeHidden();
+    for (let i = 0; i < 4; i += 1) {
+      await page.keyboard.press("Tab");
+      const inside = await page.evaluate(() =>
+        document.querySelector(".sidebar").contains(document.activeElement),
+      );
+      expect(inside).toBe(false);
+    }
+  });
+}
+
+test("high contrast focus rings are 3 px", async ({ page }) => {
+  const target = start("ready", "high_contrast");
+  await waitReady(target);
+  await page.setViewportSize({ width: 1440, height: 1024 });
+  await open(page, target, "/", "high-contrast");
+  const badge = page.locator(".badge");
+  await badge.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(badge).toBeFocused();
+  expect(await badge.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe("3px");
+});
+
 test("status never relies on colour alone", async ({ page }) => {
   const target = start("check-today", "default");
   await waitReady(target);
@@ -196,17 +249,25 @@ test("the keyboard reaches the skip link and focuses it visibly", async ({ page 
 
 test("axe finds no violations on the shell in both themes and sizes", async ({ page }) => {
   for (const theme of ["default", "high_contrast"]) {
-    const target = start("ready", theme);
-    await waitReady(target);
-    for (const path of ["/", "/issues"]) {
-      for (const size of [
-        { width: 1440, height: 1024 },
-        { width: 820, height: 1180 },
-      ]) {
-        await page.setViewportSize(size);
-        await open(page, target, path, theme === "high_contrast" ? "high-contrast" : "default");
-        const result = await new AxeBuilder({ page }).analyze();
-        expect(result.violations, JSON.stringify(result.violations)).toEqual([]);
+    for (const scenario of ["ready", "check-today", "fix-now"]) {
+      const target = start(scenario, theme);
+      await waitReady(target);
+      for (const path of ["/", "/issues"]) {
+        for (const size of [
+          { width: 1440, height: 1024 },
+          { width: 820, height: 1180 },
+          { width: 768, height: 1024 },
+        ]) {
+          await page.setViewportSize(size);
+          await open(page, target, path, theme === "high_contrast" ? "high-contrast" : "default");
+          const closed = await new AxeBuilder({ page }).analyze();
+          expect(closed.violations, JSON.stringify(closed.violations)).toEqual([]);
+          if (size.width <= 820) {
+            await page.click(".menu-button");
+            const drawer = await new AxeBuilder({ page }).analyze();
+            expect(drawer.violations, JSON.stringify(drawer.violations)).toEqual([]);
+          }
+        }
       }
     }
   }

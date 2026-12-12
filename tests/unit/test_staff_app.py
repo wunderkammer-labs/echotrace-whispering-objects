@@ -4,11 +4,11 @@ from pathlib import Path
 import pytest
 from flask.testing import FlaskClient
 
-from hub.dashboard.staff import SESSION_COOKIE, application
+from hub.dashboard.staff import SESSION_COOKIE, application, current_database
 from hub.db.store import connect
 from hub.services.issues import badge, issue_text, open_issues
 from hub.services.time import Moment
-from scripts.staff_demo_server import seed
+from scripts.staff_demo_server import DEMO_SESSION, seed
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def client(state_root: Path) -> FlaskClient:
 
 
 def signed(client: FlaskClient) -> FlaskClient:
-    client.set_cookie(SESSION_COOKIE, "session-1")
+    client.set_cookie(SESSION_COOKIE, DEMO_SESSION)
     return client
 
 
@@ -40,11 +40,44 @@ def test_a_bad_session_cookie_is_refused(state_root: Path) -> None:
 
 
 def test_an_expired_session_is_refused(state_root: Path) -> None:
-    db = connect(state_root / "hub.db")
+    db = connect(current_database(state_root))
     db.execute("UPDATE staff_session SET expires_ms=0")
     db.commit()
     db.close()
     assert signed(application(state_root).test_client()).get("/").status_code == 401
+
+
+def test_a_stored_digest_is_not_a_session(state_root: Path) -> None:
+    db = connect(current_database(state_root), readonly=True)
+    digest = db.execute("SELECT digest FROM staff_session").fetchone()[0]
+    db.close()
+    client = application(state_root).test_client()
+    client.set_cookie(SESSION_COOKIE, digest)
+    assert client.get("/").status_code == 401
+
+
+def test_a_deactivated_or_changed_account_is_refused(state_root: Path) -> None:
+    for change in ("UPDATE staff_account SET active=0", "UPDATE staff_account SET revision=1"):
+        seed(state_root, "ready")
+        db = connect(current_database(state_root))
+        db.execute(change)
+        db.commit()
+        db.close()
+        assert signed(application(state_root).test_client()).get("/").status_code == 401, change
+
+
+def test_the_story_name_shows_as_entered_and_follows_edits(state_root: Path) -> None:
+    client = signed(application(state_root).test_client())
+    assert '<span class="brand-story type-interface-small">The Lantern Case</span>' in (
+        client.get("/").get_data(as_text=True)
+    )
+    db = connect(current_database(state_root))
+    db.execute("UPDATE story SET name='the night ferry'")
+    db.commit()
+    db.close()
+    assert '<span class="brand-story type-interface-small">the night ferry</span>' in (
+        client.get("/").get_data(as_text=True)
+    )
 
 
 def test_the_shell_shows_the_story_and_the_signed_in_person(client: FlaskClient) -> None:
@@ -57,7 +90,7 @@ def test_the_shell_shows_the_story_and_the_signed_in_person(client: FlaskClient)
 
 
 def test_the_theme_follows_the_account(state_root: Path) -> None:
-    db = connect(state_root / "hub.db")
+    db = connect(current_database(state_root))
     db.execute("UPDATE staff_account SET theme='high_contrast'")
     db.commit()
     db.close()
@@ -66,7 +99,7 @@ def test_the_theme_follows_the_account(state_root: Path) -> None:
 
 
 def test_the_api_reports_the_same_badge_and_issues(state_root: Path) -> None:
-    db = connect(state_root / "hub.db", readonly=True)
+    db = connect(current_database(state_root), readonly=True)
     now = Moment(wall_ms=int(time.time() * 1000), mono_ms=0, boot="", confirmed=False)
     expected_badge = badge(db, now)
     expected_issues = [issue_text(issue) for issue in open_issues(db)]
@@ -79,13 +112,13 @@ def test_the_api_reports_the_same_badge_and_issues(state_root: Path) -> None:
 
 
 def test_polling_never_extends_the_idle_session(state_root: Path) -> None:
-    db = connect(state_root / "hub.db", readonly=True)
+    db = connect(current_database(state_root), readonly=True)
     before = db.execute("SELECT last_activity_ms FROM staff_session").fetchone()[0]
     db.close()
     client = signed(application(state_root).test_client())
     client.get("/")
     client.get("/api/status")
-    db = connect(state_root / "hub.db", readonly=True)
+    db = connect(current_database(state_root), readonly=True)
     after = db.execute("SELECT last_activity_ms FROM staff_session").fetchone()[0]
     db.close()
     assert after == before

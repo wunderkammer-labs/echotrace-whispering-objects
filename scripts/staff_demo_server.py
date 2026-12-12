@@ -2,19 +2,23 @@ import argparse
 import time
 from pathlib import Path
 
-from hub.dashboard.staff import application
+from hub.dashboard.staff import application, session_digest
 from hub.db.store import connect, mutation, open_current
 
 SCENARIOS = ("ready", "closed", "fix-now", "check-today")
 STORY_NAME = "The Lantern Case"
 OPENED_MS_AGO = 5 * 3_600_000
+DEMO_GENERATION = "00000000-0000-4000-8000-000000000001"
+DEMO_SESSION = "session-1"
 
 
 def seed(root: Path, scenario: str, theme: str = "default") -> None:
     if scenario not in SCENARIOS:
         raise ValueError(f"unknown scenario {scenario}")
-    root.mkdir(parents=True, exist_ok=True)
-    db_path = root / "hub.db"
+    generation = root / "generations" / DEMO_GENERATION
+    generation.mkdir(parents=True, exist_ok=True)
+    (root / "current").write_text(DEMO_GENERATION)
+    db_path = generation / "hub.db"
     db_path.unlink(missing_ok=True)
     db = connect(db_path)
     open_current(db)
@@ -46,8 +50,8 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
         )
         db.execute(
             "INSERT INTO staff_session (digest, account_id, revision, last_activity_ms,"
-            " expires_ms, persistent) VALUES ('session-1', 'account-1', 0, ?, ?, 0)",
-            (now, now + 86_400_000),
+            " expires_ms, persistent) VALUES (?, 'account-1', 0, ?, ?, 0)",
+            (session_digest(DEMO_SESSION), now, now + 86_400_000),
         )
         facts = {
             "fix-now": (

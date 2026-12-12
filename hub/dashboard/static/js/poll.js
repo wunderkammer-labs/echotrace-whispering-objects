@@ -1,6 +1,7 @@
 const INTERVAL_MS = 5000;
 const BACKOFF_LIMIT_MS = 60000;
 const JITTER = 0.2;
+const REQUEST_TIMEOUT_MS = 10000;
 const ICON_BY_LEVEL = {
   ready: "circle-check",
   check_today: "triangle-alert",
@@ -56,6 +57,7 @@ function paintIssues(issues) {
   const levelLabel = {
     fix_now: "Fix now",
     check_today: "Check today",
+    reminder: "Reminder",
   };
   if (!issues.length) {
     list?.remove();
@@ -103,14 +105,20 @@ async function tick() {
   }
   if (document.hidden) return;
   inFlight = true;
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch("/api/status", { cache: "no-store" });
+    const response = await fetch("/api/status", {
+      cache: "no-store",
+      signal: controller.signal,
+    });
     if (!response.ok) throw new Error("status request failed");
     paint(await response.json());
     failures = 0;
   } catch {
     failures += 1;
   } finally {
+    clearTimeout(deadline);
     inFlight = false;
     schedule();
   }
@@ -118,19 +126,27 @@ async function tick() {
 
 const menuButton = document.querySelector(".menu-button");
 const backdrop = document.querySelector(".nav-backdrop");
+const sidebar = document.querySelector(".sidebar");
+
+function navIsOpen() {
+  return document.body.classList.contains("nav-open");
+}
 
 function setNav(open) {
+  const focusWasInside = sidebar.contains(document.activeElement);
   document.body.classList.toggle("nav-open", open);
   menuButton.setAttribute("aria-expanded", String(open));
   backdrop.hidden = !open;
+  if (open) sidebar.querySelector("a").focus();
+  else if (focusWasInside) menuButton.focus();
 }
 
 menuButton.addEventListener("click", () => {
-  setNav(!document.body.classList.contains("nav-open"));
+  setNav(!navIsOpen());
 });
 backdrop.addEventListener("click", () => setNav(false));
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") setNav(false);
+  if (event.key === "Escape" && navIsOpen()) setNav(false);
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) clearTimeout(timer);
