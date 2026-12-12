@@ -10,6 +10,16 @@ STORY_NAME = "The Lantern Case"
 OPENED_MS_AGO = 5 * 3_600_000
 DEMO_GENERATION = "00000000-0000-4000-8000-000000000001"
 DEMO_SESSION = "session-1"
+SILENT_MS_AGO = 40 * 60_000
+OBJECTS = ("Lantern Case", "Gallery Clock", "Archivist Desk", "Ship's Wheel", "Sealed Letter")
+SILENT = ("silent/object-1", "object", "not_responding", "fix_now", "object-1")
+BATTERY = ("battery/token-1", "token", "battery_low", "check_today", None)
+ISSUES: dict[str, tuple[tuple[str, str, str, str, str | None], ...]] = {
+    "ready": (),
+    "closed": (),
+    "fix-now": (SILENT, BATTERY),
+    "check-today": (BATTERY,),
+}
 
 
 def seed(root: Path, scenario: str, theme: str = "default") -> None:
@@ -53,32 +63,43 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
             " expires_ms, persistent) VALUES (?, 'account-1', 0, ?, ?, 0)",
             (session_digest(DEMO_SESSION), now, now + 86_400_000),
         )
-        facts = {
-            "fix-now": (
-                ("silent/object-1", "object", "not_responding", "fix_now"),
-            ),
-            "check-today": (("battery/token-1", "token", "battery_low", "check_today"),),
-        }.get(scenario, ())
-        for index, (key, subject, kind, level) in enumerate(facts):
+        for position, name in enumerate(OBJECTS):
             db.execute(
-                "INSERT INTO issue_fact (id, story_id, subject, kind, level, raised_ms)"
-                " VALUES (?, 'story-1', ?, ?, ?, ?)",
-                (f"fact-{index}", subject, kind, level, now - 600_000),
+                "INSERT INTO object (id, story_id, public_id, role, name, position, added_ms)"
+                " VALUES (?, 'story-1', ?, ?, ?, ?, ?)",
+                (
+                    f"object-{position + 1}",
+                    f"OBJECT-{position + 1}",
+                    "mystery" if position == len(OBJECTS) - 1 else "whisper",
+                    name,
+                    position,
+                    opened,
+                ),
+            )
+            db.execute(
+                "INSERT INTO node (id, role, expected_release, credential_id)"
+                " VALUES (?, 'whisper', '2.0.0', ?)",
+                (f"node-{position + 1}", f"credential-{position + 1}"),
+            )
+            db.execute(
+                "INSERT INTO object_node (object_id, node_id) VALUES (?, ?)",
+                (f"object-{position + 1}", f"node-{position + 1}"),
+            )
+            db.execute(
+                "INSERT INTO node_state(node_id,boot,connection,hub_boot,release,protocol,"
+                "anchor_node_ms,anchor_hub_ms,sync_node_ms,sync_hub_ms,hello_seq,seen_ms)"
+                " VALUES (?,'b','c','h','2.0.0',1,0,0,0,0,0,?)",
+                (f"node-{position + 1}", now - (SILENT_MS_AGO if position == 0 else 30_000)),
+            )
+        db.execute("INSERT INTO token (id, number, battery) VALUES ('token-1', '07', 'low')")
+        for index, (key, subject, kind, level, object_id) in enumerate(ISSUES[scenario]):
+            db.execute(
+                "INSERT INTO issue_fact (id, story_id, object_id, subject, kind, level, raised_ms)"
+                " VALUES (?, 'story-1', ?, ?, ?, ?, ?)",
+                (f"fact-{index}", object_id, subject, kind, level, now - 600_000),
             )
             db.execute(
                 "INSERT INTO active_issue (key, fact_id) VALUES (?, ?)", (key, f"fact-{index}"),
-            )
-        if facts:
-            db.execute(
-                "INSERT INTO object (id, story_id, public_id, role, name, position, added_ms)"
-                " VALUES ('object-1', 'story-1', 'OBJECT-1', 'whisper', 'Lantern Case', 0, ?)",
-                (opened,),
-            )
-            db.execute(
-                "INSERT INTO token (id, number, battery) VALUES ('token-1', '07', 'low')",
-            )
-            db.execute(
-                "UPDATE issue_fact SET object_id='object-1' WHERE kind='not_responding'",
             )
     db.close()
 

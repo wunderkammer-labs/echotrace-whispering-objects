@@ -169,8 +169,8 @@ class Registry:
             )
             self.db.execute(
                 "UPDATE node_state SET settings_epoch=?,content_epoch=?,gate_rev=?,"
-                f" eligibility_epoch=?,seen_mono_ms=?,{sequence}=? WHERE node_id=?",
-                (*values, now.mono_ms, request.seq, request.producer),
+                f" eligibility_epoch=?,seen_mono_ms=?,seen_ms=?,{sequence}=? WHERE node_id=?",
+                (*values, now.mono_ms, now.wall_ms, request.seq, request.producer),
             )
             if health:
                 self.record_health(request, state, now)

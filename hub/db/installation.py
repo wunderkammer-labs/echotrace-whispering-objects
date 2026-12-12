@@ -58,6 +58,7 @@ CREATE TABLE node_state (
     permit_until_ms INTEGER,
     permit_gate INTEGER,
     seen_mono_ms INTEGER,
+    seen_ms INTEGER,
     settings_epoch INTEGER,
     content_epoch INTEGER,
     gate_rev INTEGER,

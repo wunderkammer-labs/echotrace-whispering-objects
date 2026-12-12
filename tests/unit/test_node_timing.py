@@ -93,3 +93,12 @@ def test_sequence_streams_are_independent(gallery: Connection, ids: dict[str, st
 def test_hub_is_a_reserved_node_id() -> None:
     with pytest.raises(ValueError, match="Unknown MQTT topic"):
         topic("hub", "health")
+
+
+def test_a_status_records_the_wall_time_it_arrived(
+    gallery: Connection, ids: dict[str, str]
+) -> None:
+    visit = Visit(gallery, ids)
+    visit.health(NODE0 + 500, 500)
+    seen = gallery.execute("SELECT seen_ms FROM node_state WHERE node_id=?", (visit.node,))
+    assert seen.fetchone()[0] == visit.at(500).wall_ms
