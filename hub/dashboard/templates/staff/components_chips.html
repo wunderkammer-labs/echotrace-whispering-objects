@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-staff-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chips and tags</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body class="components-demo">
+<main style="position: relative; width: 1600px; height: 1000px;">
+<h1 class="visually-hidden">Chips and tags</h1>
+{% from "staff/macros.html" import language_chip, role_tag, status_tag %}
+{% if slug == "language" %}
+<span class="ts-demo-slot" style="left: 64px; top: 540px;">
+<span style="position: absolute; left: 0; top: 0;">{{ language_chip("available", "EN") }}</span>
+<span style="position: absolute; left: 41px; top: 0;">{{ language_chip("missing", "EN") }}</span>
+<span style="position: absolute; left: 82px; top: 0;">{{ language_chip("draft", "EN") }}</span>
+</span>
+{% elif slug == "role" %}
+<span class="ts-demo-slot" style="left: 64px; top: 540px;">
+<span style="position: absolute; left: 0; top: 0;">{{ role_tag("Whisper") }}</span>
+<span style="position: absolute; left: 86px; top: 0;">{{ role_tag("Mystery") }}</span>
+</span>
+{% else %}
+<span class="ts-demo-slot" style="left: 64px; top: 540px;">
+<span style="position: absolute; left: 0; top: 0;">{{ status_tag("success", "Ready") }}</span>
+<span style="position: absolute; left: 246px; top: 0;">{{ status_tag("warning", "Needs settings update") }}</span>
+<span style="position: absolute; left: 493px; top: 0;">{{ status_tag("danger", "Not responding") }}</span>
+<span style="position: absolute; left: 739px; top: 0;">{{ status_tag("neutral", "Waiting for first check-in") }}</span>
+<span style="position: absolute; left: 986px; top: 0;">{{ status_tag("info", "In progress") }}</span>
+</span>
+{% endif %}
+</main>
+</body>
+</html>

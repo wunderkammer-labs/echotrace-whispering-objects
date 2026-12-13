@@ -79,3 +79,22 @@
 </div>
 </div>
 {%- endmacro %}
+
+{% macro language_chip(state, code) -%}
+<span class="ts-chip ts-chip-{{ state }}">{{ code }}</span>
+{%- endmacro %}
+
+{% macro role_tag(role) -%}
+<span class="ts-tag ts-tag-{{ role | lower }}">{{ role | upper }}</span>
+{%- endmacro %}
+
+{% macro status_tag(status, label) -%}
+{% set icon = {"success": "circle-check", "warning": "triangle-alert", "danger": "circle-x", "info": "circle-dashed"}[status] %}
+<span class="ts-status-tag ts-status-tag-{{ status }}">
+{% if status == "neutral" %}
+<span class="ts-status-tag-dot" aria-hidden="true"></span>
+{% else %}
+<span class="ts-status-tag-icon" style="--icon: url({{ url_for('static', filename='icons/' ~ icon ~ '.svg') }})" aria-hidden="true"></span>
+{% endif %}
+{{ label }}</span>
+{%- endmacro %}

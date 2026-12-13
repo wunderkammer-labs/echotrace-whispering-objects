@@ -33,6 +33,9 @@ const BOARDS = [
   { id: 490137, scenario: "ready", path: "/components/tables/activity-row", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
   { id: 490153, scenario: "ready", path: "/components/tables/activity-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
   { id: 490182, scenario: "ready", path: "/components/tables/column-heading", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
+  {id: 483750, scenario: "ready", path: "/components/chips/language", area: "components", crop: [64, 540, 113, 24], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs."},
+  {id: 483760, scenario: "ready", path: "/components/chips/role", area: "components", crop: [64, 540, 229, 22], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs."},
+  {id: 483902, scenario: "ready", path: "/components/chips/status", area: "components", crop: [64, 540, 1091, 24], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs."},
   { id: 490192, scenario: "ready", path: "/components/tables/filter-chip", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
   { id: 490205, scenario: "ready", path: "/components/tables/filter-chip-selected", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
   { id: 490218, scenario: "ready", path: "/components/tables/issue-history-row", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
@@ -68,7 +71,7 @@ async function startServer(scenario, theme) {
   mkdirSync(root, { recursive: true });
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     const child = spawn(
-      ".venv/bin/python",
+      join(process.cwd(), ".venv/bin/python"),
       [
         "scripts/staff_demo_server.py",
         "--root",

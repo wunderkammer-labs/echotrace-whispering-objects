@@ -226,6 +226,12 @@ def application(state_root: Path) -> Flask:
             theme=THEME_BY_ACCOUNT[g.account[1]],
         )
 
+    @app.get("/components/chips/<slug>")
+    def components_chips(slug: str) -> str:
+        if slug not in ("language", "role", "status"):
+            abort(404)
+        return render_template("staff/components_chips.html", page_name="Chips and tags", slug=slug)
+
     @app.get("/api/status")
     def status() -> Response:
         return jsonify(
