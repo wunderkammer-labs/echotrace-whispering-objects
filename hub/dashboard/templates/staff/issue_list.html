@@ -1,3 +1,4 @@
+{% from "staff/macros.html" import button %}
 {% if issue_rows %}
 <ul class="issue-list">
 {% for row in issue_rows %}
@@ -13,13 +14,7 @@
 </div>
 <div class="issue-actions">
 {% for action in row.actions %}
-{% if action.href %}
-<a class="button {{ 'button-primary' if action.primary else 'button-secondary' }} type-interface-body-strong"
-   href="{{ action.href }}">{{ action.label }}</a>
-{% else %}
-<button class="button {{ 'button-primary' if action.primary else 'button-secondary' }} type-interface-body-strong"
-        type="button">{{ action.label }}</button>
-{% endif %}
+{{ button(action.label, "primary" if action.primary else "secondary", href=action.href) }}
 {% endfor %}
 </div>
 </li>

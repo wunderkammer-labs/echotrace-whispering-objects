@@ -84,14 +84,6 @@ body {
 .nav-item.is-active .nav-label {
   font-weight: 600;
 }
-.nav-item:focus-visible,
-.badge:focus-visible,
-.user-menu:focus-visible,
-.menu-button:focus-visible {
-  outline: var(--border-width-focus) solid var(--color-border-focus);
-  outline-offset: 2px;
-}
-
 .nav-count {
   margin-left: auto;
   width: 20px;
@@ -106,21 +98,6 @@ body {
 
 .nav-spacer {
   flex: 1;
-}
-
-.icon {
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  background-color: currentColor;
-  -webkit-mask: var(--icon) center / contain no-repeat;
-  mask: var(--icon) center / contain no-repeat;
-}
-
-.icon-16 {
-  width: 16px;
-  height: 16px;
 }
 
 .topbar {
@@ -168,11 +145,6 @@ body {
   align-items: center;
   gap: 8px;
   color: var(--color-text-primary);
-}
-
-.skip-link:focus-visible {
-  outline: var(--border-width-focus) solid var(--color-border-focus);
-  outline-offset: 2px;
 }
 
 .badge-health {
@@ -339,44 +311,9 @@ body {
   gap: var(--space-12);
 }
 
-.button {
-  --button-border: var(--border-width-default);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 40px;
-  padding: 0 calc(var(--space-20) - var(--button-border));
-  border: var(--button-border) solid transparent;
-  border-radius: var(--radius-md);
-  box-sizing: border-box;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.button-primary {
-  background: var(--color-action-primary);
-  color: var(--color-text-on-brand);
-}
-
-.button-secondary {
-  background: var(--color-bg-surface);
-  border-color: var(--color-border-strong);
-  color: var(--color-text-primary);
-}
-
-.button:focus-visible {
-  outline: var(--border-width-focus) solid var(--color-border-focus);
-  outline-offset: 2px;
-}
-
 [data-staff-theme="high-contrast"] .issue-row,
 [data-staff-theme="high-contrast"] .all-clear {
   --row-border: 2px;
-}
-
-[data-staff-theme="high-contrast"] .button-secondary {
-  --button-border: 2px;
 }
 
 .all-clear {
@@ -503,8 +440,4 @@ body {
   .issue-content {
     flex: 1 1 0;
   }
-}
-
-[data-staff-theme="high-contrast"] :focus-visible {
-  outline-width: var(--border-width-focus-high-contrast);
 }

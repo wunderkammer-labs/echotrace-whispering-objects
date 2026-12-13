@@ -1,0 +1,98 @@
+.button {
+  --button-border: var(--border-width-default);
+  --button-inset: var(--space-20);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  height: var(--size-control-md);
+  padding: 0 calc(var(--button-inset) - var(--button-border));
+  border: var(--button-border) solid transparent;
+  border-radius: var(--radius-md);
+  box-sizing: border-box;
+  background: transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button-small {
+  --button-inset: var(--space-12);
+  height: var(--size-control-sm);
+}
+
+.button-large {
+  --button-inset: var(--space-24);
+  height: var(--size-control-lg);
+}
+
+.button-primary {
+  background: var(--color-action-primary);
+  color: var(--color-text-on-brand);
+}
+
+.button-primary:hover,
+.button-primary.is-loading {
+  background: var(--color-action-primary-hover);
+}
+
+.button-secondary {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+.button-secondary:hover {
+  border-color: var(--color-text-disabled);
+  background: var(--color-bg-canvas);
+}
+
+.button-secondary.is-loading {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+}
+
+.button-danger {
+  background: var(--color-status-danger);
+  color: var(--color-text-on-brand);
+}
+
+.button-danger:hover {
+  background: var(--color-action-danger-hover);
+}
+
+.button-ghost {
+  color: var(--color-text-brand);
+}
+
+.button-ghost:hover {
+  background: var(--color-bg-brand-faint);
+  color: var(--color-action-primary-hover);
+}
+
+.button:disabled {
+  border-color: transparent;
+  background: var(--color-bg-muted);
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.button-ghost:disabled {
+  background: transparent;
+}
+
+.button.is-loading {
+  --button-lead: var(--space-16);
+  padding-left: calc(var(--button-lead) - var(--button-border));
+  cursor: progress;
+}
+
+.button-spinner {
+  width: 18px;
+  height: 18px;
+}
+
+[data-staff-theme="high-contrast"] .button-secondary {
+  --button-border: 2px;
+}

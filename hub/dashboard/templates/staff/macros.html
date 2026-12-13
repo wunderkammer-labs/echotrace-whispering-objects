@@ -1,0 +1,19 @@
+{% macro icon(name, class="icon") -%}
+<span class="{{ class }}" style="--icon: url({{ url_for('static', filename='icons/' ~ name ~ '.svg') }})" aria-hidden="true"></span>
+{%- endmacro %}
+
+{% macro button(label, kind="primary", size="medium", href=None, disabled=False, loading=False, type="button", attrs={}) -%}
+{%- set text = {"small": "type-interface-tag", "large": "type-interface-heading-3"}.get(size, "type-interface-body-strong") -%}
+{%- set classes = ["button", "button-" ~ kind]
+  + (["button-" ~ size] if size != "medium" else [])
+  + (["is-loading"] if loading else []) -%}
+{%- if href and not disabled and not loading -%}
+<a class="{{ classes | join(' ') }}" href="{{ href }}"{{ attrs | xmlattr }}><span class="{{ text }}">{{ label }}</span></a>
+{%- else -%}
+<button class="{{ classes | join(' ') }}" type="{{ type }}"
+  {%- if disabled %} disabled{% endif %}
+  {%- if loading %} aria-disabled="true"{% endif %}{{ attrs | xmlattr }}>
+{%- if loading %}{{ icon("spinner", "icon button-spinner") }}{% endif -%}
+<span class="{{ text }}">{{ label }}</span></button>
+{%- endif -%}
+{%- endmacro %}

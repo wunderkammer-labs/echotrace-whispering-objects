@@ -17,3 +17,28 @@
   white-space: nowrap;
   border: 0;
 }
+
+.icon {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.icon-16 {
+  width: 16px;
+  height: 16px;
+}
+
+:focus-visible {
+  --focus-width: var(--border-width-focus);
+  outline: var(--focus-width) solid var(--color-border-focus);
+  outline-offset: calc(var(--space-4) - var(--focus-width));
+}
+
+[data-staff-theme="high-contrast"] :focus-visible {
+  --focus-width: var(--border-width-focus-high-contrast);
+}
