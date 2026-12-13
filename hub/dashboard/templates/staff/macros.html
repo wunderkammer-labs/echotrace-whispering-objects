@@ -35,12 +35,14 @@
 {%- endmacro %}
 
 {% macro dialog(id, title, body, action, kind="primary", cancel="Cancel", focus=None, attrs={}) -%}
-{%- set focus = focus or ("cancel" if kind == "danger" else "action") -%}
+{%- set content = caller() if caller else "" -%}
+{%- set has_field = ["<input", "<textarea", "<select", "data-select"] | select("in", content) | first -%}
+{%- set focus = focus or ("content" if has_field else "cancel" if kind == "danger" else "action") -%}
 <dialog class="dialog" id="{{ id }}" aria-labelledby="{{ id }}-title" aria-describedby="{{ id }}-body"{{ attrs | xmlattr }}>
 <form class="dialog-form" method="dialog">
 <h2 class="dialog-title type-interface-heading-2" id="{{ id }}-title">{{ title }}</h2>
 <p class="dialog-body type-interface-body" id="{{ id }}-body">{{ body }}</p>
-{%- if caller %}{{ caller() }}{% endif %}
+{{- content }}
 <div class="dialog-actions">
 {{- button(cancel, "ghost", type="submit", attrs=dict({"value": "cancel"}, **({"autofocus": ""} if focus == "cancel" else {}))) -}}
 {{- button(action, kind, type="submit", attrs=dict({"value": "confirm"}, **({"autofocus": ""} if focus == "action" else {}))) -}}

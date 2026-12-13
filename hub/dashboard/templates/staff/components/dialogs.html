@@ -17,8 +17,8 @@
 </div>
 {{ dialog("delete-object", "Delete this object?", "This removes Gallery Clock and its whisper from the story. It can’t be undone.", "Delete object", "danger") }}
 {{ dialog("close-day", "Close the exhibit for the day?", "Objects stop whispering until you open the exhibit again.", "Close Exhibit") }}
-{% call dialog("reset-password", "Reset Priya Nair’s password?", "Give Priya the temporary password. They choose a new one when they next sign in.", "Reset password", focus="content") %}
-{{ field("Temporary password", "temporary-password", attrs={"autofocus": ""}) }}
+{% call dialog("reset-password", "Reset Priya Nair’s password?", "Give Priya the temporary password. They choose a new one when they next sign in.", "Reset password") %}
+{{ field("Temporary password", "temporary-password") }}
 {% endcall %}
 </section>
 {% endblock %}
