@@ -419,9 +419,14 @@
       "targets": {
         "chip-default": [104, 34206, 74, 34],
         "chip-selected": [194, 34206, 71, 34],
-        "table-plain": [80, 32904, 1136, 100]
+        "table-plain": [80, 32904, 1136, 100],
+        "heading-none": [104, 36388, 65, 16],
+        "heading-ascending": [304, 36388, 83, 16],
+        "heading-descending": [504, 36388, 83, 16]
       },
       "notes": {
+        "heading-ascending": "The arrow follows the label, which the browser measures 0.56 px narrower than the design file, so the arrow sits 1 px to the left.",
+        "heading-descending": "The arrow follows the label, which the browser measures 0.56 px narrower than the design file, so the arrow sits 1 px to the left.",
         "chip-selected": "The chip's two words are each measured about half a pixel narrower than the design file's whole-pixel text boxes, so the pill's right end sits 1.08 px further left."
       }
     },
