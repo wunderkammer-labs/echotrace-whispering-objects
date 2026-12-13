@@ -35,8 +35,8 @@ ICON_BY_LEVEL = {
     "fix_now": "circle-x",
 }
 
-LOGIN_MISMATCH = "That username and password don't match. Check them and try again."
-LOGIN_DEACTIVATED = "This account has been deactivated. Ask an administrator to restore it."
+LOGIN_MISMATCH = "That username and password don’t match. Check them and try again."
+LOGIN_DEACTIVATED = "This account is deactivated. Ask an administrator to restore it."
 LOGGED_OUT_TITLE = "You were logged out"
 LOGGED_OUT_BODY = (
     "Nothing happened for 30 minutes, so the dashboard logged you out. Log in to carry on."
@@ -176,6 +176,8 @@ def application(state_root: Path) -> Flask:
             return None
         if accounts.account_count(db) == 0:
             return None if path in SETUP_PATHS else redirect("/setup")
+        if path in SETUP_PATHS:
+            return redirect("/")
         g.story_name = _story_name(db)
         cookie = request.cookies.get(SESSION_COOKIE, "")
         expired = _expired_username(db, cookie, now)
@@ -383,7 +385,7 @@ def application(state_root: Path) -> Flask:
             "password": accounts.check_password(password),
         }
         if any(errors.values()):
-            return _setup_response(errors=errors, username=full_name)
+            return _setup_response(errors=errors, full_name=full_name, email=email)
         cookie: str | None = None
         with mutation(db):
             if accounts.account_count(db):
@@ -414,7 +416,9 @@ def application(state_root: Path) -> Flask:
             return Response("CSRF token missing.", status=403)
         upload = request.files.get("backup")
         try:
-            facts = inspect_backup(upload.read() if upload is not None else b"")
+            if upload is None:
+                raise RestoreRefused("incomplete")
+            facts = inspect_backup(upload.stream)
         except RestoreRefused as refused:
             return _setup_response(
                 restore_error=refused_message(refused.reason, refused.backup_version)
@@ -495,7 +499,8 @@ def application(state_root: Path) -> Flask:
 
     def _setup_response(
         errors: dict[str, list[str]] | None = None,
-        username: str | None = None,
+        full_name: str = "",
+        email: str = "",
         facts: dict[str, object] | None = None,
         restore_error: str = "",
     ) -> Response:
@@ -504,7 +509,9 @@ def application(state_root: Path) -> Flask:
             render_template(
                 "staff/setup.html",
                 errors=errors or {},
-                username=username or "",
+                full_name=full_name,
+                email=email,
+                username=accounts.generate_username(full_name),
                 facts=facts,
                 restore_error=restore_error,
                 csrf_token=token,
