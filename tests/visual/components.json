@@ -154,9 +154,14 @@
         "section-staff": [104, 15303, 1136, 35]
       },
       "notes": {
+        "nav-default": "Design file mistake: this board draws the full 20 px icon from the icon set, while the Sidebar board and every screen draw the smaller two-colour nav icon. The build follows the screens.",
+        "nav-default-count": "Design file mistake: this board draws the full 20 px icon from the icon set, while the Sidebar board and every screen draw the smaller two-colour nav icon. The build follows the screens.",
+        "nav-hover": "Design file mistake: this board draws the full 20 px icon from the icon set, while the Sidebar board and every screen draw the smaller two-colour nav icon. The build follows the screens.",
+        "nav-hover-count": "Design file mistake: this board draws the full 20 px icon from the icon set, while the Sidebar board and every screen draw the smaller two-colour nav icon. The build follows the screens.",
+        "nav-active": "Design file mistake: this board draws the full 20 px icon from the icon set, while the Sidebar board and every screen draw the smaller two-colour nav icon. The build follows the screens.",
+        "nav-active-count": "Design file mistake: this board draws the full 20 px icon from the icon set, while the Sidebar board and every screen draw the smaller two-colour nav icon. The build follows the screens.",
         "section-administrator": "The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter.",
-        "section-staff": "The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter.",
-        "sidebar": "Open question for the project lead: the board's icons are drawn smaller than the icon files (about 15 of 20 px) and some strokes are in the primary colour, the rest secondary; the build draws each icon file in one colour."
+        "section-staff": "The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter."
       }
     },
     {
@@ -172,10 +177,12 @@
         "nav-active-count": [2344, 46268, 216, 40]
       },
       "notes": {
-        "nav-default": "Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens.",
-        "nav-default-count": "Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens.",
-        "nav-hover": "Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens.",
-        "nav-hover-count": "Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens."
+        "nav-default": "Design file mistake: this board draws the full 20 px icon from the icon set, in the brand colour when resting and hovered, while the Sidebar board and every screen draw the smaller two-colour nav icon in grey. The build follows the screens, as the project lead decided on December 13, 2026.",
+        "nav-default-count": "Design file mistake: this board draws the full 20 px icon from the icon set, in the brand colour when resting and hovered, while the Sidebar board and every screen draw the smaller two-colour nav icon in grey. The build follows the screens, as the project lead decided on December 13, 2026.",
+        "nav-hover": "Design file mistake: this board draws the full 20 px icon from the icon set, in the brand colour when resting and hovered, while the Sidebar board and every screen draw the smaller two-colour nav icon in grey. The build follows the screens, as the project lead decided on December 13, 2026.",
+        "nav-hover-count": "Design file mistake: this board draws the full 20 px icon from the icon set, in the brand colour when resting and hovered, while the Sidebar board and every screen draw the smaller two-colour nav icon in grey. The build follows the screens, as the project lead decided on December 13, 2026.",
+        "nav-active": "Design file mistake: this board draws the full 20 px icon from the icon set, while the Sidebar board and every screen draw the smaller two-colour nav icon. The build follows the screens.",
+        "nav-active-count": "Design file mistake: this board draws the full 20 px icon from the icon set, while the Sidebar board and every screen draw the smaller two-colour nav icon. The build follows the screens."
       }
     },
     {
@@ -186,7 +193,7 @@
         "sidebar": [1848, 49750, 240, 860]
       },
       "notes": {
-        "sidebar": "Open question for the project lead: the board's icons are drawn smaller than the icon files (about 15 of 20 px) and some strokes are in the primary colour, the rest secondary; the build draws each icon file in one colour."
+        "sidebar": "The nav icons are the board's own two-colour drawings at the board's positions; the icon pixels left are the two renderers smoothing the strokes differently."
       }
     },
     {
@@ -203,7 +210,7 @@
         "sidebar": [80, 12797, 240, 860]
       },
       "notes": {
-        "sidebar": "Open question for the project lead: the board's icons are drawn smaller than the icon files (about 15 of 20 px) and some strokes are in the primary colour, the rest secondary; the build draws each icon file in one colour."
+        "sidebar": "The nav icons are the board's own two-colour drawings at the board's positions; the icon pixels left are the two renderers smoothing the strokes differently."
       }
     }
   ]

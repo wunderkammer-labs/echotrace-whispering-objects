@@ -51,7 +51,7 @@
 
 {% macro nav_item(label, icon_name, href, current=False, count=0, attrs={}) -%}
 <a class="nav-item" href="{{ href }}"{% if current %} aria-current="page"{% endif %}{{ attrs | xmlattr }}>
-{{- icon(icon_name) -}}
+{%- include "staff/icons/nav/" ~ icon_name ~ ".svg" -%}
 <span class="nav-label type-interface-nav">{{ label }}</span>
 {%- if count %}<span class="nav-count type-interface-badge">{{ count }}</span>{% endif -%}
 </a>

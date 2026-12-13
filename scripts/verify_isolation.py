@@ -83,6 +83,8 @@ def allowed(path: Path) -> bool:
         return True
     if path.is_relative_to("hub/dashboard/static"):
         return path.suffix in DASHBOARD_ASSET_SUFFIXES
+    if path.is_relative_to("hub/dashboard/templates/staff/icons"):
+        return path.suffix == ".svg"
     if path.is_relative_to("hub/dashboard/templates"):
         return path.suffix == ".html"
     if path.is_relative_to("tests/visual/differences"):
