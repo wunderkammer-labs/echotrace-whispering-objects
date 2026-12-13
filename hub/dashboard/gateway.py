@@ -1,8 +1,11 @@
 import os
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Any
 
 from flask import Flask, Response, request, send_file
 
+from hub.dashboard import staff
 from hub.db.store import connect
 from hub.services.assets import asset_path
 from hub.services.generation import Generations
@@ -67,5 +70,22 @@ def application(state_root: Path) -> Flask:
     return app
 
 
-def from_environment() -> Flask:
-    return application(Path(os.environ["ECHOTRACE_STATE_ROOT"]))
+WSGI = Callable[[dict[str, Any], Callable[..., Any]], Iterable[bytes]]
+NOT_STAFF_PREFIXES = ("/node/", "/visit/")
+
+
+def by_channel(gateway: WSGI, staff_pages: WSGI) -> WSGI:
+    def serve(environ: dict[str, Any], start_response: Callable[..., Any]) -> Iterable[bytes]:
+        for_staff = (
+            environ.get("HTTP_X_ECHOTRACE_CHANNEL") == "staff"
+            and environ.get("HTTP_HOST") == "echotrace.local"
+            and not environ.get("PATH_INFO", "").startswith(NOT_STAFF_PREFIXES)
+        )
+        return (staff_pages if for_staff else gateway)(environ, start_response)
+
+    return serve
+
+
+def from_environment() -> WSGI:
+    root = Path(os.environ["ECHOTRACE_STATE_ROOT"])
+    return by_channel(application(root), staff.application(root))

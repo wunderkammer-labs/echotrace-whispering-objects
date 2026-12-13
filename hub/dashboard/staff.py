@@ -1,4 +1,3 @@
-import os
 import secrets
 import shutil
 import sqlite3
@@ -81,6 +80,10 @@ def _clock() -> Moment:
 
 def session_digest(cookie: str) -> str:
     return sessions.digest_of(cookie)
+
+
+def _client_address() -> str:
+    return request.headers.get("X-Echotrace-Address") or request.remote_addr or ""
 
 
 def current_database(state_root: Path) -> Path:
@@ -520,7 +523,7 @@ def application(state_root: Path) -> Flask:
         username = (request.form.get("username") or "").strip().lower()
         password = request.form.get("password") or ""
         keep = request.form.get("keep") == "on"
-        address = request.remote_addr or ""
+        address = _client_address()
         if sessions.throttled(username, address, now):
             return _login_response(error=LOGIN_MISMATCH, username=username, keep=keep)
         account = accounts.by_username(db, username)
@@ -619,7 +622,7 @@ def application(state_root: Path) -> Flask:
         if not (current or new_password or confirm):
             return {}
         now = _clock().wall_ms
-        address = request.remote_addr or ""
+        address = _client_address()
         person = accounts.by_username(g.db, row["username"])
         matched = not sessions.throttled(row["username"], address, now) and (
             accounts.password_matches_account(current, person)
@@ -842,7 +845,3 @@ def application(state_root: Path) -> Flask:
         return response
 
     return app
-
-
-def from_environment() -> Flask:
-    return application(Path(os.environ["ECHOTRACE_STATE_ROOT"]))

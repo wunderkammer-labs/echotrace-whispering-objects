@@ -15,6 +15,7 @@ def proxy_headers(channel: str) -> str:
     cookie = "$http_cookie" if channel == "staff" else '""'
     scheme = "http" if channel == "public" else "https"
     authorization = "$http_authorization" if channel == "staff" else '""'
+    address = "$remote_addr" if channel == "staff" else '""'
     return f"""
         proxy_pass http://echotrace;
         proxy_set_header Host echotrace.local;
@@ -22,6 +23,7 @@ def proxy_headers(channel: str) -> str:
         proxy_set_header X-Echotrace-Node {node};
         proxy_set_header Cookie {cookie};
         proxy_set_header Authorization {authorization};
+        proxy_set_header X-Echotrace-Address {address};
         proxy_set_header X-Forwarded-For "";
         proxy_set_header X-Forwarded-Proto {scheme};
         proxy_set_header X-Forwarded-Host "";

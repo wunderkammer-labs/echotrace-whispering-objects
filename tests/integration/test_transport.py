@@ -198,6 +198,11 @@ def test_nginx_separates_public_http_staff_and_private_node_media(
                     )[0]
                     == 404
                 )
+                staff_https = http.client.HTTPSConnection("echotrace.local", listen[1], context=tls)
+                assert status(staff_https, "GET", "/setup")[0] == 200
+                for method, path in (("GET", "/setup"), ("GET", "/login"), ("POST", "/setup")):
+                    plain = http.client.HTTPConnection("echotrace.local", listen[0])
+                    assert status(plain, method, path)[0] == 404, (method, path)
                 assert status(
                     http.client.HTTPSConnection("echotrace.local", listen[2], context=node_tls),
                     "GET",
