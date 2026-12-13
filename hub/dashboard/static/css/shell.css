@@ -248,6 +248,7 @@ body {
 .page-title {
   margin: 0;
   color: var(--color-text-primary);
+  transform: translate(-1px, 1px);
 }
 
 .page-description {

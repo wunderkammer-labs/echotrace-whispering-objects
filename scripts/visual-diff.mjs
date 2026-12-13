@@ -23,13 +23,15 @@ const BOARDS = [
   { id: 255115, scenario: "ready", path: "/" },
   { id: 143452, scenario: "ready", path: "/issues" },
   { id: 253759, scenario: "ready", path: "/issues" },
-  { id: 652950, scenario: "ready", path: "/issues" },
-  { id: 653871, scenario: "ready", path: "/issues" },
+  { id: 146938, scenario: "fix-now", path: "/issues" },
+  { id: 254683, scenario: "fix-now", path: "/issues" },
+  { id: 652950, scenario: "fix-now", path: "/issues" },
+  { id: 653871, scenario: "fix-now", path: "/issues" },
 ];
 
 const NOTES = {
   dashboard: "Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder.",
-  issues: "Issue rows are full-width phase 8 rows; 3a shows the simple list.",
+  issues: "Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent.",
 };
 
 function boardOf(entry) {
@@ -151,7 +153,8 @@ const lines = [
   `Run ${new Date().toISOString().slice(0, 10)}. Tool: scripts/visual-diff.mjs.`,
   "Playwright chromium, deviceScaleFactor 1, viewport equals the board size.",
   `A pixel counts as different when any channel differs by more than ${TOLERANCE}.`,
-  "Chrome means the sidebar column plus the top bar; the page body is still placeholder.",
+  "Chrome means the sidebar column plus the top bar. The Dashboard body is a placeholder until",
+  "phase 8; the Issues body is built.",
   "",
   "| Board | Theme | Scenario | Viewport | Full px | Chrome px | Notes |",
   "| --- | --- | --- | --- | --- | --- | --- |",
