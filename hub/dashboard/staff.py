@@ -185,27 +185,6 @@ def application(state_root: Path) -> Flask:
             theme=THEME_BY_ACCOUNT[g.account[1]],
         )
 
-    @app.get("/components/dialogs")
-    def components_dialogs() -> str:
-        return render_template(
-            "staff/components_dialogs.html",
-            theme=THEME_BY_ACCOUNT[g.account[1]],
-        )
-
-    @app.get("/components/toasts")
-    def components_toasts() -> str:
-        return render_template(
-            "staff/components_toasts.html",
-            theme=THEME_BY_ACCOUNT[g.account[1]],
-        )
-
-    @app.get("/components/selects")
-    def components_selects() -> str:
-        return render_template(
-            "staff/components_selects.html",
-            theme=THEME_BY_ACCOUNT[g.account[1]],
-        )
-
     @app.get("/components/chips/<slug>")
     def components_chips(slug: str) -> str:
         if slug not in ("language", "role", "status"):
