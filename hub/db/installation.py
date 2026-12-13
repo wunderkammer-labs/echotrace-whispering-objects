@@ -147,3 +147,8 @@ CREATE TABLE token_pairing (
     nfc_id TEXT NOT NULL UNIQUE
 ) STRICT;
 """
+
+TOKEN_MIGRATION = """
+ALTER TABLE token ADD COLUMN status_ms INTEGER;
+ALTER TABLE token ADD COLUMN last_seen_object_id TEXT REFERENCES object(id);
+"""

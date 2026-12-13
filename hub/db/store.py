@@ -7,7 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from hub.db.catalogue import CATALOGUE
-from hub.db.installation import INSTALLATION
+from hub.db.installation import INSTALLATION, TOKEN_MIGRATION
 from hub.db.reporting import REPORTING
 
 
@@ -21,7 +21,10 @@ class Migration:
         return sha256(self.sql.encode()).hexdigest()
 
 
-MIGRATIONS = (Migration(1, CATALOGUE + INSTALLATION + REPORTING),)
+MIGRATIONS = (
+    Migration(1, CATALOGUE + INSTALLATION + REPORTING),
+    Migration(2, TOKEN_MIGRATION),
+)
 WAL_LIMIT_BYTES = 4 * 1024 * 1024
 
 

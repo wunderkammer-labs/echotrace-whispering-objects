@@ -1,0 +1,356 @@
+import json
+import sqlite3
+from datetime import datetime
+from uuid import uuid4
+from zoneinfo import ZoneInfo
+
+from hub.services.activity import log_activity
+from hub.services.exhibit import Exhibit
+from hub.services.issues import TOKEN_UNSEEN_MS
+from hub.services.sightings import HubRadio, battery_level
+from hub.services.time import Moment
+from hub.services.visits import installation
+
+STATUS_LABEL = {"out": "Out", "desk": "At the desk", "lost": "Lost"}
+BATTERY_WORDS = {"ok": "OK", "low": "Low", "very_low": "Very low"}
+BATTERY_RANK = {"ok": 0, "low": 1, "very_low": 2}
+STATUS_RANK = {"out": 0, "lost": 1, "desk": 2}
+MINUTE_MS = 60_000
+HOUR_MS = 3_600_000
+STRONG_RSSI = -70
+
+
+class TokenError(Exception):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def clock_ms(wall_ms: int, timezone: str) -> str:
+    local = datetime.fromtimestamp(wall_ms / 1000, ZoneInfo(timezone))
+    hour = local.hour % 12 or 12
+    suffix = "am" if local.hour < 12 else "pm"
+    return f"{hour}:{local.minute:02d} {suffix}"
+
+
+def since_line(wall_ms: int | None, now_ms: int, timezone: str) -> str:
+    if wall_ms is None:
+        return ""
+    if now_ms - wall_ms < MINUTE_MS:
+        return "Since just now"
+    return f"Since {clock_ms(wall_ms, timezone)}"
+
+
+def duration_line(age_ms: int) -> str:
+    if age_ms < MINUTE_MS:
+        return "Just now"
+    hours, minutes = divmod(age_ms // MINUTE_MS, 60)
+    if hours:
+        return f"{hours} h {minutes:02d} min"
+    return f"{minutes} min"
+
+
+def relative_line(age_ms: int) -> str:
+    if age_ms < MINUTE_MS:
+        return "Just now"
+    hours, minutes = divmod(age_ms // MINUTE_MS, 60)
+    if hours:
+        return f"{hours} h ago"
+    return f"{minutes} min ago"
+
+
+def unseen_line(age_ms: int | None) -> str | None:
+    if age_ms is None or age_ms < TOKEN_UNSEEN_MS:
+        return None
+    return "Not seen for 2 h"
+
+
+def battery_word(level: str | None) -> str | None:
+    return None if level is None else BATTERY_WORDS[level]
+
+
+def signal_line(rssi: int) -> str:
+    return "Strong signal." if rssi >= STRONG_RSSI else "Weak signal."
+
+
+def journey_lines(heard: int, total: int, missing: list[str]) -> list[str]:
+    if heard >= total:
+        return [f"{heard} of {total} whispers", "Reached the conclusion"]
+    if heard == 0:
+        return [f"{heard} of {total} whispers", "Ready for a visitor"]
+    if len(missing) <= 2:
+        return [f"{heard} of {total} whispers", "Missing " + ", ".join(missing)]
+    return [f"{heard} of {total} whispers", f"Missing {len(missing)} whispers"]
+
+
+class Tokens:
+    def __init__(self, db: sqlite3.Connection) -> None:
+        self.db = db
+        self.exhibit = Exhibit(db)
+
+    def find(self, number: str) -> sqlite3.Row | None:
+        row: sqlite3.Row | None = self.db.execute(
+            "SELECT * FROM token WHERE number=? AND state!='retired'", (number.strip(),)
+        ).fetchone()
+        return row
+
+    def _needed(self, number: str) -> sqlite3.Row:
+        row = self.find(number)
+        if row is None:
+            raise TokenError(
+                "no_token",
+                f"There is no token {number.strip()}. Check the number on the token."
+                " If it's new, register it first.",
+            )
+        return row
+
+    def check_out_errors(self, number: str) -> str | None:
+        row = self.find(number)
+        if row is None:
+            return (
+                f"There is no token {number.strip()}. Check the number on the token."
+                " If it's new, register it first."
+            )
+        if row["state"] == "out":
+            return (
+                f"Token {row['number']} is still checked out. It needs to be checked in"
+                " before it can be used by another visitor."
+            )
+        if row["reconcile"]:
+            return (
+                f"Token {row['number']} was restored from backup. Check it in, mark it lost"
+                " or retire it before using it again."
+            )
+        if not installation(self.db)["is_open"]:
+            return "The exhibit is closed. Open the exhibit to check out tokens."
+        return None
+
+    def check_out(self, number: str, language: str, operation: str, now: Moment) -> str:
+        row = self._needed(number)
+        if row["state"] == "out":
+            raise TokenError(
+                "out",
+                f"Token {row['number']} is still checked out. It needs to be checked in"
+                " before it can be used by another visitor.",
+            )
+        if row["reconcile"]:
+            raise TokenError(
+                "reconcile",
+                f"Token {row['number']} was restored from backup. Check it in, mark it lost"
+                " or retire it before using it again.",
+            )
+        if row["state"] == "lost":
+            self.exhibit.release(operation, row["id"], "checkin", now)
+        journey = self.exhibit.check_out(operation, row["id"], language, now)
+        log_activity(self.db, now.wall_ms, "token_checked_out", {"number": row["number"]})
+        return journey
+
+    def check_in_note(self, number: str) -> str | None:
+        row = self.find(number)
+        if row is not None and row["state"] == "desk":
+            return (
+                f"Token {row['number']} is already at the desk and is ready for the next visitor."
+            )
+        return None
+
+    def check_in(self, number: str, operation: str, now: Moment) -> None:
+        row = self._needed(number)
+        if row["state"] == "desk":
+            return
+        self.exhibit.release(operation, row["id"], "checkin", now)
+        log_activity(self.db, now.wall_ms, "token_checked_in", {"number": row["number"]})
+
+    def mark_lost(self, number: str, operation: str, now: Moment) -> None:
+        row = self._needed(number)
+        if row["state"] != "out":
+            raise TokenError(
+                "not_out",
+                f"Only a token that is out can be marked lost. Token {row['number']} is not.",
+            )
+        self.exhibit.release(operation, row["id"], "lost", now)
+        log_activity(self.db, now.wall_ms, "token_marked_lost", {"number": row["number"]})
+
+    def retire(self, number: str, operation: str, now: Moment) -> None:
+        row = self._needed(number)
+        self.exhibit.release(operation, row["id"], "retire", now)
+        log_activity(self.db, now.wall_ms, "token_retired", {"number": row["number"]})
+
+    def register_errors(self, number: str, beacon: str) -> str | None:
+        clean = number.strip()
+        if not clean:
+            return "Enter the token's number."
+        used = self.db.execute(
+            "SELECT 1 FROM token WHERE number=? AND state!='retired'", (clean,)
+        ).fetchone()
+        if used:
+            return f"Token {clean} is already registered."
+        if not beacon.strip():
+            return "Enter the beacon ID."
+        paired = self.db.execute(
+            "SELECT 1 FROM token_pairing WHERE beacon_id=?", (beacon.strip(),)
+        ).fetchone()
+        if paired:
+            return "That beacon is already registered."
+        return None
+
+    def register(self, number: str, beacon: str, nfc: str, now: Moment) -> str:
+        error = self.register_errors(number, beacon)
+        if error:
+            raise TokenError("register", error)
+        paired_nfc = self.db.execute(
+            "SELECT 1 FROM token_pairing WHERE nfc_id=?", (nfc,)
+        ).fetchone()
+        if paired_nfc:
+            raise TokenError("register", "That tag is already registered.")
+        token_id = str(uuid4())
+        clean = number.strip()
+        self.db.execute(
+            "INSERT INTO token (id, number, state, status_ms, last_seen_ms, battery)"
+            " VALUES (?,?,'desk',?,NULL,NULL)",
+            (token_id, clean, now.wall_ms),
+        )
+        self.db.execute(
+            "INSERT INTO token_pairing (token_id, beacon_id, nfc_id) VALUES (?,?,?)",
+            (token_id, beacon.strip(), nfc),
+        )
+        log_activity(self.db, now.wall_ms, "token_registered", {"number": clean})
+        return token_id
+
+    def absorb(self, radio: HubRadio, now: Moment) -> None:
+        for sighting in radio.known.values():
+            row = self.db.execute(
+                "SELECT t.id, t.battery FROM token t"
+                " JOIN token_pairing p ON p.token_id=t.id WHERE p.beacon_id=?",
+                (sighting.beacon,),
+            ).fetchone()
+            if row is None:
+                continue
+            seen = now.wall_ms - (now.mono_ms - sighting.mono_ms)
+            battery = row["battery"]
+            if sighting.battery_mv is not None:
+                battery = battery_level(sighting.battery_mv)
+            self.db.execute(
+                "UPDATE token SET last_seen_ms=?, battery=? WHERE id=?",
+                (seen, battery, row["id"]),
+            )
+
+    def rows(self, now: Moment) -> list[dict[str, object]]:
+        timezone = installation(self.db)["timezone"]
+        story = installation(self.db)["story_id"]
+        total_whispers = self.db.execute(
+            "SELECT count(*) FROM object WHERE story_id=? AND role='whisper'"
+            " AND removed_ms IS NULL",
+            (story,),
+        ).fetchone()[0]
+        published = self.db.execute(
+            "SELECT count(*) FROM language WHERE story_id=? AND published=1", (story,)
+        ).fetchone()[0]
+        tokens = self.db.execute(
+            "SELECT * FROM token WHERE state!='retired' ORDER BY number"
+        ).fetchall()
+        rows: list[dict[str, object]] = []
+        for token in tokens:
+            visit = self.db.execute(
+                "SELECT v.journey_id, j.checkout_language_name FROM active_visit v"
+                " JOIN journey j ON j.id=v.journey_id WHERE v.token_id=?",
+                (token["id"],),
+            ).fetchone()
+            heard = 0
+            missing: list[str] = []
+            if visit is not None:
+                progress = self.db.execute(
+                    "SELECT jo.object_name AS name, jo.heard FROM journey_object jo"
+                    " JOIN object o ON o.id=jo.object_id"
+                    " WHERE jo.journey_id=? AND o.role='whisper' AND o.removed_ms IS NULL"
+                    " ORDER BY o.position",
+                    (visit["journey_id"],),
+                ).fetchall()
+                heard = sum(row["heard"] for row in progress)
+                missing = [row["name"] for row in progress if not row["heard"]]
+            if token["state"] == "lost":
+                journey = ["Journey ended"]
+            else:
+                journey = journey_lines(heard, total_whispers, missing)
+            seen_age = (
+                None if token["last_seen_ms"] is None else now.wall_ms - token["last_seen_ms"]
+            )
+            chip = unseen_line(seen_age)
+            last_name = None
+            if token["last_seen_object_id"]:
+                found = self.db.execute(
+                    "SELECT name FROM object WHERE id=?", (token["last_seen_object_id"],)
+                ).fetchone()
+                last_name = found["name"] if found else None
+            attention = token["battery"] in ("low", "very_low") or (
+                token["state"] == "out" and chip is not None
+            )
+            seen_sub = None
+            if seen_age is not None and chip is None:
+                seen_sub = (
+                    relative_line(seen_age)
+                    if seen_age < HOUR_MS
+                    else clock_ms(token["last_seen_ms"], timezone)
+                )
+            rows.append(
+                {
+                    "number": token["number"],
+                    "state": token["state"],
+                    "status": STATUS_LABEL[token["state"]],
+                    "status_sort": STATUS_RANK[token["state"]],
+                    "status_sub": (
+                        duration_line(now.wall_ms - token["status_ms"])
+                        if token["state"] == "out" and token["status_ms"] is not None
+                        else since_line(token["status_ms"], now.wall_ms, timezone)
+                    ),
+                    "language": None if visit is None else visit["checkout_language_name"],
+                    "journey": journey,
+                    "journey_sort": heard if visit is not None else 0,
+                    "last_seen_name": last_name,
+                    "last_seen_sort": -seen_age if seen_age is not None else None,
+                    "last_seen_sub": seen_sub,
+                    "last_seen_chip": chip,
+                    "attention": attention,
+                    "languages": published > 1,
+                }
+            )
+        return rows
+
+    def counts(self, rows: list[dict[str, object]]) -> dict[str, int]:
+        return {
+            "all": len(rows),
+            "attention": sum(1 for row in rows if row["attention"]),
+            "out": sum(1 for row in rows if row["state"] == "out"),
+            "desk": sum(1 for row in rows if row["state"] == "desk"),
+            "lost": sum(1 for row in rows if row["state"] == "lost"),
+        }
+
+    def recently_registered(self, now: Moment) -> list[dict[str, object]]:
+        timezone = installation(self.db)["timezone"]
+        local = datetime.fromtimestamp(now.wall_ms / 1000, ZoneInfo(timezone))
+        day = datetime(local.year, local.month, local.day, tzinfo=ZoneInfo(timezone))
+        events = self.db.execute(
+            "SELECT details FROM activity_log WHERE kind='token_registered'"
+            " AND occurred_ms>=? ORDER BY occurred_ms",
+            (int(day.timestamp() * 1000),),
+        ).fetchall()
+        out = []
+        for event in events:
+            number = json.loads(event["details"])["number"]
+            token = self.db.execute(
+                "SELECT t.id, p.beacon_id FROM token t"
+                " JOIN token_pairing p ON p.token_id=t.id WHERE t.number=?",
+                (number,),
+            ).fetchone()
+            if token is not None:
+                out.append({"number": number, "beacon": token["beacon_id"]})
+        return out
+
+    def heard_beacons(
+        self, radio: HubRadio, now: Moment, window_ms: int
+    ) -> list[dict[str, object]]:
+        seen = radio.scan_unregistered(self.db, now.mono_ms, window_ms)
+        return [
+            {"beacon": entry.beacon, "signal": signal_line(entry.rssi), "hand": index == 0}
+            for index, entry in enumerate(seen)
+        ]

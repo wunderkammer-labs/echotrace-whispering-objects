@@ -140,7 +140,10 @@ def checkout(
         ),
     )
     generation = available["generation"] + 1
-    db.execute("UPDATE token SET state='out',generation=? WHERE id=?", (generation, token))
+    db.execute(
+        "UPDATE token SET state='out',generation=?,status_ms=? WHERE id=?",
+        (generation, now.wall_ms, token),
+    )
     eligibility = advance_eligibility(db)
     db.execute(
         "INSERT INTO active_visit VALUES (?,?,?,?,?)",
@@ -245,8 +248,8 @@ def release_token(
     db.execute("DELETE FROM active_visit WHERE token_id=?", (token,))
     end_checkout_receipt(db, token)
     db.execute(
-        "UPDATE token SET state=?,generation=generation+1,reconcile=0 WHERE id=?",
-        (status, token),
+        "UPDATE token SET state=?,generation=generation+1,reconcile=0,status_ms=? WHERE id=?",
+        (status, now.wall_ms, token),
     )
     if status == "retired":
         db.execute("DELETE FROM token_pairing WHERE token_id=?", (token,))

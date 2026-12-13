@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from hub.db.store import connect, migrate
+from hub.db.store import MIGRATIONS, connect, migrate
 from hub.services.assets import write_asset
 from hub.services.exhibit import Exhibit
 from hub.services.generation import Generations, durable_text, prepare_restore, stage_data
@@ -58,9 +58,10 @@ def test_interrupted_trial_recovers_old_database_and_assets(tmp_path: Path) -> N
             "-I",
             "-c",
             "import sqlite3, sys; db = sqlite3.connect(sys.argv[1]); "
-            "assert db.execute('PRAGMA user_version').fetchone() == (1,); "
+            "assert db.execute('PRAGMA user_version').fetchone() == (int(sys.argv[2]),); "
             "assert db.execute('SELECT name FROM story').fetchone() == ('Original story',)",
             str(root / "hub.db"),
+            str(len(MIGRATIONS)),
         ],
         check=True,
     )
