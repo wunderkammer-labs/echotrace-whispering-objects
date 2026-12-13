@@ -48,3 +48,35 @@
 </ul>
 </nav>
 {%- endmacro %}
+
+{% macro nav_item(label, icon_name, href, current=False, count=0, attrs={}) -%}
+<a class="nav-item" href="{{ href }}"{% if current %} aria-current="page"{% endif %}{{ attrs | xmlattr }}>
+{{- icon(icon_name) -}}
+<span class="nav-label type-interface-nav">{{ label }}</span>
+{%- if count %}<span class="nav-count type-interface-badge">{{ count }}</span>{% endif -%}
+</a>
+{%- endmacro %}
+
+{% macro sidebar(story_name, groups, bottom, active=None, counts={}, attrs={}) -%}
+<nav class="sidebar" id="main-nav" aria-label="Main"{{ attrs | xmlattr }}>
+<div class="brand">
+<img class="brand-logo logo-light" src="{{ url_for('static', filename='icons/logo-light.svg') }}" alt="echotrace">
+<img class="brand-logo logo-contrast" src="{{ url_for('static', filename='icons/logo-high-contrast.svg') }}" alt="echotrace">
+<span class="brand-story type-interface-small">{{ story_name }}</span>
+</div>
+{%- for heading, items in groups %}
+{%- if heading %}
+<p class="nav-heading type-interface-group-heading">{{ heading }}</p>
+{%- endif %}
+{%- for key, label, icon_name, href in items %}
+{{ nav_item(label, icon_name, href, current=key == active, count=counts.get(key, 0)) }}
+{%- endfor %}
+{%- endfor %}
+<div class="nav-spacer"></div>
+{%- for heading, items in bottom %}
+{%- for key, label, icon_name, href in items %}
+{{ nav_item(label, icon_name, href, current=key == active, count=counts.get(key, 0)) }}
+{%- endfor %}
+{%- endfor %}
+</nav>
+{%- endmacro %}

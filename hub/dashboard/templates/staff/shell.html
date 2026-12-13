@@ -1,3 +1,4 @@
+{% from "staff/macros.html" import sidebar %}
 <!doctype html>
 <html lang="en" data-staff-theme="{{ theme }}">
 <head>
@@ -12,42 +13,7 @@
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="shell">
-<nav class="sidebar" id="main-nav" aria-label="Main">
-<div class="brand">
-<img class="brand-logo logo-light" src="{{ url_for('static', filename='icons/logo-light.svg') }}"
-     alt="echotrace">
-<img class="brand-logo logo-contrast" src="{{ url_for('static', filename='icons/logo-high-contrast.svg') }}"
-     alt="echotrace">
-<span class="brand-story type-interface-small">{{ story_name }}</span>
-</div>
-{% for heading, items in nav_main %}
-{% if heading %}
-<p class="nav-heading type-interface-group-heading">{{ heading }}</p>
-{% endif %}
-{% for key, label, icon, href in items %}
-<a class="nav-item{{ ' is-active' if key == active }}" href="{{ href }}"
-  {%- if key == active %} aria-current="page"{% endif %}>
-<span class="icon" style="--icon: url({{ url_for('static', filename='icons/' ~ icon ~ '.svg') }})"
-      aria-hidden="true"></span>
-<span class="nav-label type-interface-nav">{{ label }}</span>
-{%- if key == 'issues' and badge['count'] %}
-<span class="nav-count type-interface-badge">{{ badge['count'] }}</span>
-{%- endif %}
-</a>
-{% endfor %}
-{% endfor %}
-<div class="nav-spacer"></div>
-{% for heading, items in nav_bottom %}
-{% for key, label, icon, href in items %}
-<a class="nav-item{{ ' is-active' if key == active }}" href="{{ href }}"
-  {%- if key == active %} aria-current="page"{% endif %}>
-<span class="icon" style="--icon: url({{ url_for('static', filename='icons/' ~ icon ~ '.svg') }})"
-      aria-hidden="true"></span>
-<span class="nav-label type-interface-nav">{{ label }}</span>
-</a>
-{% endfor %}
-{% endfor %}
-</nav>
+{{ sidebar(story_name, nav_main, nav_bottom, active, {"issues": badge['count']}) }}
 <div class="nav-backdrop" hidden></div>
 <div class="content">
 <header class="topbar">
