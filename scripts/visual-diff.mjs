@@ -47,6 +47,7 @@ const BOARDS = [
   { id: 423782, scenario: "ready", path: "/components/fields", area: "components", crop: [60, 528, 1540, 250], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
   { id: 420709, scenario: "ready", path: "/components/dialogs", area: "components", crop: [84, 560, 480, 196], note: "Sample box only; the board stacks three identical contexts and the first is compared. The high-contrast sheet is missing from the design file, so the high-contrast demo is not compared. Left over: how the two renderers draw glyphs and card shadows." },
   { id: 420755, scenario: "ready", path: "/components/toasts", area: "components", crop: [64, 540, 1056, 176], note: "Sample box only; the rest of the sheet is documentation text. The high-contrast sheet is missing from the design file, so the high-contrast demo is not compared. Left over: how the two renderers draw glyphs and card shadows." },
+  { id: 424207, scenario: "ready", path: "/components/selects", area: "components", crop: [64, 540, 272, 70], note: "Sample box only; the board draws the closed state only, so the open menu is not compared. The high-contrast sheet is missing from the design file. Left over: how the two renderers draw glyphs." },
 ];
 
 const NOTES = {

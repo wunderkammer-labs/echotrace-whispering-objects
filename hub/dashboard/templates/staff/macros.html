@@ -61,3 +61,21 @@
 </button>
 </div>
 {%- endmacro %}
+
+{% macro select(id, label, options, selected) -%}
+<div class="ts-select" id="{{ id }}" style="width: 272px;">
+<label class="ts-select-label" id="{{ id }}-label" for="{{ id }}-trigger">{{ label }}</label>
+<button class="ts-select-trigger" type="button" id="{{ id }}-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="{{ id }}-list">
+<span class="ts-select-value" id="{{ id }}-value">{{ selected }}</span>
+<span class="ts-select-chevron" style="--icon: url({{ url_for('static', filename='icons/chevron-down.svg') }})" aria-hidden="true"></span>
+</button>
+<div class="ts-select-menu" id="{{ id }}-list" hidden>
+<input class="ts-select-find" type="text" aria-label="Find">
+<ul class="ts-select-options" role="listbox" aria-labelledby="{{ id }}-label">
+{% for option in options %}
+<li role="option" id="{{ id }}-option-{{ loop.index0 }}" aria-selected="{{ 'true' if option == selected else 'false' }}">{{ option }}</li>
+{% endfor %}
+</ul>
+</div>
+</div>
+{%- endmacro %}

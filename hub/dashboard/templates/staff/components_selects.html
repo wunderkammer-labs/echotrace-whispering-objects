@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" data-staff-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Select components</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body class="components-demo">
+<main style="position: relative; width: 1600px; height: 1000px;">
+<h1 class="visually-hidden">Selects</h1>
+{% from "staff/macros.html" import select %}
+<span class="ts-demo-slot" style="left: 64px; top: 540px;">{{ select("visitor-language", "Visitor language", ["English", "Spanish", "French", "German", "Japanese"], "English") }}</span>
+<script src="{{ url_for('static', filename='js/select.js') }}"></script>
+</main>
+</body>
+</html>
