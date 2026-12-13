@@ -28,6 +28,7 @@ CSRF_COOKIE = "echotrace_staff_csrf"
 RETURNING_COOKIE = "echotrace_staff_returning"
 SETUP_PATHS = ("/setup", "/setup/restore", "/setup/restore/confirm")
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
+ROLE_LABEL = {"administrator": "Administrator", "staff": "Staff"}
 ICON_BY_LEVEL = {
     "ready": "circle-check",
     "check_today": "triangle-alert",
@@ -218,6 +219,13 @@ def application(state_root: Path) -> Flask:
         return {
             "account": row,
             "theme": theme,
+            "role_label": ROLE_LABEL[row["role"]] if row else "",
+            "theme_icon": (
+                "icons/sun.svg" if theme == "high-contrast" else "icons/contrast.svg"
+            ),
+            "theme_label": (
+                "Light mode" if theme == "high-contrast" else "High contrast dark mode"
+            ),
             "story_name": g.get("story_name", ""),
             "nav_main": NAV[:-1],
             "nav_bottom": NAV[-1:],
@@ -302,6 +310,16 @@ def application(state_root: Path) -> Flask:
         response = redirect("/login?reason=signed_out")
         response.delete_cookie(SESSION_COOKIE, path="/")
         return response
+
+    @app.post("/account/theme")
+    def toggle_theme() -> Response:
+        row = g.account
+        if row is None:
+            return redirect("/login")
+        other = "default" if row["theme"] == "high_contrast" else "high_contrast"
+        with mutation(g.db):
+            accounts.set_theme(g.db, account_id=row["id"], theme=other)
+        return redirect(request.referrer or "/")
 
     @app.get("/choose-password")
     def choose_page() -> Response:

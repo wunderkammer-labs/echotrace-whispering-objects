@@ -17,6 +17,7 @@ import {
 const PORT = Number(process.env.PORT ?? 8932);
 const MANIFEST = readManifest();
 
+const MENU_STRIP = { x: 1168, y: 0, width: 272, height: 245 };
 const BOARDS = [
   { id: 98545, scenario: "ready", path: "/" },
   { id: 253918, scenario: "ready", path: "/" },
@@ -38,15 +39,18 @@ const BOARDS = [
   { id: 255562, scenario: "first-login", path: "/choose-password", area: "auth" },
   { id: 601392, scenario: "fresh", path: "/setup", signed_in: false, area: "auth" },
   { id: 602201, scenario: "fresh", path: "/setup", signed_in: false, area: "auth" },
+  { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
+  { id: 254153, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
 ];
 
 const NOTES = {
   dashboard: "Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder.",
   issues: "Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent.",
   auth: "The boards show the placeholder story name and example typed text (a username and password dots); the demo shows the real story name and empty fields.",
+  menu: "Only the menu strip (x 1168-1440, y 0-245, the button and the open panel) is compared; the body below is the phase 8 placeholder. The remaining pixels are letter edges and corner pixels, which the design renderer and Chromium draw differently.",
 };
 
-async function capture(browser, board, path, signed_in = true) {
+async function capture(browser, board, path, signed_in = true, open_menu = false) {
   const context = await browser.newContext({
     viewport: { width: board.width, height: board.height },
     deviceScaleFactor: 1,
@@ -55,20 +59,37 @@ async function capture(browser, board, path, signed_in = true) {
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${PORT}${path}`);
   await page.waitForLoadState("networkidle");
+  if (open_menu) {
+    await page.click(".user-menu");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(300);
+  }
   const image = PNG.sync.read(await page.screenshot());
   await context.close();
   return image;
 }
 
-function compare(board, reference, image) {
-  const whole = { x: 0, y: 0, width: reference.width, height: reference.height };
+function clip(box, over) {
+  const x = Math.max(box.x, over.x);
+  const y = Math.max(box.y, over.y);
+  const right = Math.min(box.x + box.width, over.x + over.width);
+  const bottom = Math.min(box.y + box.height, over.y + over.height);
+  return { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) };
+}
+
+function compare(board, reference, image, region) {
+  const whole = region ?? { x: 0, y: 0, width: reference.width, height: reference.height };
   const full = countDifferences(reference, image, whole);
-  const chrome = board.width <= 820
-    ? countDifferences(reference, image, { ...whole, height: 64 })
-    : countDifferences(reference, image, { ...whole, width: 240 })
-      + countDifferences(reference, image, {
-        x: 240, y: 0, width: reference.width - 240, height: 64,
-      });
+  const bands = board.width <= 820
+    ? [{ x: 0, y: 0, width: reference.width, height: 64 }]
+    : [
+      { x: 0, y: 0, width: 240, height: reference.height },
+      { x: 240, y: 0, width: reference.width - 240, height: 64 },
+    ];
+  const chrome = bands.reduce(
+    (sum, band) => sum + countDifferences(reference, image, clip(band, whole)),
+    0,
+  );
   return { full, chrome };
 }
 
@@ -80,7 +101,13 @@ try {
     const theme = board.theme === "high-contrast" ? "high_contrast" : "default";
     const stop = await startServer({ port: PORT, scenario: entry.scenario, theme });
     try {
-      const image = await capture(browser, board, entry.path, entry.signed_in !== false);
+      const image = await capture(
+        browser,
+        board,
+        entry.path,
+        entry.signed_in !== false,
+        entry.open_menu === true,
+      );
       mkdirSync("tests/visual/captures", { recursive: true });
       writeFileSync(
         join("tests/visual/captures", `${board.id}-${board.theme}.png`),
@@ -89,7 +116,9 @@ try {
       const reference = readReference(board);
       const area = entry.area ?? (board.name.startsWith("Issues") ? "issues" : "dashboard");
       const sized = reference.width === image.width && reference.height === image.height;
-      const counts = sized ? compare(board, reference, image) : { full: null, chrome: null };
+      const counts = sized
+        ? compare(board, reference, image, entry.region)
+        : { full: null, chrome: null };
       rows.push({
         board,
         scenario: entry.scenario,

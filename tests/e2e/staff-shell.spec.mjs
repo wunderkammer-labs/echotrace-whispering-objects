@@ -77,6 +77,55 @@ test("the shell shows the story, the person and the badge", async ({ page }) => 
   );
 });
 
+test("the user menu opens, closes on Escape and closes on an outside click", async ({ page }) => {
+  const target = start("ready", "default");
+  await waitReady(target);
+  await page.setViewportSize({ width: 1440, height: 1024 });
+  await open(page, target, "/");
+  const button = page.locator(".user-menu");
+  const panel = page.locator("#user-menu");
+  await expect(panel).toBeHidden();
+  await button.click();
+  await expect(panel).toBeVisible();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(panel.locator(".user-menu-item")).toHaveCount(3);
+  await expect(panel).toContainText("User settings");
+  await expect(panel).toContainText("High contrast dark mode");
+  await expect(panel).toContainText("Log out");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(button).toBeFocused();
+  await button.click();
+  await expect(panel).toBeVisible();
+  await page.locator(".brand-story").click();
+  await expect(panel).toBeHidden();
+});
+
+test("the theme switch turns high contrast on and off again", async ({ page }) => {
+  const target = start("ready", "default");
+  await waitReady(target);
+  await page.setViewportSize({ width: 1440, height: 1024 });
+  await open(page, target, "/");
+  await page.locator(".user-menu").click();
+  await page.getByRole("button", { name: "High contrast dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-staff-theme", "high-contrast");
+  await expect(page.locator(".user-name")).toHaveText("Dana Reyes");
+  await page.locator(".user-menu").click();
+  const panel = page.locator("#user-menu");
+  await expect(panel).toContainText("Light mode");
+  await expect(panel.locator(".user-menu-item .icon").nth(1)).toHaveAttribute(
+    "style",
+    /sun\.svg/,
+  );
+  await page.getByRole("button", { name: "Light mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-staff-theme", "default");
+  await page.locator(".user-menu").click();
+  await expect(panel.locator(".user-menu-item .icon").nth(1)).toHaveAttribute(
+    "style",
+    /contrast\.svg/,
+  );
+});
+
 test("the badge counts and names issues the same way the Issues page does", async ({ page }) => {
   const target = start("check-today", "default");
   await waitReady(target);

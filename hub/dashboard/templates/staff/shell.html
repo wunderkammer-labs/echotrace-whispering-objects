@@ -43,13 +43,41 @@
 </a>
 </div>
 <div class="topbar-right">
-<button class="user-menu" type="button">
+<button class="user-menu" type="button" aria-controls="user-menu" aria-expanded="false">
 <span class="icon" aria-hidden="true"
       style="--icon: url({{ url_for('static', filename='icons/user-round.svg') }})"></span>
 <span class="user-name type-interface-body-strong">{{ account.full_name }}</span>
 <span class="icon icon-16" aria-hidden="true"
       style="--icon: url({{ url_for('static', filename='icons/chevron-down.svg') }})"></span>
 </button>
+<div class="user-menu-panel" id="user-menu" hidden>
+<div class="user-menu-header">
+<p class="user-menu-name type-interface-body-strong">{{ account.full_name }}</p>
+<p class="user-menu-role type-interface-small">{{ role_label }}</p>
+</div>
+<div class="user-menu-divider"></div>
+<a class="user-menu-item" href="/account">
+<span class="icon" aria-hidden="true"
+      style="--icon: url({{ url_for('static', filename='icons/user-round.svg') }})"></span>
+<span class="type-interface-body">User settings</span>
+</a>
+<form method="post" action="/account/theme">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<button class="user-menu-item" type="submit">
+<span class="icon" aria-hidden="true"
+      style="--icon: url({{ url_for('static', filename=theme_icon) }})"></span>
+<span class="type-interface-body">{{ theme_label }}</span>
+</button>
+</form>
+<form method="post" action="/logout">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<button class="user-menu-item" type="submit">
+<span class="icon" aria-hidden="true"
+      style="--icon: url({{ url_for('static', filename='icons/log-out.svg') }})"></span>
+<span class="type-interface-body">Log out</span>
+</button>
+</form>
+</div>
 </div>
 </header>
 <main class="main" id="main">

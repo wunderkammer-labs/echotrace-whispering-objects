@@ -23,6 +23,7 @@ body {
 
 .topbar {
   height: 64px;
+  position: relative;
   background: var(--color-bg-canvas);
   box-shadow: inset 0 -1px 0 var(--color-border-default);
   display: flex;
@@ -111,15 +112,92 @@ body {
 .user-menu {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   height: 36px;
-  padding: 0 8px 0 12px;
-  border-radius: 8px;
+  padding: 0 var(--space-8) 0 var(--space-12);
+  border-radius: var(--radius-md);
   box-sizing: border-box;
   border: none;
   background: transparent;
   color: var(--color-text-primary);
   font: inherit;
+}
+
+.user-menu[aria-expanded="true"] {
+  background: var(--color-bg-muted);
+}
+
+.user-menu-panel {
+  position: absolute;
+  top: 58px;
+  right: 32px;
+  z-index: 15;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 240px;
+  padding: var(--space-6);
+  background: var(--color-bg-surface);
+  box-shadow:
+    inset 0 0 0 var(--menu-border) var(--color-border-default),
+    var(--shadow-offsetx-0_0) var(--shadow-offsety-2_0) var(--shadow-radius-6_0)
+      var(--shadow-spread-0_0) var(--shadow-color-1c1c1b14);
+  box-sizing: border-box;
+  --menu-border: var(--border-width-default);
+}
+
+.user-menu-panel[hidden] {
+  display: none;
+}
+
+.user-menu-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-12);
+}
+
+.user-menu-header p {
+  margin: 0;
+}
+
+.user-menu-role {
+  color: var(--color-text-secondary);
+}
+
+.user-menu-divider {
+  height: var(--border-width-default);
+  background: var(--color-border-default);
+}
+
+.user-menu-panel form {
+  margin: 0;
+}
+
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--space-12);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.user-menu-item:hover {
+  background: var(--color-bg-hover);
+}
+
+[data-staff-theme="high-contrast"] .user-menu-panel {
+  --menu-border: var(--border-width-focus);
 }
 
 .main {

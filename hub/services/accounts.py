@@ -194,6 +194,12 @@ def update_details(
     log_activity(db, wall_ms, "account_edited", {"account": account_id}, actor_id=actor_id)
 
 
+def set_theme(db: sqlite3.Connection, *, account_id: str, theme: str) -> None:
+    if theme not in ("default", "high_contrast"):
+        raise AccountError("Choose a display preference.")
+    db.execute("UPDATE staff_account SET theme=? WHERE id=?", (theme, account_id))
+
+
 def change_password(
     db: sqlite3.Connection,
     *,
