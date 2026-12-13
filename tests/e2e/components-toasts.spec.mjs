@@ -16,18 +16,38 @@ test("toasts sit fixed 24 px from the window's bottom right and are announced po
   expect(await region.boundingBox()).toEqual(box);
 });
 
-test("success closes itself after five seconds and an error stays until dismissed", async ({ page }) => {
+test("every toast, errors included, closes after six seconds and Dismiss closes it at once", async ({ page }) => {
   await page.clock.install();
   await open(page, "/components/toasts");
   const region = page.locator(".toast-region");
   await expect(region.locator(".toast")).toHaveCount(2);
-  await page.clock.runFor(4900);
-  await expect(region.locator(".toast-success")).toHaveCount(1);
+  await page.clock.runFor(5900);
+  await expect(region.locator(".toast")).toHaveCount(2);
   await page.clock.runFor(200);
-  await expect(region.locator(".toast-success")).toHaveCount(0);
-  await page.clock.runFor(60000);
+  await expect(region.locator(".toast")).toHaveCount(0);
+  await open(page, "/components/toasts");
+  await region.locator(".toast-error").getByRole("button", { name: "Dismiss" }).click();
+  await expect(region.locator(".toast-error")).toHaveCount(0);
+});
+
+test("a toast stays while the pointer or keyboard is on it and closes six seconds after both leave", async ({ page }) => {
+  await page.clock.install();
+  await open(page, "/components/toasts");
+  const region = page.locator(".toast-region");
+  const success = region.locator(".toast-success");
   const error = region.locator(".toast-error");
+  await success.hover();
+  await error.getByRole("button", { name: "Dismiss" }).focus();
+  await page.clock.runFor(20000);
+  await expect(success).toHaveCount(1);
   await expect(error).toHaveCount(1);
-  await error.getByRole("button", { name: "Dismiss" }).click();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(5900);
+  await expect(success).toHaveCount(1);
+  await page.clock.runFor(200);
+  await expect(success).toHaveCount(0);
+  await expect(error).toHaveCount(1);
+  await page.keyboard.press("Shift+Tab");
+  await page.clock.runFor(6100);
   await expect(error).toHaveCount(0);
 });
