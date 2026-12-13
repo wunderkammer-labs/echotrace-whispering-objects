@@ -94,3 +94,18 @@ def test_a_new_password_keeps_this_device_and_logs_out_the_others(tmp_path: Path
     person = dana(tmp_path)
     assert person["revision"] == revision + 1
     assert accounts.password_matches(NEW_PASSWORD, str(person["credential_hash"]))
+
+
+def activity_kinds(tmp_path: Path) -> list[str]:
+    db = connect(current_database(tmp_path / "state"))
+    return [row[0] for row in db.execute("SELECT kind FROM activity_log ORDER BY rowid")]
+
+
+def test_only_real_changes_are_recorded_in_activity(tmp_path: Path) -> None:
+    client = signed_in(tmp_path)
+    save(client, high_contrast="on")
+    assert "account_edited" not in activity_kinds(tmp_path)
+    save(client, email="dana@museum.org")
+    save(client, email="dana@museum.org", current_password=DEMO_PASSWORD,
+         new_password=NEW_PASSWORD, confirm_password=NEW_PASSWORD)
+    assert activity_kinds(tmp_path)[-2:] == ["account_edited", "password_changed"]

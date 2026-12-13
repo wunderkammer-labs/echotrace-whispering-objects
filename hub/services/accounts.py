@@ -197,11 +197,15 @@ def update_details(
         raise AccountError(" ".join(errors))
     if theme is not None and theme not in ("default", "high_contrast"):
         raise AccountError("Choose a display preference.")
+    before = db.execute(
+        "SELECT full_name, email FROM staff_account WHERE id=?", (account_id,)
+    ).fetchone()
     db.execute(
         "UPDATE staff_account SET full_name=?, email=?, theme=COALESCE(?, theme) WHERE id=?",
         (full_name.strip(), email.strip(), theme, account_id),
     )
-    log_activity(db, wall_ms, "account_edited", {"account": account_id}, actor_id=actor_id)
+    if before is None or tuple(before) != (full_name.strip(), email.strip()):
+        log_activity(db, wall_ms, "account_edited", {"account": account_id}, actor_id=actor_id)
 
 
 def set_theme(db: sqlite3.Connection, *, account_id: str, theme: str) -> None:
