@@ -173,3 +173,70 @@
 {%- endfor %}
 </nav>
 {%- endmacro %}
+
+{% macro column_heading(label, sortable=True, sort=None, attrs={}) -%}
+<th scope="col"{% if sort %} aria-sort="{{ sort }}"{% endif %}>
+{%- if sortable -%}
+<button class="column-heading type-interface-label" type="button"{{ attrs | xmlattr }}>{{ label }}
+{%- include "staff/icons/table/sort-arrow.svg" -%}
+</button>
+{%- else -%}
+<span class="column-heading type-interface-label">{{ label }}</span>
+{%- endif -%}
+</th>
+{%- endmacro %}
+
+{% macro cell(value=None, sort=None, strong=False) -%}
+<td class="{{ 'type-interface-heading-3' if strong else 'type-interface-body' }}"
+  {%- if sort is not none %} data-sort="{{ sort }}"{% elif value is none %} data-sort=""{% endif %}>
+{%- if value is none %}<span class="table-dash">–</span>{% else %}{{ value }}{% endif -%}
+</td>
+{%- endmacro %}
+
+{% macro filter_chip(label, count, key, selected=False) -%}
+<button class="filter-chip" type="button" data-chip="{{ key }}" aria-pressed="{{ 'true' if selected else 'false' }}">
+<span class="type-interface-nav">{{ label }}</span>
+<span class="filter-chip-count type-interface-body">{{ count }}</span>
+</button>
+{%- endmacro %}
+
+{% macro page_footer(total, page_size=10) -%}
+<div class="page-footer">
+<p class="page-footer-range type-interface-body" role="status">
+{%- if total %}Showing 1–{{ [total, page_size] | min }} of {{ total }}{% else %}Showing 0 of 0{% endif -%}
+</p>
+<div class="page-footer-buttons">
+{{- button("Previous", "secondary", disabled=True) -}}
+{{- button("Next", "secondary", disabled=total <= page_size) -}}
+</div>
+</div>
+{%- endmacro %}
+
+{% macro data_table(id, label, columns, total=0, noun="rows", find=None, chips=[], paged=True, attrs={}) -%}
+<div class="data-table" id="{{ id }}" data-table{% if paged %} data-paged{% endif %}{{ attrs | xmlattr }}>
+{%- if find or chips %}
+<div class="table-toolbar">
+{%- if find %}{{ field(find.label, id ~ "-find", placeholder=find.placeholder, attrs={"data-table-find": "", "autocomplete": "off"}) }}{% endif %}
+{%- if chips %}
+<div class="filter-chips" role="group" aria-label="Show {{ noun }}">
+{%- for key, chip_label, count in chips %}{{ filter_chip(chip_label, count, key, selected=loop.first) }}{% endfor -%}
+</div>
+{%- endif %}
+</div>
+{%- endif %}
+<div class="table-card">
+<table class="table">
+<caption class="visually-hidden">{{ label }}</caption>
+<colgroup>
+{%- for column in columns %}<col{% if column.width %} style="width: {{ column.width }}px"{% endif %}>{% endfor -%}
+</colgroup>
+<thead><tr>
+{%- for column in columns %}{{ column_heading(column.label, column.get("sortable", True)) }}{% endfor -%}
+</tr></thead>
+<tbody>{{ caller() }}</tbody>
+</table>
+<p class="table-empty type-interface-body" hidden>No {{ noun }} match</p>
+{%- if paged %}{{ page_footer(total) }}{% endif %}
+</div>
+</div>
+{%- endmacro %}

@@ -108,3 +108,12 @@
 [data-staff-theme="high-contrast"] .demo-canvas-panel {
   background: var(--color-bg-canvas);
 }
+
+.demo-bare {
+  padding: 0;
+  background: none;
+}
+
+.demo-heading {
+  min-width: 0;
+}

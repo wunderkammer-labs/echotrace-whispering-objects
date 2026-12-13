@@ -24,6 +24,7 @@ COMPONENT_DEMOS = (
     "navigation",
     "quick-actions",
     "selects",
+    "tables",
     "tabs",
     "toasts",
 )

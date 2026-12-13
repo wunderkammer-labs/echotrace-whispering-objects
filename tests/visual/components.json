@@ -372,6 +372,82 @@
         "toast-info": [720, 24030, 440, 56],
         "toast-error": [104, 24130, 440, 76]
       }
+    },
+    {
+      "id": 490182,
+      "page": "/components/tables",
+      "origin": [64, 92618],
+      "targets": {
+        "heading-none": [128, 93158, 65, 16],
+        "heading-ascending": [328, 93158, 83, 16],
+        "heading-descending": [528, 93158, 83, 16]
+      },
+      "notes": {
+        "heading-ascending": "The arrow follows the label, which the browser measures 0.56 px narrower than the design file, so the arrow sits 1 px to the left.",
+        "heading-descending": "The arrow follows the label, which the browser measures 0.56 px narrower than the design file, so the arrow sits 1 px to the left."
+      }
+    },
+    {
+      "id": 490192,
+      "page": "/components/tables",
+      "origin": [1784, 92618],
+      "targets": {
+        "chip-default": [1848, 93158, 74, 34]
+      }
+    },
+    {
+      "id": 490205,
+      "page": "/components/tables",
+      "origin": [64, 93718],
+      "targets": {
+        "chip-selected": [128, 94258, 71, 34]
+      }
+    },
+    {
+      "id": 246141,
+      "page": "/components/tables",
+      "origin": [0, 30088],
+      "targets": {
+        "chip-default": [104, 34206, 74, 34],
+        "chip-selected": [194, 34206, 71, 34],
+        "table-plain": [80, 32904, 1136, 100]
+      }
+    },
+    {
+      "id": 55007,
+      "page": "/components/tables",
+      "origin": [15080, 19105],
+      "targets": {
+        "table-plain": [15160, 21921, 1136, 100]
+      }
+    },
+    {
+      "id": 143872,
+      "page": "/components/tables",
+      "origin": [80, 55518],
+      "pad": [0, 0],
+      "targets": {
+        "toolbar": [352, 56060, 826, 70],
+        "find-field": [352, 56060, 280, 70],
+        "page-footer": [352, 56885, 1136, 64]
+      },
+      "notes": {
+        "toolbar": "The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches."
+      }
+    },
+    {
+      "id": 299697,
+      "page": "/components/tables",
+      "origin": [80, 55518],
+      "pad": [0, 0],
+      "targets": {
+        "toolbar": [352, 56060, 826, 70],
+        "find-field": [352, 56060, 280, 70],
+        "page-footer": [352, 56885, 1136, 64]
+      },
+      "notes": {
+        "toolbar": "The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches."
+      }
     }
   ]
 }

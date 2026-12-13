@@ -1,0 +1,54 @@
+{% extends "staff/components/base.html" %}
+{% from "staff/macros.html" import cell, column_heading, data_table, filter_chip %}
+{% block title %}Tables{% endblock %}
+{% block demo %}
+<section class="demo-section">
+<h2 class="type-interface-heading-2">Column heading</h2>
+<div class="demo-row">
+{%- for sort, key in [(None, "heading-none"), ("ascending", "heading-ascending"), ("descending", "heading-descending")] %}
+<table class="table demo-heading"><thead><tr>{{ column_heading("Heard by", sort=sort, attrs={"data-compare": key}) }}</tr></thead></table>
+{%- endfor %}
+</div>
+</section>
+<section class="demo-section">
+<h2 class="type-interface-heading-2">Filter chip</h2>
+<div class="demo-row" role="group" aria-label="Chip states">
+<span data-compare="chip-default">{{ filter_chip("Out", 12, "out") }}</span>
+<span data-compare="chip-selected">{{ filter_chip("All", 30, "all", selected=True) }}</span>
+</div>
+</section>
+<section class="demo-section demo-bare">
+<h2 class="type-interface-heading-2">Table</h2>
+<div class="demo-wide" data-compare="table-plain">
+{%- call data_table("gallery-tokens", "Tokens still seen in the gallery", [{"label": "Token", "width": 387}, {"label": "Last seen near", "width": 386}, {"label": "When", "width": 363}], paged=False) %}
+<tr>{{ cell("24", sort=24, strong=True) }}{{ cell("Gallery Clock") }}{{ cell("Just now", sort=0) }}</tr>
+{%- endcall %}
+</div>
+</section>
+{%- set out = [3, 5, 7, 9, 12, 17, 21, 24, 25, 26, 27, 28] %}
+{%- set attention = [7, 24] %}
+{%- set lost = [30] %}
+{%- set places = ["Mystery Object", "Gallery Clock", "Archivist Desk", "Entry Artifact", "Lantern Case"] %}
+<section class="demo-section demo-bare">
+<h2 class="type-interface-heading-2">Find, chips and pages</h2>
+<div class="demo-wide">
+{%- call data_table("tokens", "All tokens", [{"label": "Token", "width": 180}, {"label": "Status", "width": 240}, {"label": "Last seen near", "width": 400}, {"label": "When", "width": 316}], total=30, noun="tokens", find={"label": "Find a token", "placeholder": "Token number"}, chips=[("all", "All", 30), ("attention", "Needs attention", 2), ("out", "Out", 12), ("desk", "At the desk", 17), ("lost", "Lost", 1)]) %}
+{%- for number in range(1, 31) %}
+{%- set token = "%02d" % number %}
+{%- if number in out %}
+{%- set minutes = (number * 7) % 50 + 1 %}
+<tr data-find="{{ token }}" data-chips="out{% if number in attention %} attention{% endif %}">{{ cell(token, strong=True) }}{{ cell("Out") }}{{ cell(places[number % 5]) }}{{ cell(minutes ~ " min ago", sort=minutes) }}</tr>
+{%- elif number in lost %}
+<tr data-find="{{ token }}" data-chips="lost">{{ cell(token, strong=True) }}{{ cell("Lost") }}{{ cell("Lantern Case") }}{{ cell("3 h ago", sort=180) }}</tr>
+{%- else %}
+<tr data-find="{{ token }}" data-chips="desk">{{ cell(token, strong=True) }}{{ cell("At the desk") }}{{ cell() }}{{ cell() }}</tr>
+{%- endif %}
+{%- endfor %}
+{%- endcall %}
+</div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/table.js') }}"></script>
+<script src="{{ url_for('static', filename='js/demo-table.js') }}"></script>
+{% endblock %}
