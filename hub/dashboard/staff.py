@@ -7,7 +7,7 @@ from pathlib import Path
 
 from flask import Flask, Response, abort, g, jsonify, render_template, request
 
-from hub.dashboard.table_sheets import TABLE_SHEETS
+from hub.dashboard.table_sheets import LIVE_TABLE, TABLE_SHEETS
 from hub.db.store import connect
 from hub.services.generation import Generations
 from hub.services.issue_rows import Context, all_clear, clock, describe, summary
@@ -195,6 +195,14 @@ def application(state_root: Path) -> Flask:
         return render_template(
             "staff/components_fields.html",
             theme=THEME_BY_ACCOUNT[g.account[1]],
+        )
+
+    @app.get("/components/tables/live")
+    def components_tables_live() -> str:
+        return render_template(
+            "staff/components_tables_live.html",
+            theme=THEME_BY_ACCOUNT[g.account[1]],
+            config=LIVE_TABLE,
         )
 
     @app.get("/api/status")

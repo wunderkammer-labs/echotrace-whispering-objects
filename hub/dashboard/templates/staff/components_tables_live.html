@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-staff-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live table</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body>
+<main class="ts-live-page">
+<h1>Objects</h1>
+<div class="ts-live-controls">
+<div class="field">
+<label class="field-label" for="ts-find">Find</label>
+<input id="ts-find" class="field-input" type="search" data-table-find>
+</div>
+<div class="ts-live-chips" data-table-chips role="group" aria-label="Filter objects"></div>
+</div>
+<table class="ts-live-table" id="table">
+<thead>
+<tr></tr>
+</thead>
+<tbody></tbody>
+</table>
+<div class="ts-live-footer">
+<span data-table-showing></span>
+<span class="ts-live-paging">
+<button class="btn btn-secondary btn-small" type="button" data-table-previous>Previous</button>
+<button class="btn btn-secondary btn-small" type="button" data-table-next>Next</button>
+</span>
+</div>
+<script id="table-config" type="application/json">{{ config | tojson }}</script>
+<script src="{{ url_for('static', filename='js/table.js') }}"></script>
+</main>
+</body>
+</html>

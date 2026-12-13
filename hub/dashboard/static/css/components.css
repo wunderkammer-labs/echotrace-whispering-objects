@@ -116,13 +116,17 @@
 }
 
 .btn:focus-visible,
-.btn.show-focus {
+.btn.show-focus,
+.ts-live-th-label:focus-visible,
+.ts-live-chips .ts-chip:focus-visible {
   outline: var(--border-width-focus) solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
 [data-staff-theme="high-contrast"] .btn:focus-visible,
-[data-staff-theme="high-contrast"] .btn.show-focus {
+[data-staff-theme="high-contrast"] .btn.show-focus,
+[data-staff-theme="high-contrast"] .ts-live-th-label:focus-visible,
+[data-staff-theme="high-contrast"] .ts-live-chips .ts-chip:focus-visible {
   outline-width: var(--border-width-focus-high-contrast);
 }
 
@@ -481,4 +485,121 @@
 
 .field.is-disabled .field-label {
   color: var(--color-text-secondary);
+}
+
+.ts-live-page {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: var(--color-bg-surface);
+}
+
+.ts-live-page h1 {
+  margin: 0;
+  font-family: var(--font-family-sans);
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--color-text-primary);
+}
+
+.ts-live-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.ts-live-controls .field {
+  position: static;
+}
+
+.ts-live-chips {
+  display: flex;
+  gap: 8px;
+}
+
+.ts-live-chips .ts-chip {
+  position: static;
+  cursor: pointer;
+}
+
+.ts-live-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ts-live-table th {
+  padding: 0 24px 12px 0;
+  border-bottom: 1px solid var(--color-border-default);
+  vertical-align: bottom;
+}
+
+.ts-live-table td {
+  padding: 12px 24px 12px 0;
+  border-bottom: 1px solid var(--color-border-default);
+  vertical-align: top;
+  color: var(--color-text-primary);
+}
+
+.ts-live-th-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-family-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.ts-live-th-label.is-sorted {
+  color: var(--color-text-primary);
+}
+
+.ts-live-th-label:disabled {
+  cursor: default;
+}
+
+.ts-live-table .ts-td,
+.ts-live-table .ts-td-strong,
+.ts-live-table .ts-sub,
+.ts-live-table .ts-mono {
+  position: static;
+}
+
+.ts-td-key {
+  font-weight: 600;
+}
+
+.ts-td-sub {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-secondary);
+}
+
+.ts-dash {
+  color: var(--color-text-secondary);
+}
+
+.ts-live-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-family-sans);
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.ts-live-paging {
+  display: flex;
+  gap: 8px;
 }
