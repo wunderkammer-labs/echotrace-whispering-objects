@@ -167,8 +167,13 @@ def test_a_csrf_token_goes_with_each_session(db: sqlite3.Connection) -> None:
     )
     row = sessions.signed_in(db, cookie, 0)
     assert row is not None
-    assert sessions.csrf_matches(row, sessions.csrf_of(row))
-    assert not sessions.csrf_matches(row, "not-the-token")
+    second = sessions.new_session(
+        db, wall_ms=0, account_id=account_id, revision=0, persistent=False
+    )
+    other = sessions.signed_in(db, second, 0)
+    assert other is not None
+    assert len(sessions.csrf_of(row)) >= 32
+    assert sessions.csrf_of(row) != sessions.csrf_of(other)
 
 
 def test_failed_logins_are_throttled_per_username_and_per_address() -> None:

@@ -163,9 +163,14 @@ def _csrf_token() -> tuple[str, bool]:
     return token, False
 
 
-def _csrf_ok() -> bool:
-    token = request.form.get("csrf", "")
-    return bool(token) and secrets.compare_digest(token, request.cookies.get(CSRF_COOKIE, ""))
+def _forgery_refusal(row: sqlite3.Row | None) -> Response | None:
+    if request.method != "POST":
+        return None
+    token = request.form.get("csrf", "").encode()
+    expected = (sessions.csrf_of(row) if row else request.cookies.get(CSRF_COOKIE, "")).encode()
+    if token and secrets.compare_digest(token, expected):
+        return None
+    return Response("CSRF token missing.", status=403)
 
 
 def _local_path(target: str) -> str:
@@ -191,7 +196,9 @@ def application(state_root: Path) -> Flask:
         if path.startswith("/static"):
             return None
         if accounts.account_count(db) == 0:
-            return None if path in SETUP_PATHS else redirect("/setup")
+            if path not in SETUP_PATHS:
+                return redirect("/setup")
+            return _forgery_refusal(None)
         if path in SETUP_PATHS:
             return redirect("/")
         g.story_name = _story_name(db)
@@ -203,17 +210,16 @@ def application(state_root: Path) -> Flask:
             if path.startswith("/api/"):
                 return jsonify({"error": "not signed in"}), 401
             if path == "/login":
-                return None
+                return _forgery_refusal(None)
             response = redirect("/login?reason=expired" if expired else "/login")
             if expired:
                 _set_cookie(response, RETURNING_COOKIE, expired, max_age=300)
             return response
         if row["temporary_password"] and path != "/choose-password":
             return redirect("/choose-password")
-        if request.method == "POST" and not sessions.csrf_matches(
-            row, request.form.get("csrf", "")
-        ):
-            return Response("CSRF token missing.", status=403)
+        refusal = _forgery_refusal(row)
+        if refusal is not None:
+            return refusal
         g.state = _state(db, current_database(state_root).parent)
         if request.method == "GET" and not path.startswith("/api/"):
             sessions.touch(db, cookie, now)
@@ -288,8 +294,6 @@ def application(state_root: Path) -> Flask:
 
     @app.post("/login")
     def login_submit() -> Response:
-        if not _csrf_ok():
-            return Response("CSRF token missing.", status=403)
         db = g.db
         now = _clock().wall_ms
         username = (request.form.get("username") or "").strip().lower()
@@ -389,8 +393,6 @@ def application(state_root: Path) -> Flask:
 
     @app.post("/setup")
     def setup_submit() -> Response:
-        if not _csrf_ok():
-            return Response("CSRF token missing.", status=403)
         db = g.db
         now = _clock().wall_ms
         full_name = request.form.get("full_name") or ""
@@ -430,8 +432,6 @@ def application(state_root: Path) -> Flask:
 
     @app.post("/setup/restore")
     def restore_inspect() -> Response:
-        if not _csrf_ok():
-            return Response("CSRF token missing.", status=403)
         upload = request.files.get("backup")
         try:
             if upload is None:
@@ -445,8 +445,6 @@ def application(state_root: Path) -> Flask:
 
     @app.post("/setup/restore/confirm")
     def restore_confirm() -> Response:
-        if not _csrf_ok():
-            return Response("CSRF token missing.", status=403)
         return _setup_response(restore_error=RESTORE_FAILED_MESSAGE)
 
     def _story_name(db: sqlite3.Connection) -> str:

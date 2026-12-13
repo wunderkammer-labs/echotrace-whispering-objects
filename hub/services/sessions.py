@@ -1,5 +1,4 @@
 import hashlib
-import hmac
 import secrets
 import sqlite3
 import threading
@@ -70,10 +69,6 @@ def sign_out(db: sqlite3.Connection, cookie: str) -> None:
 def csrf_of(row: sqlite3.Row) -> str:
     token: str = row["csrf"]
     return token
-
-
-def csrf_matches(row: sqlite3.Row, token: str) -> bool:
-    return bool(token) and hmac.compare_digest(row["csrf"], token)
 
 
 def _keys(username: str, address: str) -> tuple[str, str]:

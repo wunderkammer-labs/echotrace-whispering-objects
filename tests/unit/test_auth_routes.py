@@ -265,3 +265,26 @@ def test_staff_cookies_use_the_host_prefix(tmp_path: Path) -> None:
     for header in response.headers.getlist("Set-Cookie"):
         assert header.startswith("__Host-")
         assert "Secure" in header and "Path=/" in header and "Domain" not in header
+
+
+@pytest.mark.parametrize("token", ["", "wrong", "dåna"])
+def test_every_form_refuses_a_missing_or_wrong_token(token: str, tmp_path: Path) -> None:
+    signed_out, _ = ready_client(tmp_path)
+    signed_out.get("/login")
+    form = {"csrf": token, "username": "dana", "password": "lantern-demo-1"}
+    assert signed_out.post("/login", data=form).status_code == 403
+    signed_in, _ = ready_client(tmp_path / "signed-in")
+    signed_in.set_cookie(SESSION_COOKIE, DEMO_SESSION)
+    for path in ("/account/theme", "/logout"):
+        assert signed_in.post(path, data={"csrf": token}).status_code == 403
+    setup = fresh_client(tmp_path / "fresh")
+    setup.get("/setup")
+    for path in ("/setup", "/setup/restore", "/setup/restore/confirm"):
+        assert setup.post(path, data={"csrf": token}).status_code == 403
+
+
+def test_a_signed_out_token_does_not_work_once_signed_in(tmp_path: Path) -> None:
+    client, _ = ready_client(tmp_path)
+    signed_out_token = csrf_of(client.get("/login").get_data(as_text=True))
+    log_in(client, "dana", "lantern-demo-1")
+    assert client.post("/logout", data={"csrf": signed_out_token}).status_code == 403
