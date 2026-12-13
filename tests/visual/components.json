@@ -265,6 +265,73 @@
         "field-focus": [418, 3210, 290, 96],
         "field-error": [732, 3210, 290, 96],
         "field-disabled": [1046, 3210, 290, 96]
+      },
+      "notes": {
+        "select-closed": "The high-contrast board draws the Select with a 2 px border, while the Field on the same sheet keeps 1 px; the build follows each."
+      }
+    },
+    {
+      "id": 424207,
+      "page": "/components/selects",
+      "origin": [64, 35178],
+      "targets": {
+        "select-closed": [128, 35718, 272, 70]
+      }
+    },
+    {
+      "id": 243694,
+      "page": "/components/selects",
+      "origin": [0, 2778],
+      "targets": {
+        "select-closed": [104, 3590, 272, 70]
+      }
+    },
+    {
+      "id": 612139,
+      "page": "/components/selects",
+      "origin": [1640, 15928],
+      "pad": [0, 0],
+      "targets": {
+        "select-finding": [2144, 16508, 432, 169]
+      },
+      "notes": {
+        "select-finding": "The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow."
+      }
+    },
+    {
+      "id": 613729,
+      "page": "/components/selects",
+      "origin": [1640, 15928],
+      "pad": [0, 0],
+      "targets": {
+        "select-finding": [2144, 16508, 432, 169]
+      },
+      "notes": {
+        "select-finding": "The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow."
+      }
+    },
+    {
+      "id": 538098,
+      "page": "/components/selects",
+      "origin": [1640, 48347],
+      "pad": [0, 0],
+      "targets": {
+        "select-groups": [2144, 48903, 432, 356]
+      },
+      "notes": {
+        "select-groups": "The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow."
+      }
+    },
+    {
+      "id": 543762,
+      "page": "/components/selects",
+      "origin": [1640, 48347],
+      "pad": [0, 0],
+      "targets": {
+        "select-groups": [2144, 48903, 432, 356]
+      },
+      "notes": {
+        "select-groups": "The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow."
       }
     }
   ]

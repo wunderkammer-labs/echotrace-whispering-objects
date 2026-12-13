@@ -1,0 +1,50 @@
+{% extends "staff/components/base.html" %}
+{% from "staff/macros.html" import select %}
+{% block title %}Selects{% endblock %}
+{% block demo %}
+{% set languages = [
+  ("Common", [
+    {"value": "ar", "label": "Arabic · العربية"},
+    {"value": "zh", "label": "Chinese · 中文"},
+    {"value": "en", "label": "English", "detail": "Added", "disabled": True},
+    {"value": "fr", "label": "French · français", "detail": "Added", "disabled": True},
+    {"value": "de", "label": "German · Deutsch"},
+    {"value": "hi", "label": "Hindi · हिन्दी"},
+    {"value": "it", "label": "Italian · italiano"},
+    {"value": "ja", "label": "Japanese · 日本語"},
+    {"value": "ko", "label": "Korean · 한국어"},
+  ]),
+] %}
+{% set objects = [
+  (None, [
+    {"value": "entry", "label": "Entry Artifact", "detail": "Gallery 1, case 2", "find": "Entry Artifact Gallery 1, case 2"},
+    {"value": "clock", "label": "Gallery Clock", "detail": "Gallery 1, north wall", "find": "Gallery Clock Gallery 1, north wall"},
+    {"value": "desk", "label": "Archivist Desk", "detail": "Gallery 2, centre", "find": "Archivist Desk Gallery 2, centre"},
+    {"value": "lantern", "label": "Lantern Case", "detail": "Gallery 2, case 7", "find": "Lantern Case Gallery 2, case 7"},
+    {"value": "logbook", "label": "Pilot’s Logbook", "detail": "Lantern Room, case 2", "find": "Pilot’s Logbook Lantern Room, case 2"},
+    {"value": "mystery", "label": "Mystery Object", "detail": "Gallery 3, alcove", "find": "Mystery Object Gallery 3, alcove"},
+  ]),
+] %}
+<section class="demo-section">
+<h2 class="type-interface-heading-2">Closed</h2>
+<div class="demo-select-closed">
+{{ select("Visitor language", "visitor-language", [(None, [{"value": "en", "label": "English"}, {"value": "es", "label": "Spanish"}])], value="en", find="Find a language", noun=("language", "languages"), attrs={"data-compare": "select-closed"}) }}
+</div>
+</section>
+<section class="demo-section demo-select-open">
+<h2 class="type-interface-heading-2">Open, finding an object</h2>
+<div class="demo-select-wide">
+{{ select("Object", "object", objects, placeholder="Choose an object", find="Find an object", noun=("object", "objects"), attrs={"data-demo-open": "lan", "data-demo-compare": "select-finding"}) }}
+</div>
+</section>
+<section class="demo-section demo-select-open">
+<h2 class="type-interface-heading-2">Open, with groups</h2>
+<div class="demo-select-wide">
+{{ select("Language", "language", languages, placeholder="Choose a language", find="Find a language", noun=("language", "languages"), attrs={"data-demo-open": "", "data-demo-compare": "select-groups"}) }}
+</div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/select-filter.js') }}"></script>
+<script src="{{ url_for('static', filename='js/demo-select.js') }}"></script>
+{% endblock %}

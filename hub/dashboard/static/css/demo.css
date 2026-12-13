@@ -62,6 +62,18 @@
   align-items: start;
 }
 
+.demo-select-closed {
+  width: 272px;
+}
+
+.demo-select-wide {
+  width: 432px;
+}
+
+.demo-select-open {
+  min-height: 480px;
+}
+
 .demo-fill {
   justify-items: stretch;
   column-gap: var(--space-32);

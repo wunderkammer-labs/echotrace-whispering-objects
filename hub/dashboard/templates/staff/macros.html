@@ -35,6 +35,39 @@
 </div>
 {%- endmacro %}
 
+{% macro select(label, name, groups, value=None, placeholder="", find="", noun=("item", "items"), attrs={}) -%}
+{%- set select_id = "select-" ~ name -%}
+{%- set chosen = namespace(label=None) -%}
+{%- for heading, options in groups %}{% for option in options %}{% if option.value == value %}{% set chosen.label = option.label %}{% endif %}{% endfor %}{% endfor -%}
+<div class="select" data-select data-noun="{{ noun[0] }}" data-nouns="{{ noun[1] }}"{{ attrs | xmlattr }}>
+<span class="select-label type-interface-body-strong" id="{{ select_id }}-label">{{ label }}</span>
+<button class="select-trigger type-interface-body" id="{{ select_id }}" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="{{ select_id }}-label {{ select_id }}">
+<span class="select-value"{% if not chosen.label %} data-placeholder{% endif %}>{{ chosen.label or placeholder }}</span>
+{{- icon("chevron-down", "icon select-chevron") -}}
+</button>
+<input type="hidden" name="{{ name }}" value="{{ value or '' }}">
+<div class="select-menu" hidden>
+<input class="select-find type-interface-body" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="{{ select_id }}-list" aria-label="{{ find }}" placeholder="{{ find }}" autocomplete="off" spellcheck="false">
+<div class="select-list" id="{{ select_id }}-list" role="listbox" aria-labelledby="{{ select_id }}-label">
+{%- for heading, options in groups %}
+{%- set group_index = loop.index %}
+<div class="select-group" role="group"{% if heading %} aria-label="{{ heading }}"{% endif %}>
+{%- if heading %}<div class="select-heading" aria-hidden="true">{{ heading }}</div>{% endif %}
+{%- for option in options %}
+<div class="select-option" role="option" id="{{ select_id }}-{{ group_index }}-{{ loop.index }}" data-value="{{ option.value }}" data-find="{{ option.find or option.label }}" aria-selected="{{ 'true' if option.value == value else 'false' }}"{% if option.disabled %} aria-disabled="true"{% endif %}>
+<span class="select-option-label">{{ option.label }}</span>
+{%- if option.detail %}<span class="select-option-detail">{{ option.detail }}</span>{% endif -%}
+</div>
+{%- endfor %}
+</div>
+{%- endfor %}
+</div>
+<p class="select-empty" role="status" hidden></p>
+<p class="select-note" role="status" hidden></p>
+</div>
+</div>
+{%- endmacro %}
+
 {% macro quick_action(label, icon_name, href=None, attrs={}) -%}
 {%- set inner -%}
 {%- include "staff/icons/action/" ~ icon_name ~ ".svg" -%}
