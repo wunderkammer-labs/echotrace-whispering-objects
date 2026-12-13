@@ -63,6 +63,7 @@
 </a>
 <form method="post" action="/account/theme">
 <input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
 <button class="user-menu-item" type="submit">
 <span class="icon" aria-hidden="true"
       style="--icon: url({{ url_for('static', filename=theme_icon) }})"></span>
@@ -83,7 +84,7 @@
 <main class="main" id="main">
 {% block page %}{% endblock %}
 </main>
-{{ toast_region() }}
+{{ toast_region(toasts) }}
 </div>
 </div>
 <script src="{{ url_for('static', filename='js/poll.js') }}"></script>

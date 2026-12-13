@@ -187,8 +187,7 @@ def update_details(
     if theme is not None and theme not in ("default", "high_contrast"):
         raise AccountError("Choose a display preference.")
     db.execute(
-        "UPDATE staff_account SET full_name=?, email=?, theme=COALESCE(?, theme),"
-        " revision=revision+1 WHERE id=?",
+        "UPDATE staff_account SET full_name=?, email=?, theme=COALESCE(?, theme) WHERE id=?",
         (full_name.strip(), email.strip(), theme, account_id),
     )
     log_activity(db, wall_ms, "account_edited", {"account": account_id}, actor_id=actor_id)

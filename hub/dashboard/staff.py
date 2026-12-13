@@ -26,6 +26,7 @@ from hub.services.visits import installation
 SESSION_COOKIE = "echotrace_staff_session"
 CSRF_COOKIE = "echotrace_staff_csrf"
 RETURNING_COOKIE = "echotrace_staff_returning"
+WELCOME_COOKIE = "echotrace_staff_welcome"
 SETUP_PATHS = ("/setup", "/setup/restore", "/setup/restore/confirm")
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
 ROLE_LABEL = {"administrator": "Administrator", "staff": "Staff"}
@@ -158,6 +159,12 @@ def _csrf_ok() -> bool:
     return bool(token) and secrets.compare_digest(token, request.cookies.get(CSRF_COOKIE, ""))
 
 
+def _local_path(target: str) -> str:
+    if target.startswith("/") and not target.startswith(("//", "/\\")):
+        return target
+    return "/"
+
+
 def application(state_root: Path) -> Flask:
     app = Flask(__name__, static_folder="static", template_folder="templates")
 
@@ -214,7 +221,7 @@ def application(state_root: Path) -> Flask:
         row = g.get("account")
         theme = THEME_BY_ACCOUNT[row["theme"]] if row else "default"
         toasts: list[tuple[str, str]] = []
-        if row and request.args.get("welcome"):
+        if row and request.path == "/" and request.cookies.get(WELCOME_COOKIE):
             toasts.append(
                 (f"Welcome, {row['full_name'].split()[0]}. Your account is ready.", "success")
             )
@@ -236,8 +243,13 @@ def application(state_root: Path) -> Flask:
         }
 
     @app.get("/")
-    def dashboard() -> str:
-        return render_template("staff/dashboard.html", active="dashboard")
+    def dashboard() -> Response:
+        response = Response(
+            render_template("staff/dashboard.html", active="dashboard"), mimetype="text/html"
+        )
+        if request.cookies.get(WELCOME_COOKIE):
+            response.delete_cookie(WELCOME_COOKIE, path="/")
+        return response
 
     @app.get("/issues")
     def issues_page() -> str:
@@ -286,6 +298,8 @@ def application(state_root: Path) -> Flask:
                 db.commit()
             return _login_response(error=LOGIN_MISMATCH, username=username, keep=keep)
         if not account["active"]:
+            log_activity(db, now, "login_failed", {"account": account["id"]})
+            db.commit()
             return _login_response(error=LOGIN_DEACTIVATED, username=username, keep=keep)
         with mutation(db):
             sessions.clear_failures(username, address)
@@ -309,24 +323,20 @@ def application(state_root: Path) -> Flask:
         db = g.db
         sessions.sign_out(db, request.cookies.get(SESSION_COOKIE, ""))
         db.commit()
-        response = redirect("/login?reason=signed_out")
+        response = redirect("/login")
         response.delete_cookie(SESSION_COOKIE, path="/")
         return response
 
     @app.post("/account/theme")
     def toggle_theme() -> Response:
         row = g.account
-        if row is None:
-            return redirect("/login")
         other = "default" if row["theme"] == "high_contrast" else "high_contrast"
         with mutation(g.db):
             accounts.set_theme(g.db, account_id=row["id"], theme=other)
-        return redirect(request.referrer or "/")
+        return redirect(_local_path(request.form.get("next", "")))
 
     @app.get("/choose-password")
     def choose_page() -> Response:
-        if g.account is None:
-            return redirect("/login")
         if not g.account["temporary_password"]:
             return redirect("/")
         return _choose_response()
@@ -334,10 +344,8 @@ def application(state_root: Path) -> Flask:
     @app.post("/choose-password")
     def choose_submit() -> Response:
         row = g.account
-        if row is None or not row["temporary_password"]:
+        if not row["temporary_password"]:
             return redirect("/")
-        if not sessions.csrf_matches(row, request.form.get("csrf", "")):
-            return Response("CSRF token missing.", status=403)
         db = g.db
         now = _clock().wall_ms
         password = request.form.get("password") or ""
@@ -360,10 +368,10 @@ def application(state_root: Path) -> Flask:
                 wall_ms=now,
                 account_id=row["id"],
                 revision=row["revision"] + 1,
-                persistent=False,
+                persistent=bool(row["persistent"]),
             )
         response = redirect("/")
-        _session_cookie(response, cookie)
+        _session_cookie(response, cookie, persistent=bool(row["persistent"]))
         return response
 
     @app.get("/setup")
@@ -405,8 +413,9 @@ def application(state_root: Path) -> Flask:
                 revision=0,
                 persistent=False,
             )
-        response = redirect("/?welcome=1")
+        response = redirect("/")
         _session_cookie(response, cookie)
+        _set_cookie(response, WELCOME_COOKIE, "1", max_age=60)
         response.delete_cookie(CSRF_COOKIE, path="/")
         return response
 
