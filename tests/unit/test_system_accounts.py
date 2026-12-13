@@ -105,3 +105,91 @@ def test_an_add_mistake_keeps_what_was_typed(tmp_path: Path) -> None:
     assert 'value="ana.maria.oneil"' in page
     assert 'value="Ana María O&#39;Neil"' in page
     assert re.search(r'id="role-administrator"[^>]*checked', page)
+
+
+def account(tmp_path: Path, username: str) -> tuple[object, ...]:
+    db = connect(current_database(tmp_path / "state"))
+    row = db.execute(
+        "SELECT full_name, username, email, role, active, temporary_password, revision"
+        " FROM staff_account WHERE username=?",
+        (username,),
+    ).fetchone()
+    return tuple(row) if row else ()
+
+
+def save(client: FlaskClient, username: str, **fields: str) -> TestResponse:
+    form = {"csrf": "demo-csrf", "role": "staff", "email": f"{username}@museum.org", **fields}
+    return client.post(f"/system/accounts/{username}", data=form)
+
+
+def test_saving_changes_returns_to_system_with_a_toast(tmp_path: Path) -> None:
+    client = signed_in(tmp_path)
+    response = save(client, "leo.martins", full_name="Leo Martins-Silva", role="administrator")
+    assert response.headers["Location"] == "/system#staff-accounts"
+    assert "Changes saved for Leo Martins-Silva." in client.get("/system").get_data(as_text=True)
+    name, username, _, role, *_ = account(tmp_path, "leo.martins")
+    assert (name, username, role) == ("Leo Martins-Silva", "leo.martins", "administrator")
+
+
+def test_a_regenerated_username_is_applied_on_save(tmp_path: Path) -> None:
+    client = signed_in(tmp_path)
+    page = client.get("/system/accounts/priya.nair").get_data(as_text=True)
+    assert "Made from the full name.</p>" in page
+    save(client, "priya.nair", full_name="Priya Shah", regenerate="1")
+    assert account(tmp_path, "priya.shah")[0] == "Priya Shah"
+    assert account(tmp_path, "priya.nair") == ()
+
+
+def test_resetting_a_password_sets_a_temporary_one_and_ends_their_sessions(
+    tmp_path: Path,
+) -> None:
+    client = signed_in(tmp_path)
+    before = int(str(account(tmp_path, "sam.okafor")[-1]))
+    response = client.post(
+        "/system/accounts/sam.okafor/reset-password",
+        data={"csrf": "demo-csrf", "password": "museum-temp-7315"},
+    )
+    assert response.headers["Location"] == "/system/accounts/sam.okafor"
+    page = client.get("/system/accounts/sam.okafor").get_data(as_text=True)
+    assert "Sam Okafor’s password is reset." in page
+    *_, temporary, revision = account(tmp_path, "sam.okafor")
+    assert temporary == 1 and revision == before + 1
+
+
+def test_a_short_reset_password_keeps_the_dialog_open(tmp_path: Path) -> None:
+    page = signed_in(tmp_path).post(
+        "/system/accounts/sam.okafor/reset-password",
+        data={"csrf": "demo-csrf", "password": "short"},
+    ).get_data(as_text=True)
+    assert re.search(r'<dialog[^>]*id="reset-dialog"[^>]*data-open', page)
+    assert "Use at least 10 characters." in page
+
+
+def test_deactivating_and_restoring(tmp_path: Path) -> None:
+    client = signed_in(tmp_path)
+    client.post("/system/accounts/leo.martins/deactivate", data={"csrf": "demo-csrf"})
+    page = client.get("/system/accounts/leo.martins").get_data(as_text=True)
+    assert "Leo Martins’s account is deactivated." in page
+    assert "This account is deactivated" in page
+    assert "Deactivated. They can’t log in until the account is restored." in page
+    client.post("/system/accounts/leo.martins/restore", data={"csrf": "demo-csrf"})
+    page = client.get("/system/accounts/leo.martins").get_data(as_text=True)
+    assert "Account restored for Leo Martins." in page
+    assert account(tmp_path, "leo.martins")[4] == 1
+
+
+def test_the_only_active_administrator_keeps_the_role(tmp_path: Path) -> None:
+    client = signed_in(tmp_path)
+    db = connect(current_database(tmp_path / "state"))
+    db.execute("UPDATE staff_account SET role='staff' WHERE id='account-2'")
+    db.commit()
+    page = client.get("/system/accounts/dana.reyes").get_data(as_text=True)
+    assert "Dana Reyes is the only active administrator." in page
+    assert re.search(r'id="role-staff"[^>]*disabled', page)
+    save(client, "dana.reyes", full_name="Dana Reyes", role="staff")
+    client.post("/system/accounts/dana.reyes/deactivate", data={"csrf": "demo-csrf"})
+    assert account(tmp_path, "dana.reyes")[3:5] == ("administrator", 1)
+
+
+def test_an_unknown_account_is_not_found(tmp_path: Path) -> None:
+    assert signed_in(tmp_path).get("/system/accounts/nobody").status_code == 404
