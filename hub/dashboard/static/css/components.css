@@ -101,6 +101,81 @@
   --chip-edge-width: var(--border-width-focus);
 }
 
+.toast-region {
+  position: fixed;
+  right: var(--space-24);
+  bottom: var(--space-24);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-12);
+}
+
+.toast {
+  --toast-border: var(--border-width-default);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  width: 440px;
+  max-width: calc(100vw - 2 * var(--space-24));
+  padding: calc(var(--space-16) - var(--toast-border)) calc(var(--space-12) - var(--toast-border)) calc(var(--space-16) - var(--toast-border)) calc(var(--space-48) - var(--toast-border));
+  box-sizing: border-box;
+  border: var(--toast-border) solid var(--color-border-default);
+  border-radius: var(--radius-12);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-offsetx-0_0) var(--shadow-offsety-2_0) var(--shadow-radius-4_0) var(--shadow-spread-0_0) var(--shadow-color-1c1c1b0f), var(--shadow-offsetx-0_0) var(--shadow-offsety-12_0) var(--shadow-radius-32_0) var(--shadow-spread-minus4_0) var(--shadow-color-1c1c1b24);
+  color: var(--color-text-primary);
+}
+
+[data-staff-theme="high-contrast"] .toast {
+  --toast-border: var(--border-width-focus);
+}
+
+.toast-icon {
+  position: absolute;
+  top: calc(17px - var(--toast-border));
+  left: calc(var(--space-16) - var(--toast-border));
+}
+
+.toast-success .toast-icon {
+  color: var(--color-status-success);
+}
+
+.toast-info .toast-icon {
+  color: var(--color-status-info);
+}
+
+.toast-error .toast-icon {
+  color: var(--color-status-danger);
+}
+
+.toast-message {
+  flex: 1;
+  margin: 0;
+}
+
+.toast-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.toast-close-icon {
+  width: 16px;
+  height: 16px;
+}
+
 body:has(.dialog:modal) {
   overflow: hidden;
 }

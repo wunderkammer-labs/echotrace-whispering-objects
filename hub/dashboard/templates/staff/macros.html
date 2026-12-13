@@ -18,6 +18,21 @@
 {%- endif -%}
 {%- endmacro %}
 
+{% macro toast(message, tone="success", attrs={}) -%}
+{%- set icons = {"success": "circle-check", "info": "info", "error": "circle-x"} -%}
+<div class="toast toast-{{ tone }}"{{ attrs | xmlattr }}>
+{{- icon(icons[tone], "icon toast-icon") -}}
+<p class="toast-message type-interface-body">{{ message }}</p>
+<button class="toast-close" type="button" aria-label="Dismiss">{{ icon("x", "icon toast-close-icon") }}</button>
+</div>
+{%- endmacro %}
+
+{% macro toast_region(toasts=[]) -%}
+<div class="toast-region" aria-live="polite">
+{%- for message, tone in toasts %}{{ toast(message, tone) }}{% endfor -%}
+</div>
+{%- endmacro %}
+
 {% macro dialog(id, title, body, action, kind="primary", cancel="Cancel", focus=None, attrs={}) -%}
 {%- set focus = focus or ("cancel" if kind == "danger" else "action") -%}
 <dialog class="dialog" id="{{ id }}" aria-labelledby="{{ id }}-title" aria-describedby="{{ id }}-body"{{ attrs | xmlattr }}>

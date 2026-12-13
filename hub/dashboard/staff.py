@@ -25,6 +25,7 @@ COMPONENT_DEMOS = (
     "quick-actions",
     "selects",
     "tabs",
+    "toasts",
 )
 ICON_BY_LEVEL = {
     "ready": "circle-check",

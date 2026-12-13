@@ -90,12 +90,18 @@
   background: color-mix(in srgb, var(--color-bg-sidebar) var(--opacity-scrim), var(--color-bg-canvas));
 }
 
+.demo-toasts {
+  --demo-column: 440px;
+  align-items: start;
+  column-gap: 176px;
+}
+
 .demo-fill {
   justify-items: stretch;
   column-gap: var(--space-32);
 }
 
-[data-staff-theme="high-contrast"] .demo-nav-panel {
+[data-staff-theme="high-contrast"] .demo-muted-panel {
   background: var(--color-bg-muted);
 }
 

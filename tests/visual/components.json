@@ -352,6 +352,26 @@
       "notes": {
         "dialog": "Design file mistake: the sample's scrim applies the 60 percent scrim opacity twice (to its fill and to the layer), so it shows about 36 percent; the screens show 60 percent and the build follows them."
       }
+    },
+    {
+      "id": 420755,
+      "page": "/components/toasts",
+      "origin": [64, 27538],
+      "targets": {
+        "toast-success": [128, 28078, 440, 56],
+        "toast-info": [744, 28078, 440, 56],
+        "toast-error": [128, 28178, 440, 76]
+      }
+    },
+    {
+      "id": 242945,
+      "page": "/components/toasts",
+      "origin": [0, 23584],
+      "targets": {
+        "toast-success": [104, 24030, 440, 56],
+        "toast-info": [720, 24030, 440, 56],
+        "toast-error": [104, 24130, 440, 76]
+      }
     }
   ]
 }

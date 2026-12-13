@@ -1,0 +1,17 @@
+{% extends "staff/components/base.html" %}
+{% from "staff/macros.html" import toast, toast_region %}
+{% block title %}Toasts{% endblock %}
+{% block demo %}
+<section class="demo-section demo-muted-panel">
+<h2 class="type-interface-heading-2">Tones</h2>
+<div class="demo-row demo-fill demo-toasts">
+{{ toast("Token 17 checked in and is ready for the next visitor.", "success", attrs={"data-compare": "toast-success"}) }}
+{{ toast("Sound test sent to Gallery Clock.", "info", attrs={"data-compare": "toast-info"}) }}
+{{ toast("Gallery Clock is not responding. Move closer or check that it is powered on.", "error", attrs={"data-compare": "toast-error"}) }}
+</div>
+</section>
+{{ toast_region([("Token 17 checked in and is ready for the next visitor.", "success"), ("Gallery Clock is not responding. Move closer or check that it is powered on.", "error")]) }}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+{% endblock %}
