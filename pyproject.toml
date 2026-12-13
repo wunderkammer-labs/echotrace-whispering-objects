@@ -50,7 +50,6 @@ hub = [
   "dashboard/static/fonts/*.woff2",
   "dashboard/static/fonts/OFL.txt",
   "dashboard/templates/staff/*.html",
-  "dashboard/templates/staff/components/*.html",
   "dashboard/templates/staff/icons/*/*.svg",
 ]
 

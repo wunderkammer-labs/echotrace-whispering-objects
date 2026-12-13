@@ -89,6 +89,8 @@ def allowed(path: Path) -> bool:
         return path.suffix == ".html"
     if path.is_relative_to("tests/visual/differences"):
         return path.suffix == ".md"
+    if path.is_relative_to("scripts/component_demos"):
+        return path.suffix in {".html", ".css", ".js"}
     if path_name == "tests/visual/components.json":
         return True
     if path.is_relative_to("sim/traces"):

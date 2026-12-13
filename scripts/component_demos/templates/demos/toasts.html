@@ -1,4 +1,4 @@
-{% extends "staff/components/base.html" %}
+{% extends "demos/base.html" %}
 {% from "staff/macros.html" import button, toast, toast_region %}
 {% block title %}Toasts{% endblock %}
 {% block demo %}
@@ -20,5 +20,5 @@
 {{ toast_region([("Token 17 checked in and is ready for the next visitor.", "success"), ("Gallery Clock is not responding. Move closer or check that it is powered on.", "error")]) }}
 {% endblock %}
 {% block scripts %}
-<script type="module" src="{{ url_for('static', filename='js/demo-toast.js') }}"></script>
+<script type="module" src="{{ url_for('demos.static', filename='demo-toast.js') }}"></script>
 {% endblock %}

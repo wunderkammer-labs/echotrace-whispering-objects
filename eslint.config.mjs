@@ -9,7 +9,7 @@ export default [
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
-    files: ['hub/dashboard/static/**/*.js'],
+    files: ['hub/dashboard/static/**/*.js', 'scripts/component_demos/**/*.js'],
     languageOptions: { globals: globals.browser },
   },
 ];

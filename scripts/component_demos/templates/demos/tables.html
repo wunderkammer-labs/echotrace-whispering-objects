@@ -1,4 +1,4 @@
-{% extends "staff/components/base.html" %}
+{% extends "demos/base.html" %}
 {% from "staff/macros.html" import cell, column_heading, data_table, filter_chip %}
 {% block title %}Tables{% endblock %}
 {% block demo %}
@@ -49,5 +49,5 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script type="module" src="{{ url_for('static', filename='js/demo-table.js') }}"></script>
+<script type="module" src="{{ url_for('demos.static', filename='demo-table.js') }}"></script>
 {% endblock %}

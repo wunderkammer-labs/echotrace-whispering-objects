@@ -1,4 +1,4 @@
-{% extends "staff/components/base.html" %}
+{% extends "demos/base.html" %}
 {% from "staff/macros.html" import select %}
 {% block title %}Selects{% endblock %}
 {% block demo %}
@@ -45,5 +45,5 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script type="module" src="{{ url_for('static', filename='js/demo-select.js') }}"></script>
+<script type="module" src="{{ url_for('demos.static', filename='demo-select.js') }}"></script>
 {% endblock %}

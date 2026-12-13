@@ -8,7 +8,7 @@ from hub.dashboard.staff import SESSION_COOKIE, application, current_database
 from hub.db.store import connect
 from hub.services.issues import badge
 from hub.services.time import Moment
-from scripts.staff_demo_server import DEMO_SESSION, seed
+from scripts.staff_demo_server import DEMO_SESSION, demo_application, seed
 
 
 @pytest.fixture
@@ -28,9 +28,10 @@ def signed(client: FlaskClient) -> FlaskClient:
     return client
 
 
-def test_pages_need_a_session(client: FlaskClient) -> None:
-    for path in ("/", "/issues", "/api/status", "/components/buttons"):
+def test_pages_need_a_session(client: FlaskClient, state_root: Path) -> None:
+    for path in ("/", "/issues", "/api/status"):
         assert client.get(path).status_code == 401, path
+    assert demo_application(state_root).test_client().get("/components/buttons").status_code == 401
 
 
 def test_a_bad_session_cookie_is_refused(state_root: Path) -> None:
@@ -141,8 +142,10 @@ def test_open_issues_are_listed_with_their_level(tmp_path: Path) -> None:
     assert "Fix now: 2 issues" in body
 
 
-def test_only_listed_component_demos_are_served(client: FlaskClient) -> None:
-    signed(client)
+def test_only_listed_component_demos_are_served(state_root: Path) -> None:
+    staff = signed(application(state_root).test_client())
+    assert staff.get("/components/buttons").status_code == 404
+    client = signed(demo_application(state_root).test_client())
     assert client.get("/components/buttons").status_code == 200
     assert client.get("/components/base").status_code == 404
     assert client.get("/components/missing").status_code == 404

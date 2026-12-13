@@ -2,10 +2,24 @@ import argparse
 import time
 from pathlib import Path
 
+from flask import Blueprint, Flask, abort, render_template
+
 from hub.dashboard.staff import application, session_digest
 from hub.db.store import connect, mutation, open_current
 
 SCENARIOS = ("ready", "closed", "fix-now", "check-today")
+COMPONENT_DEMOS = (
+    "buttons",
+    "chips",
+    "dialogs",
+    "fields",
+    "navigation",
+    "quick-actions",
+    "selects",
+    "tables",
+    "tabs",
+    "toasts",
+)
 STORY_NAME = "The Lantern Case"
 OPENED_MS_AGO = 5 * 3_600_000
 DEMO_GENERATION = "00000000-0000-4000-8000-000000000001"
@@ -104,6 +118,26 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
     db.close()
 
 
+def demo_application(root: Path) -> Flask:
+    app = application(root)
+    demos = Blueprint(
+        "demos",
+        __name__,
+        template_folder="component_demos/templates",
+        static_folder="component_demos/static",
+        static_url_path="/demo-static",
+    )
+
+    @demos.get("/components/<name>")
+    def component_demo(name: str) -> str:
+        if name not in COMPONENT_DEMOS:
+            abort(404)
+        return render_template(f"demos/{name}.html", active=None)
+
+    app.register_blueprint(demos)
+    return app
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", required=True)
@@ -114,7 +148,7 @@ def main() -> None:
     root = Path(args.root)
     root.mkdir(parents=True, exist_ok=True)
     seed(root, args.scenario, args.theme)
-    application(root).run(host="127.0.0.1", port=args.port, threaded=True)
+    demo_application(root).run(host="127.0.0.1", port=args.port, threaded=True)
 
 
 if __name__ == "__main__":
