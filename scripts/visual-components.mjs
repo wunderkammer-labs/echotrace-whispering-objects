@@ -44,14 +44,13 @@ function measure(element) {
   for (const node of [element, ...element.querySelectorAll("*")]) {
     const style = getComputedStyle(node);
     const masked = style.maskImage && style.maskImage !== "none";
-    if (masked || node.tagName === "svg" || node.tagName === "IMG") {
-      icons.push(relative(node.getBoundingClientRect()));
+    const rect = node.getBoundingClientRect();
+    const outline = rect.width === box.width && rect.height === box.height;
+    if (masked || node.tagName === "IMG" || (node.tagName === "svg" && !outline)) {
+      icons.push(relative(rect));
     }
   }
-  const rounding = letters
-    .filter((rect) => Math.abs(rect.y - letters[0].y) < 1)
-    .reduce((sum, rect) => sum + Math.ceil(rect.width - 0.01) - rect.width, 0);
-  return { ...origin, width: box.width, height: box.height, letters, icons, rounding };
+  return { ...origin, width: box.width, height: box.height, letters, icons };
 }
 
 async function forceStates(page) {
@@ -164,7 +163,7 @@ function edge(reference, capture, x, y) {
     && within(capture, x, y, reference);
 }
 
-function classify(reference, capture, layout, roundedFrom) {
+function classify(reference, capture, layout, textEdgeFrom) {
   const counts = { letters: 0, icons: 0, edges: 0, elsewhere: 0 };
   const marks = new PNG({ width: capture.width, height: capture.height });
   for (let y = 0; y < capture.height; y += 1) {
@@ -179,7 +178,7 @@ function classify(reference, capture, layout, roundedFrom) {
         } else if (inside(layout.icons, x, y)) {
           counts.icons += 1;
           colour = [0, 120, 230];
-        } else if (x >= roundedFrom || edge(reference, capture, x, y)) {
+        } else if (x >= textEdgeFrom || edge(reference, capture, x, y)) {
           counts.edges += 1;
           colour = [200, 0, 200];
         } else {
@@ -206,12 +205,14 @@ function strip(images) {
   return out;
 }
 
-function describeSize(shown, layout, width, height, rounded) {
-  if (rounded && shown.height === height) {
-    return `same, ${(width - layout.width).toFixed(2)} px narrower from text rounding`;
+function describeSize(layout, width, height, textSized) {
+  if (Math.abs(layout.height - height) >= 0.01) {
+    return `${layout.width.toFixed(2)}x${layout.height.toFixed(2)} (board ${width}x${height})`;
   }
-  if (shown.width === width && shown.height === height) return "same";
-  return `${shown.width}x${shown.height} (board ${width}x${height})`;
+  const change = layout.width - width;
+  if (Math.abs(change) < 0.01) return "same";
+  const amount = `${Math.abs(change).toFixed(2)} px ${change > 0 ? "wider" : "narrower"}`;
+  return textSized ? `${amount}: text measured differently` : `${amount} (board ${width}x${height})`;
 }
 
 async function compareTarget(page, reference, board, key, design) {
@@ -220,9 +221,7 @@ async function compareTarget(page, reference, board, key, design) {
   if ((await element.count()) !== 1) throw new Error(`${key}: expected one element on ${board.page}`);
   const layout = await element.evaluate(measure);
   const [x, y, width, height] = design;
-  const short = width - layout.width;
-  const rounded = short > 0.01 && short <= layout.rounding + 0.05;
-  const shown = { width: Math.round(layout.width), height: Math.round(layout.height) };
+  const textSized = layout.letters.length > 0 && Math.abs(width - layout.width) <= 1;
   const box = { width: width + padX * 2, height: height + padY * 2 };
   const shot = PNG.sync.read(await page.screenshot({
     fullPage: true,
@@ -235,14 +234,14 @@ async function compareTarget(page, reference, board, key, design) {
     y: Math.round(y - board.origin[1]) - padY,
     ...box,
   });
-  const roundedFrom = rounded ? Math.floor(padX + layout.width) - 3 : Infinity;
-  const { counts, marks } = classify(want, shot, padded, roundedFrom);
+  const textEdgeFrom = textSized ? Math.floor(padX + Math.min(width, layout.width)) - 3 : Infinity;
+  const { counts, marks } = classify(want, shot, padded, textEdgeFrom);
   const moved = [...offsets(want, shot, padded.letters), ...offsets(want, shot, padded.icons)];
   mkdirSync(CAPTURES, { recursive: true });
   writeFileSync(join(CAPTURES, `${board.id}-${key}.png`), PNG.sync.write(strip([want, shot, marks])));
   return {
     key,
-    size: describeSize(shown, layout, width, height, rounded),
+    size: describeSize(layout, width, height, textSized),
     ...counts,
     moved: [...new Set(moved)].join(" "),
   };
@@ -309,9 +308,11 @@ const lines = [
   "Edges: outside letters and icons, where one picture has a smoothed blend colour and each",
   "picture's colour is found right beside the same spot in the other: the two renderers",
   "smoothing a curve, or an edge that lands between two pixels. A border, ring or fill",
-  "that is a whole pixel out, or the wrong colour, is not an edge. The design tool rounds",
-  "each text box up to a whole pixel; when a component is narrower by exactly that",
-  "rounding, the strip from 3 px inside its right edge outward is counted as edges too.",
+  "that is a whole pixel out, or the wrong colour, is not an edge. The design file fixes",
+  "each text box at a whole-pixel width measured by its own text engine, and the browser",
+  "measures the same words up to 1 px differently; when a component that wraps text is",
+  "within 1 px of the board's width, the size column says so and the strip from 3 px",
+  "inside its right edge outward is counted as edges.",
   "Elsewhere: every other difference (backgrounds, borders, rings, shadows, spacing).",
   "Moved: text or icons that match better when shifted, by x,y pixels. A match needs",
   "the same size, nothing elsewhere and nothing moved.",
