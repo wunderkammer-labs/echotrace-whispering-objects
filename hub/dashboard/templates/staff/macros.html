@@ -23,3 +23,19 @@
 <span class="quick-action-chevron" style="--icon: url({{ url_for('static', filename='icons/chevron-right.svg') }})" aria-hidden="true"></span>
 </button>
 {%- endmacro %}
+
+{% macro th(label, sort="none") -%}
+<button class="ts-th{% if sort != "none" %} is-sorted{% endif %}" type="button"{% if sort == "asc" %} aria-sort="ascending"{% elif sort == "desc" %} aria-sort="descending"{% endif %}>{{ label }}{% if sort != "none" %}<span class="ts-arrow ts-arrow-{{ sort }}" style="--icon: url({{ url_for('static', filename='icons/chevron-down.svg') }})" aria-hidden="true"></span>{% endif %}</button>
+{%- endmacro %}
+
+{% macro filter_chip(label, count, selected=False) -%}
+<button class="ts-chip{% if selected %} is-selected{% endif %}" type="button"{% if selected %} aria-pressed="true"{% endif %}><span class="ts-chip-label">{{ label }}</span><span class="ts-chip-count">{{ count }}</span></button>
+{%- endmacro %}
+
+{% macro fix_chip(label="Fix now") -%}
+<span class="ts-fixchip"><span class="ts-fixchip-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>{{ label }}</span>
+{%- endmacro %}
+
+{% macro role_chip(text) -%}
+<span class="ts-role"><span class="ts-role-dot" aria-hidden="true"></span>{{ text }}</span>
+{%- endmacro %}

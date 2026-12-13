@@ -5,8 +5,9 @@ import time
 from hashlib import sha256
 from pathlib import Path
 
-from flask import Flask, Response, g, jsonify, render_template, request
+from flask import Flask, Response, abort, g, jsonify, render_template, request
 
+from hub.dashboard.table_sheets import TABLE_SHEETS
 from hub.db.store import connect
 from hub.services.generation import Generations
 from hub.services.issue_rows import Context, all_clear, clock, describe, summary
@@ -175,6 +176,17 @@ def application(state_root: Path) -> Flask:
     def components_quick_actions() -> str:
         return render_template(
             "staff/components_quick_actions.html",
+            theme=THEME_BY_ACCOUNT[g.account[1]],
+        )
+
+    @app.get("/components/tables/<slug>")
+    def components_tables(slug: str) -> str:
+        cells = TABLE_SHEETS.get(slug)
+        if cells is None:
+            abort(404)
+        return render_template(
+            "staff/components_tables.html",
+            cells=cells["cells"],
             theme=THEME_BY_ACCOUNT[g.account[1]],
         )
 
