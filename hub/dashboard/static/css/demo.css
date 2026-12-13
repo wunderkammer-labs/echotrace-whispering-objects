@@ -46,3 +46,22 @@
   min-height: 640px;
   padding-top: var(--space-24);
 }
+
+.demo-sidebar {
+  display: grid;
+  width: 240px;
+  height: 860px;
+}
+
+.demo-fill {
+  justify-items: stretch;
+  column-gap: var(--space-32);
+}
+
+[data-staff-theme="high-contrast"] .demo-nav-panel {
+  background: var(--color-bg-muted);
+}
+
+[data-staff-theme="high-contrast"] .demo-sidebar-panel {
+  background: var(--color-bg-canvas);
+}

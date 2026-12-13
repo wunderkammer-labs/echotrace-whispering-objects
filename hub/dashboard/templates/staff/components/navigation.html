@@ -1,0 +1,23 @@
+{% extends "staff/components/base.html" %}
+{% from "staff/macros.html" import nav_item, sidebar %}
+{% block title %}Navigation{% endblock %}
+{% block demo %}
+<section class="demo-section demo-nav-panel">
+<h2 class="type-interface-heading-2">Nav item</h2>
+{% for count in (0, 2) %}
+{% set suffix = "-count" if count else "" %}
+<div class="demo-row demo-fill">
+{{ nav_item("Issues", "triangle-alert", "#nav-item", count=count, attrs={"data-compare": "nav-default" ~ suffix}) }}
+{{ nav_item("Issues", "triangle-alert", "#nav-item", count=count, attrs={"data-compare": "nav-hover" ~ suffix, "data-force": "hover"}) }}
+{{ nav_item("Issues", "triangle-alert", "#nav-item", current=True, count=count, attrs={"data-compare": "nav-active" ~ suffix}) }}
+{{ nav_item("Issues", "triangle-alert", "#nav-item", count=count, attrs={"data-force": "focus-visible"}) }}
+</div>
+{% endfor %}
+</section>
+<section class="demo-section demo-sidebar-panel">
+<h2 class="type-interface-heading-2">Sidebar</h2>
+<div class="demo-sidebar">
+{{ sidebar("STORY NAME", nav_main, nav_bottom, "dashboard", {"issues": 2}, attrs={"data-compare": "sidebar"}) }}
+</div>
+</section>
+{% endblock %}

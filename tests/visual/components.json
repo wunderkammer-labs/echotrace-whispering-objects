@@ -155,7 +155,55 @@
       },
       "notes": {
         "section-administrator": "The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter.",
-        "section-staff": "The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter."
+        "section-staff": "The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter.",
+        "sidebar": "Open question for the project lead: the board's icons are drawn smaller than the icon files (about 15 of 20 px) and some strokes are in the primary colour, the rest secondary; the build draws each icon file in one colour."
+      }
+    },
+    {
+      "id": 424373,
+      "page": "/components/navigation",
+      "origin": [1784, 45672],
+      "targets": {
+        "nav-default": [1848, 46212, 216, 40],
+        "nav-default-count": [1848, 46268, 216, 40],
+        "nav-hover": [2096, 46212, 216, 40],
+        "nav-hover-count": [2096, 46268, 216, 40],
+        "nav-active": [2344, 46212, 216, 40],
+        "nav-active-count": [2344, 46268, 216, 40]
+      },
+      "notes": {
+        "nav-default": "Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens.",
+        "nav-default-count": "Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens.",
+        "nav-hover": "Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens.",
+        "nav-hover-count": "Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens."
+      }
+    },
+    {
+      "id": 456666,
+      "page": "/components/navigation",
+      "origin": [1784, 49210],
+      "targets": {
+        "sidebar": [1848, 49750, 240, 860]
+      },
+      "notes": {
+        "sidebar": "Open question for the project lead: the board's icons are drawn smaller than the icon files (about 15 of 20 px) and some strokes are in the primary colour, the rest secondary; the build draws each icon file in one colour."
+      }
+    },
+    {
+      "id": 243846,
+      "page": "/components/navigation",
+      "origin": [0, 12041],
+      "targets": {
+        "nav-default": [104, 12513, 216, 40],
+        "nav-default-count": [104, 12569, 216, 40],
+        "nav-hover": [352, 12513, 216, 40],
+        "nav-hover-count": [352, 12569, 216, 40],
+        "nav-active": [600, 12513, 216, 40],
+        "nav-active-count": [600, 12569, 216, 40],
+        "sidebar": [80, 12797, 240, 860]
+      },
+      "notes": {
+        "sidebar": "Open question for the project lead: the board's icons are drawn smaller than the icon files (about 15 of 20 px) and some strokes are in the primary colour, the rest secondary; the build draws each icon file in one colour."
       }
     }
   ]
