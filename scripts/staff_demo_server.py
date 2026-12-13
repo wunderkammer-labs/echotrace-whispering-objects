@@ -19,6 +19,7 @@ SCENARIOS = (
     "all-active",
     "staff",
     "many-accounts",
+    "one-administrator",
 )
 COMPONENT_DEMOS = (
     "buttons",
@@ -149,6 +150,13 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
                 "UPDATE staff_account SET last_login_ms=? WHERE id='account-3'",
                 (day_at(now, 0, 9, 2),),
             )
+            if scenario == "one-administrator":
+                db.execute("UPDATE staff_account SET role='staff' WHERE id='account-1'")
+                db.execute(
+                    "UPDATE staff_account SET last_login_ms=? WHERE id='account-2'",
+                    (int(datetime(2026, 11, 12, 9, 0, tzinfo=ZoneInfo("America/Detroit"))
+                         .timestamp() * 1000),),
+                )
             if scenario == "many-accounts":
                 for account_id, logged_in in (
                     ("account-11", day_at(now, -days_since_monday(now), 15, 40)),
@@ -164,7 +172,9 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
                 " expires_ms, persistent, csrf) VALUES (?, ?, 0, ?, ?, 0, 'demo-csrf')",
                 (
                     session_digest(DEMO_SESSION),
-                    "account-3" if scenario == "staff" else "account-1",
+                    {"staff": "account-3", "one-administrator": "account-2"}.get(
+                        scenario, "account-1"
+                    ),
                     now,
                     now + 86_400_000,
                 ),

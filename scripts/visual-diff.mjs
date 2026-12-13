@@ -83,6 +83,7 @@ const YOUR_LEAVE_ASKED = [
 const ADMIN_ONLY_NOTE = "Full and Chrome count only the toast corner (x 960-1440, y 930-1024); the page body is the phase 8 placeholder. The sidebar and top bar, checked apart, differ by about 7,000 px: letter edges and the placeholder story name, as on every other board.";
 const NEXT_PAGE = [["click", "#staff-accounts button:has-text('Next')"]];
 const PAGE_TWO_NOTE = "Only the top of the page down to the Staff accounts table is compared (y 0-790). The demo names rows 6 to 10, which are on page 1 and not drawn. Owen Brooks's login is the latest Monday at least two days back, so it reads \"Monday\" on Wednesday to Sunday and a date on Monday and Tuesday. The board draws the table footer line 1 px higher than Staff accounts / Deactivated account does for the same rows; the page follows the Deactivated account board, so the footer sits 1 px lower here. Museum settings, Hub settings and Logs are phase 11. The board shows the placeholder story name.";
+const ONLY_ADMINISTRATOR_NOTE = "The board shows Dana Reyes in the top bar, but Sam Okafor can only be the one active administrator if Dana is not one, so the capture is Sam viewing his own account and the top bar reads Sam Okafor. The board shows the placeholder story name.";
 const RESTORE_NOTE = "The board shows software version 2.1.0, drawn when the hub was 2.1.0; this hub is 2.0.0, so the fixture backup reads 2.0.0. Choosing a file sends it at once, so the setup fields behind the dialog are empty where the board shows them typed. The board places the dialog 11 px below the window's centre; the page centres it, as every other dialog does (accepted by the project lead, December 13, 2026).";
 
 const BOARDS = [
@@ -130,6 +131,8 @@ const BOARDS = [
   { id: 285460, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["fill", "#field-full_name", "Priya Shah"]] },
   { id: 100586, scenario: "ready", path: "/system/accounts/priya.nair", area: "account" },
   { id: 285893, scenario: "ready", path: "/system/accounts/priya.nair", area: "account" },
+  { id: 99935, scenario: "one-administrator", path: "/system/accounts/sam.okafor", area: "account", note: ONLY_ADMINISTRATOR_NOTE },
+  { id: 285242, scenario: "one-administrator", path: "/system/accounts/sam.okafor", area: "account", note: ONLY_ADMINISTRATOR_NOTE },
   { id: 627067, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: RESET_OPEN },
   { id: 627983, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: RESET_OPEN, note: HIGH_CONTRAST_DIALOG_OFFSET },
   { id: 627298, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [...RESET_OPEN, ["submit", "#reset-dialog button[value=confirm]"]] },
