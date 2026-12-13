@@ -15,7 +15,7 @@
 <div class="auth-head">
 <img class="auth-logo auth-logo-light" src="{{ url_for('static', filename='icons/logo-light.svg') }}" alt="echotrace">
 <img class="auth-logo auth-logo-contrast" src="{{ url_for('static', filename='icons/logo-high-contrast.svg') }}" alt="echotrace">
-{% if story_name %}<p class="auth-story type-interface-body">{{ story_name | upper }}</p>{% endif %}
+{% if story_name %}<p class="auth-story type-interface-body">{{ story_name }}</p>{% endif %}
 </div>
 {% block card %}{% endblock %}
 </div>

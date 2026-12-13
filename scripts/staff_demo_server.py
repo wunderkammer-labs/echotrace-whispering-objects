@@ -7,7 +7,7 @@ from flask import Blueprint, Flask, abort, render_template
 from hub.dashboard.staff import application, session_digest
 from hub.db.store import connect, mutation, open_current
 
-SCENARIOS = ("ready", "closed", "fix-now", "check-today")
+SCENARIOS = ("ready", "closed", "fix-now", "check-today", "fresh", "first-login")
 COMPONENT_DEMOS = (
     "buttons",
     "chips",
@@ -48,73 +48,85 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
     open_current(db)
     now = int(time.time() * 1000)
     with mutation(db):
-        db.execute(
-            "INSERT INTO story (id, name) VALUES ('story-1', ?)", (STORY_NAME,),
-        )
+        if scenario != "fresh":
+            db.execute(
+                "INSERT INTO story (id, name) VALUES ('story-1', ?)", (STORY_NAME,),
+            )
         db.execute(
             "UPDATE installation SET installation_id='installation-1',"
-            " recovery_id='recovery-1', story_id='story-1', is_open=?,"
+            " recovery_id='recovery-1', story_id=?, is_open=?,"
             " timezone='America/Detroit'",
-            (0 if scenario == "closed" else 1,),
-        )
-        opened = now - OPENED_MS_AGO
-        db.execute(
-            "INSERT INTO exhibit_session (id, story_id, opened_ms, closed_ms, close_reason)"
-            " VALUES ('session-1', 'story-1', ?, ?, ?)",
             (
-                opened,
-                now - 3_600_000 if scenario == "closed" else None,
-                "close" if scenario == "closed" else None,
+                None if scenario == "fresh" else "story-1",
+                0 if scenario in ("closed", "fresh") else 1,
             ),
         )
-        db.execute(
-            "INSERT INTO staff_account (id, username, full_name, role, credential_hash, theme)"
-            " VALUES ('account-1', 'dana', 'Dana Reyes', 'administrator', 'not-a-credential',"
-            f" '{theme}')",
-        )
-        db.execute(
-            "INSERT INTO staff_session (digest, account_id, revision, last_activity_ms,"
-            " expires_ms, persistent, csrf) VALUES (?, 'account-1', 0, ?, ?, 0, 'demo-csrf')",
-            (session_digest(DEMO_SESSION), now, now + 86_400_000),
-        )
-        for position, name in enumerate(OBJECTS):
+        if scenario != "fresh":
+            opened = now - OPENED_MS_AGO
             db.execute(
-                "INSERT INTO object (id, story_id, public_id, role, name, position, added_ms)"
-                " VALUES (?, 'story-1', ?, ?, ?, ?, ?)",
+                "INSERT INTO exhibit_session (id, story_id, opened_ms, closed_ms, close_reason)"
+                " VALUES ('session-1', 'story-1', ?, ?, ?)",
                 (
-                    f"object-{position + 1}",
-                    f"OBJECT-{position + 1}",
-                    "mystery" if position == len(OBJECTS) - 1 else "whisper",
-                    name,
-                    position,
                     opened,
+                    now - 3_600_000 if scenario == "closed" else None,
+                    "close" if scenario == "closed" else None,
                 ),
             )
             db.execute(
-                "INSERT INTO node (id, role, expected_release, credential_id)"
-                " VALUES (?, 'whisper', '2.0.0', ?)",
-                (f"node-{position + 1}", f"credential-{position + 1}"),
+                "INSERT INTO staff_account (id, username, full_name, role, credential_hash, theme,"
+                " temporary_password) VALUES ('account-1', 'dana', 'Dana Reyes', 'administrator',"
+                f" 'not-a-credential', '{theme}', ?)",
+                (1 if scenario == "first-login" else 0,),
             )
             db.execute(
-                "INSERT INTO object_node (object_id, node_id) VALUES (?, ?)",
-                (f"object-{position + 1}", f"node-{position + 1}"),
+                "INSERT INTO staff_account (id, username, full_name, role, credential_hash, theme)"
+                " VALUES ('account-2', 'sam.okafor', 'Sam Okafor', 'administrator',"
+                f" 'not-a-credential', '{theme}')",
             )
             db.execute(
-                "INSERT INTO node_state(node_id,boot,connection,hub_boot,release,protocol,"
-                "anchor_node_ms,anchor_hub_ms,sync_node_ms,sync_hub_ms,hello_seq,seen_ms)"
-                " VALUES (?,'b','c','h','2.0.0',1,0,0,0,0,0,?)",
-                (f"node-{position + 1}", now - (SILENT_MS_AGO if position == 0 else 30_000)),
+                "INSERT INTO staff_session (digest, account_id, revision, last_activity_ms,"
+                " expires_ms, persistent, csrf) VALUES (?, 'account-1', 0, ?, ?, 0, 'demo-csrf')",
+                (session_digest(DEMO_SESSION), now, now + 86_400_000),
             )
-        db.execute("INSERT INTO token (id, number, battery) VALUES ('token-1', '07', 'low')")
-        for index, (key, subject, kind, level, object_id) in enumerate(ISSUES[scenario]):
-            db.execute(
-                "INSERT INTO issue_fact (id, story_id, object_id, subject, kind, level, raised_ms)"
-                " VALUES (?, 'story-1', ?, ?, ?, ?, ?)",
-                (f"fact-{index}", object_id, subject, kind, level, now - 600_000),
-            )
-            db.execute(
-                "INSERT INTO active_issue (key, fact_id) VALUES (?, ?)", (key, f"fact-{index}"),
-            )
+            for position, name in enumerate(OBJECTS):
+                db.execute(
+                    "INSERT INTO object (id, story_id, public_id, role, name, position, added_ms)"
+                    " VALUES (?, 'story-1', ?, ?, ?, ?, ?)",
+                    (
+                        f"object-{position + 1}",
+                        f"OBJECT-{position + 1}",
+                        "mystery" if position == len(OBJECTS) - 1 else "whisper",
+                        name,
+                        position,
+                        opened,
+                    ),
+                )
+                db.execute(
+                    "INSERT INTO node (id, role, expected_release, credential_id)"
+                    " VALUES (?, 'whisper', '2.0.0', ?)",
+                    (f"node-{position + 1}", f"credential-{position + 1}"),
+                )
+                db.execute(
+                    "INSERT INTO object_node (object_id, node_id) VALUES (?, ?)",
+                    (f"object-{position + 1}", f"node-{position + 1}"),
+                )
+                db.execute(
+                    "INSERT INTO node_state(node_id,boot,connection,hub_boot,release,protocol,"
+                    "anchor_node_ms,anchor_hub_ms,sync_node_ms,sync_hub_ms,hello_seq,seen_ms)"
+                    " VALUES (?,'b','c','h','2.0.0',1,0,0,0,0,0,?)",
+                    (f"node-{position + 1}", now - (SILENT_MS_AGO if position == 0 else 30_000)),
+                )
+            db.execute("INSERT INTO token (id, number, battery) VALUES ('token-1', '07', 'low')")
+            issues = ISSUES.get(scenario, ())
+            for index, (key, subject, kind, level, object_id) in enumerate(issues):
+                db.execute(
+                    "INSERT INTO issue_fact (id, story_id, object_id, subject,"
+                    " kind, level, raised_ms) VALUES (?, 'story-1', ?, ?, ?, ?, ?)",
+                    (f"fact-{index}", object_id, subject, kind, level, now - 600_000),
+                )
+                db.execute(
+                    "INSERT INTO active_issue (key, fact_id) VALUES (?, ?)", (key, f"fact-{index}"),
+                )
     db.close()
 
 
