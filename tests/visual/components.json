@@ -240,6 +240,32 @@
       "notes": {
         "action-focus": "The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Open question for the project lead."
       }
+    },
+    {
+      "id": 423782,
+      "page": "/components/fields",
+      "origin": [64, 31828],
+      "targets": {
+        "field-default": [152, 32424, 290, 96],
+        "field-focus": [466, 32424, 290, 96],
+        "field-error": [780, 32424, 290, 96],
+        "field-disabled": [1094, 32424, 290, 96],
+        "field-warning": [1408, 32424, 290, 114]
+      },
+      "notes": {
+        "field-warning": "Design file mistake: the Warning variant sits partly outside its component set's frame, so the board cuts off the field's right border and the helper line's last word; the build shows the whole field."
+      }
+    },
+    {
+      "id": 243694,
+      "page": "/components/fields",
+      "origin": [0, 2778],
+      "targets": {
+        "field-default": [104, 3210, 290, 96],
+        "field-focus": [418, 3210, 290, 96],
+        "field-error": [732, 3210, 290, 96],
+        "field-disabled": [1046, 3210, 290, 96]
+      }
     }
   ]
 }

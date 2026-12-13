@@ -101,6 +101,81 @@
   --chip-edge-width: var(--border-width-focus);
 }
 
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.field-label {
+  color: var(--color-text-primary);
+}
+
+.field-input {
+  --field-border: var(--border-width-default);
+  --field-edge: var(--color-border-input);
+  height: var(--size-control-md);
+  margin: 0;
+  padding: 0 calc(var(--space-12) - var(--field-border));
+  box-sizing: border-box;
+  border: var(--field-border) solid var(--field-edge);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+.field-input::placeholder {
+  color: var(--color-text-placeholder);
+  opacity: 1;
+}
+
+.field-input:focus {
+  --field-border: var(--border-width-focus);
+  --field-edge: var(--color-action-primary);
+}
+
+.field-error .field-input {
+  --field-border: var(--border-width-focus);
+  --field-edge: var(--color-status-danger);
+}
+
+.field-input:disabled {
+  --field-edge: transparent;
+  background: var(--color-bg-muted);
+  color: var(--color-text-disabled);
+}
+
+.field:has(.field-input:disabled) .field-label {
+  color: var(--color-text-disabled);
+}
+
+.field-helper {
+  position: relative;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.field-error .field-helper,
+.field-warning .field-helper {
+  padding-left: var(--space-20);
+}
+
+.field-error .field-helper {
+  color: var(--color-status-danger);
+}
+
+.field-warning .field-helper {
+  color: var(--color-status-warning);
+}
+
+.field-helper-icon {
+  position: absolute;
+  top: 1.5px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+}
+
 .quick-action {
   --key-edge: var(--shadow-color-cfcfcbff);
   --key-border: var(--border-width-default);

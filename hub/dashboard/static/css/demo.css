@@ -57,6 +57,11 @@
   --demo-column: 296px;
 }
 
+.demo-fields {
+  --demo-column: 290px;
+  align-items: start;
+}
+
 .demo-fill {
   justify-items: stretch;
   column-gap: var(--space-32);

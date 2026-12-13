@@ -18,6 +18,23 @@
 {%- endif -%}
 {%- endmacro %}
 
+{% macro field(label, name, value="", helper=None, state=None, placeholder=None, disabled=False, type="text", attrs={}) -%}
+{%- set field_id = "field-" ~ name -%}
+{%- set icons = {"error": "circle-x", "warning": "triangle-alert"} -%}
+<div class="field{% if state %} field-{{ state }}{% endif %}">
+<label class="field-label type-interface-body-strong" for="{{ field_id }}">{{ label }}</label>
+<input class="field-input type-interface-body" id="{{ field_id }}" name="{{ name }}" type="{{ type }}" value="{{ value }}"
+  {%- if placeholder %} placeholder="{{ placeholder }}"{% endif %}
+  {%- if helper %} aria-describedby="{{ field_id }}-helper"{% endif %}
+  {%- if state == "error" %} aria-invalid="true"{% endif %}
+  {%- if disabled %} disabled{% endif %}{{ attrs | xmlattr }}>
+{%- if helper %}
+<p class="field-helper type-interface-small" id="{{ field_id }}-helper">
+{%- if state in icons %}{{ icon(icons[state], "icon field-helper-icon") }}{% endif %}{{ helper }}</p>
+{%- endif %}
+</div>
+{%- endmacro %}
+
 {% macro quick_action(label, icon_name, href=None, attrs={}) -%}
 {%- set inner -%}
 {%- include "staff/icons/action/" ~ icon_name ~ ".svg" -%}
