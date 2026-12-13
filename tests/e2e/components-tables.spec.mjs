@@ -91,3 +91,22 @@ test("a cell that does not apply shows a dash in the secondary colour", async ({
   ]);
   expect(dashColour).toBe(secondary);
 });
+
+test("a wrapped heading keeps its line breaks when sorted and the arrow sits by the first line", async ({ page }) => {
+  const table = await tokens(page);
+  const status = table.locator("thead th").nth(1);
+  await status.evaluate((header) => {
+    header.querySelector(".column-heading-label").textContent = "Listened through";
+    header.closest("table").querySelectorAll("col")[header.cellIndex].style.width = "112px";
+  });
+  const label = status.locator(".column-heading-label");
+  const before = await label.boundingBox();
+  expect(before.height).toBeGreaterThan(16);
+  await status.getByRole("button").click();
+  await expect(status).toHaveAttribute("aria-sort", "ascending");
+  const after = await label.boundingBox();
+  const arrow = await status.locator(".sort-arrow").boundingBox();
+  expect([after.width, after.height]).toEqual([before.width, before.height]);
+  expect(arrow.y - after.y).toBe(1);
+  expect(arrow.x - (after.x + after.width)).toBeCloseTo(4, 0);
+});

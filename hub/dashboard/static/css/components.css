@@ -883,8 +883,9 @@ body:has(.dialog:modal) {
 }
 
 .column-heading {
+  --sort-arrow: 14px;
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-4);
   margin: 0;
   padding: 0;
@@ -897,12 +898,18 @@ button.column-heading {
   cursor: pointer;
 }
 
+.column-heading-label {
+  min-width: 0;
+}
+
 .sort-arrow {
   display: none;
   flex: none;
+  margin-top: calc((1lh - var(--sort-arrow)) / 2);
 }
 
 [aria-sort] > .column-heading {
+  margin-right: calc(-1 * (var(--sort-arrow) + var(--space-4)));
   color: var(--color-text-primary);
 }
 

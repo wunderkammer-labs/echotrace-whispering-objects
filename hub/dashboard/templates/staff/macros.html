@@ -177,7 +177,8 @@
 {% macro column_heading(label, sortable=True, sort=None, attrs={}) -%}
 <th scope="col"{% if sort %} aria-sort="{{ sort }}"{% endif %}>
 {%- if sortable -%}
-<button class="column-heading type-interface-label" type="button"{{ attrs | xmlattr }}>{{ label }}
+<button class="column-heading type-interface-label" type="button"{{ attrs | xmlattr }}>
+<span class="column-heading-label">{{ label }}</span>
 {%- include "staff/icons/table/sort-arrow.svg" -%}
 </button>
 {%- else -%}
