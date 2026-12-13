@@ -776,6 +776,10 @@
   color: var(--color-text-secondary);
 }
 
+[data-staff-theme="high-contrast"] .ts-chip-draft {
+  background: var(--color-bg-muted);
+}
+
 .ts-tag {
   display: inline-flex;
   align-items: center;
@@ -854,6 +858,53 @@
   background-color: currentColor;
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
+}
+
+.ts-tab-row {
+  display: flex;
+  gap: 32px;
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.ts-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  height: 34px;
+  font-family: var(--font-family-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.ts-tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+}
+
+.ts-tab:hover,
+.ts-tab.is-hover {
+  color: var(--color-text-primary);
+}
+
+.ts-tab[aria-current="page"] {
+  color: var(--color-text-primary);
+}
+
+.ts-tab[aria-current="page"]::after {
+  background: var(--color-text-brand);
+}
+
+.ts-tab:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .ts-live-page {

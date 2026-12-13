@@ -98,3 +98,11 @@
 {% endif %}
 {{ label }}</span>
 {%- endmacro %}
+
+{% macro section_tabs(tabs, selected) -%}
+<nav class="ts-tab-row" aria-label="Sections">
+{% for tab in tabs %}
+<a class="ts-tab" href="#section-{{ loop.index }}" {% if tab == selected %}aria-current="page"{% endif %}>{{ tab }}</a>
+{% endfor %}
+</nav>
+{%- endmacro %}

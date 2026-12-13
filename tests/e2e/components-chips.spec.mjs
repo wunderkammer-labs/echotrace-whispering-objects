@@ -43,7 +43,7 @@ test.afterAll(() => {
   for (const child of children) child.kill();
 });
 
-for (const theme of ["default", "high-contrast"]) {
+for (const theme of ["default", "high_contrast"]) {
   for (const slug of ["language", "role", "status"]) {
     test(`axe finds no violations on the ${slug} chips page in ${theme}`, async ({
       page,
@@ -60,7 +60,7 @@ for (const theme of ["default", "high-contrast"]) {
       await page.goto(`http://127.0.0.1:${target}/components/chips/${slug}`);
       await expect(page.locator("html")).toHaveAttribute(
         "data-staff-theme",
-        theme,
+        theme === "high_contrast" ? "high-contrast" : "default",
       );
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

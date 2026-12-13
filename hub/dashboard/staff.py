@@ -232,6 +232,22 @@ def application(state_root: Path) -> Flask:
             abort(404)
         return render_template("staff/components_chips.html", page_name="Chips and tags", slug=slug)
 
+    @app.get("/components/tabs")
+    def components_tabs() -> str:
+        return render_template(
+            "staff/components_tabs.html",
+            page_name="Section tabs",
+            theme=THEME_BY_ACCOUNT[g.account[1]],
+        )
+
+    @app.get("/components/tabs-states")
+    def components_tab_states() -> str:
+        return render_template(
+            "staff/components_tab_states.html",
+            page_name="Tab",
+            theme=THEME_BY_ACCOUNT[g.account[1]],
+        )
+
     @app.get("/api/status")
     def status() -> Response:
         return jsonify(

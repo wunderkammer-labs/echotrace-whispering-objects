@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-staff-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Section tabs</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body class="components-demo">
+<main style="position: relative; width: 1600px; height: 1000px;">
+<h1 class="visually-hidden">Section tabs</h1>
+{% from "staff/macros.html" import section_tabs %}
+<div class="ts-demo-slot" style="left: 94px; top: 570px; width: 1136px;">
+{{ section_tabs(["Staff accounts", "Museum settings", "Hub settings", "Logs"], "Staff accounts") }}
+</div>
+<div class="ts-demo-slot" style="left: 94px; top: 665px; width: 1136px;">
+{{ section_tabs(["Museum settings", "Hub settings", "Logs"], "Museum settings") }}
+</div>
+</main>
+</body>
+</html>
