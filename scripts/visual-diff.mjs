@@ -27,38 +27,11 @@ const BOARDS = [
   { id: 254683, scenario: "fix-now", path: "/issues" },
   { id: 652950, scenario: "fix-now", path: "/issues" },
   { id: 653871, scenario: "fix-now", path: "/issues" },
-  { id: 420107, scenario: "ready", path: "/components/buttons", area: "components", crop: [66, 542, 1276, 348] },
-  { id: 242105, scenario: "ready", path: "/components/buttons", area: "components", crop: [82, 428, 1276, 492] },
-  { id: 420767, scenario: "ready", path: "/components/quick-actions", area: "components", crop: [40, 520, 1320, 270], note: "The board's sample box holds the state matrix only; the high-contrast sheet is missing from the design file, so the high-contrast demo is not compared. Left over: how the two renderers draw label, icon and chevron glyphs, and the board's focus card draws border-colour bands inside the ring gap that a plain focus ring does not repeat." },
-  { id: 490137, scenario: "ready", path: "/components/tables/activity-row", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490153, scenario: "ready", path: "/components/tables/activity-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490182, scenario: "ready", path: "/components/tables/column-heading", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  {id: 483750, scenario: "ready", path: "/components/chips/language", area: "components", crop: [64, 540, 113, 24], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs."},
-  {id: 483760, scenario: "ready", path: "/components/chips/role", area: "components", crop: [64, 540, 229, 22], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs."},
-  {id: 483902, scenario: "ready", path: "/components/chips/status", area: "components", crop: [64, 540, 1091, 24], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs."},
-  {id: 456656, scenario: "ready", path: "/components/tabs", area: "components", crop: [64, 540, 1196, 190], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs."},
-  {id: 479015, scenario: "ready", path: "/components/tabs-states", area: "components", crop: [64, 540, 576, 94], note: "Sample box only; the hover state is forced with a class so the capture can show it. Left over: how the two renderers draw glyphs."},
-  { id: 490192, scenario: "ready", path: "/components/tables/filter-chip", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490205, scenario: "ready", path: "/components/tables/filter-chip-selected", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490218, scenario: "ready", path: "/components/tables/issue-history-row", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490513, scenario: "ready", path: "/components/tables/issue-history-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490554, scenario: "ready", path: "/components/tables/journey-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490595, scenario: "ready", path: "/components/tables/language-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490625, scenario: "ready", path: "/components/tables/staff-account-row", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490654, scenario: "ready", path: "/components/tables/staff-account-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490689, scenario: "ready", path: "/components/tables/token-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490736, scenario: "ready", path: "/components/tables/visitor-card-row", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 490751, scenario: "ready", path: "/components/tables/visitor-card-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 423782, scenario: "ready", path: "/components/fields", area: "components", crop: [60, 528, 1540, 250], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
-  { id: 420709, scenario: "ready", path: "/components/dialogs", area: "components", crop: [84, 560, 480, 196], note: "Sample box only; the board stacks three identical contexts and the first is compared. The high-contrast sheet is missing from the design file, so the high-contrast demo is not compared. Left over: how the two renderers draw glyphs and card shadows." },
-  { id: 420755, scenario: "ready", path: "/components/toasts", area: "components", crop: [64, 540, 1056, 176], note: "Sample box only; the rest of the sheet is documentation text. The high-contrast sheet is missing from the design file, so the high-contrast demo is not compared. Left over: how the two renderers draw glyphs and card shadows." },
-  { id: 424207, scenario: "ready", path: "/components/selects", area: "components", crop: [64, 540, 272, 70], note: "Sample box only; the board draws the closed state only, so the open menu is not compared. The high-contrast sheet is missing from the design file. Left over: how the two renderers draw glyphs." },
 ];
 
 const NOTES = {
   dashboard: "Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder.",
   issues: "Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent.",
-  components: "The default board's sample box holds the state matrix only; the high-contrast sheet adds the Sizes row, its label and the caption. The demo page shows all of it in both themes; the default comparison covers the matrix, the high-contrast one the whole sample box.",
 };
 
 function boardOf(entry) {
