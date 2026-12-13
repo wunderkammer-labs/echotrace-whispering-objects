@@ -95,3 +95,26 @@ for (const theme of ["default", "high_contrast"]) {
     }
   });
 }
+
+test("leaving Add staff account names the person who has not been added", async ({ page }) => {
+  const hub = await signedIn(page);
+  try {
+    await page.goto(`${hub.url}/system/accounts/new`);
+    await page.click(".back-link");
+    await expect(page).toHaveURL(`${hub.url}/system#staff-accounts`);
+    await page.goto(`${hub.url}/system/accounts/new`);
+    const question = page.locator("#leave-dialog");
+    const body = question.locator(".dialog-body");
+    await page.fill("#field-email", "leo.martins@museum.org");
+    await page.click(".back-link");
+    await expect(body).toHaveText("This account hasn’t been added. If you leave now, what you’ve entered is lost.");
+    await question.getByRole("button", { name: "Keep editing" }).click();
+    await page.fill("#field-full_name", "  Leo   Martins ");
+    await page.click(".form-actions a");
+    await expect(body).toHaveText("Leo Martins hasn’t been added. If you leave now, what you’ve entered is lost.");
+    await question.getByRole("button", { name: "Leave without saving" }).click();
+    await expect(page).toHaveURL(`${hub.url}/system#staff-accounts`);
+  } finally {
+    await hub.stop();
+  }
+});

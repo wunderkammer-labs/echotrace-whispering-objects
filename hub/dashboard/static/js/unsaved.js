@@ -11,7 +11,15 @@ function samePage(link) {
     && target.hash !== "";
 }
 
+function nameTheQuestion() {
+  const source = document.getElementById(question.dataset.nameFrom ?? "");
+  if (!source) return;
+  const name = source.value.trim().replace(/\s+/g, " ") || "This account";
+  question.querySelector(".dialog-body").textContent = `${name}${question.dataset.nameRest}`;
+}
+
 function askThen(leave) {
+  nameTheQuestion();
   question.addEventListener("close", () => {
     if (question.returnValue === "confirm") leave();
   }, { once: true });

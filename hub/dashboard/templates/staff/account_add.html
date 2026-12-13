@@ -1,5 +1,5 @@
 {% extends "staff/shell.html" %}
-{% from "staff/macros.html" import back_link, button, field, role_choice %}
+{% from "staff/macros.html" import back_link, button, dialog, field, role_choice %}
 {% block title %}Add staff account{% endblock %}
 {% block page %}
 {{ back_link("Back to System", "/system#staff-accounts") }}
@@ -7,7 +7,7 @@
 <h1 class="page-title type-interface-display">Add staff account</h1>
 <p class="page-description type-interface-body-large">They choose their own password the first time they log in.</p>
 </div>
-<form class="account-form" method="post" action="/system/accounts/new" data-unsaved>
+<form class="account-form" method="post" action="/system/accounts/new" data-unsaved="leave-dialog">
 <input type="hidden" name="csrf" value="{{ account['csrf'] }}">
 <div class="account-columns">
 <section class="account-column" aria-labelledby="details-heading">
@@ -38,4 +38,7 @@
 {{ button("Add account", type="submit") }}
 </div>
 </form>
+{% set unadded = " hasn’t been added. If you leave now, what you’ve entered is lost." %}
+{% call dialog("leave-dialog", "Leave without saving?", "This account" ~ unadded, "Leave without saving", "danger",
+  cancel="Keep editing", attrs={"data-name-from": "field-full_name", "data-name-rest": unadded}) %}{% endcall %}
 {% endblock %}
