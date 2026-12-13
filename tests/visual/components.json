@@ -212,6 +212,34 @@
       "notes": {
         "sidebar": "The nav icons are the board's own two-colour drawings at the board's positions; the icon pixels left are the two renderers smoothing the strokes differently."
       }
+    },
+    {
+      "id": 420767,
+      "page": "/components/quick-actions",
+      "origin": [64, 30626],
+      "targets": {
+        "action-default": [128, 31166, 296, 64],
+        "action-hover": [456, 31166, 296, 64],
+        "action-pressed": [784, 31166, 296, 64],
+        "action-focus": [1112, 31166, 296, 64]
+      },
+      "notes": {
+        "action-focus": "The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Open question for the project lead."
+      }
+    },
+    {
+      "id": 245316,
+      "page": "/components/quick-actions",
+      "origin": [0, 6675],
+      "targets": {
+        "action-default": [80, 7835, 296, 64],
+        "action-hover": [408, 7835, 296, 64],
+        "action-pressed": [736, 7835, 296, 64],
+        "action-focus": [1064, 7835, 296, 64]
+      },
+      "notes": {
+        "action-focus": "The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Open question for the project lead."
+      }
     }
   ]
 }

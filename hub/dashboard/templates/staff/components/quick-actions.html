@@ -1,0 +1,20 @@
+{% extends "staff/components/base.html" %}
+{% from "staff/macros.html" import quick_action %}
+{% block title %}Quick actions{% endblock %}
+{% block demo %}
+<section class="demo-section demo-canvas-panel" id="states">
+<h2 class="type-interface-heading-2">States</h2>
+<div class="demo-row demo-fill demo-actions">
+{{ quick_action("Open Exhibit", "sunrise", attrs={"data-compare": "action-default"}) }}
+{{ quick_action("Open Exhibit", "sunrise", attrs={"data-compare": "action-hover", "data-force": "hover"}) }}
+{{ quick_action("Open Exhibit", "sunrise", attrs={"data-compare": "action-pressed", "data-force": "active"}) }}
+{{ quick_action("Open Exhibit", "sunrise", attrs={"data-compare": "action-focus", "data-force": "focus-visible"}) }}
+</div>
+</section>
+<section class="demo-section">
+<h2 class="type-interface-heading-2">As a link</h2>
+<div class="demo-row demo-fill demo-actions">
+{{ quick_action("Open Exhibit", "sunrise", href="#states") }}
+</div>
+</section>
+{% endblock %}

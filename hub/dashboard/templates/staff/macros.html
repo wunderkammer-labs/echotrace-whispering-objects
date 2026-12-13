@@ -18,6 +18,19 @@
 {%- endif -%}
 {%- endmacro %}
 
+{% macro quick_action(label, icon_name, href=None, attrs={}) -%}
+{%- set inner -%}
+{%- include "staff/icons/action/" ~ icon_name ~ ".svg" -%}
+<span class="quick-action-label type-interface-large-label">{{ label }}</span>
+{{- icon("chevron-right", "icon quick-action-chevron") -}}
+{%- endset -%}
+{%- if href -%}
+<a class="quick-action" href="{{ href }}"{{ attrs | xmlattr }}>{{ inner }}</a>
+{%- else -%}
+<button class="quick-action" type="button"{{ attrs | xmlattr }}>{{ inner }}</button>
+{%- endif -%}
+{%- endmacro %}
+
 {% macro status_tag(label, status="neutral", attrs={}) -%}
 {%- set icons = {"success": "circle-check", "warning": "triangle-alert", "danger": "circle-x", "info": "circle-dashed"} -%}
 <span class="status-tag status-tag-{{ status }}"{{ attrs | xmlattr }}>

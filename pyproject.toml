@@ -51,7 +51,7 @@ hub = [
   "dashboard/static/fonts/OFL.txt",
   "dashboard/templates/staff/*.html",
   "dashboard/templates/staff/components/*.html",
-  "dashboard/templates/staff/icons/nav/*.svg",
+  "dashboard/templates/staff/icons/*/*.svg",
 ]
 
 [tool.ruff]

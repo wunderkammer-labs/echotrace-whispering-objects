@@ -16,7 +16,7 @@ from hub.services.visits import installation
 
 SESSION_COOKIE = "echotrace_staff_session"
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
-COMPONENT_DEMOS = ("buttons", "chips", "navigation", "tabs")
+COMPONENT_DEMOS = ("buttons", "chips", "navigation", "quick-actions", "tabs")
 ICON_BY_LEVEL = {
     "ready": "circle-check",
     "check_today": "triangle-alert",
