@@ -1,8 +1,10 @@
 import io
 import json
 import re
+import threading
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -305,3 +307,31 @@ def test_the_story_note_goes_once_the_story_has_an_object(tmp_path: Path) -> Non
     client, _ = ready_client(tmp_path)
     client.set_cookie(SESSION_COOKIE, DEMO_SESSION)
     assert "Start with your story" not in client.get("/").get_data(as_text=True)
+
+
+def test_two_setups_at_once_create_one_administrator(tmp_path: Path) -> None:
+    root = tmp_path / "state"
+    seed(root, "fresh")
+    app = application(root)
+    clients = [app.test_client() for _ in range(4)]
+    tokens = [csrf_of(client.get("/setup").get_data(as_text=True)) for client in clients]
+    barrier = threading.Barrier(len(clients))
+
+    def create(index: int) -> int:
+        barrier.wait()
+        response = clients[index].post(
+            "/setup",
+            data={
+                "csrf": tokens[index],
+                "full_name": f"Person {index}",
+                "email": f"person{index}@museum.org",
+                "password": "lantern-demo-1",
+            },
+        )
+        return response.status_code
+
+    with ThreadPoolExecutor(len(clients)) as pool:
+        codes = list(pool.map(create, range(len(clients))))
+    assert codes == [302] * len(clients)
+    db = connect(current_database(root))
+    assert db.execute("SELECT count(*) FROM staff_account").fetchone()[0] == 1
