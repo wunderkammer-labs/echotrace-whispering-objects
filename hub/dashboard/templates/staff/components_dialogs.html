@@ -13,9 +13,9 @@
 <h1 class="visually-hidden">Dialogs</h1>
 {% from "staff/macros.html" import button, dialog %}
 <span class="sample-box" style="left: 64px; top: 540px; width: 520px; height: 668px;"></span>
-<span class="ts-dialog-slot" style="left: 84px; top: 560px;">{{ dialog("Delete this object?", "This removes Gallery Clock and its whisper from the story. It can’t be undone.", "Delete object", id_prefix="dialog-general") }}</span>
-<span class="ts-dialog-slot" style="left: 84px; top: 776px;">{{ dialog("Delete this object?", "This removes Gallery Clock and its whisper from the story. It can’t be undone.", "Delete object", id_prefix="dialog-discard") }}</span>
-<span class="ts-dialog-slot" style="left: 84px; top: 992px;">{{ dialog("Delete this object?", "This removes Gallery Clock and its whisper from the story. It can’t be undone.", "Delete object", id_prefix="dialog-save") }}</span>
+<span class="ts-demo-slot" style="left: 84px; top: 560px;">{{ dialog("Delete this object?", "This removes Gallery Clock and its whisper from the story. It can’t be undone.", "Delete object", id_prefix="dialog-general") }}</span>
+<span class="ts-demo-slot" style="left: 84px; top: 776px;">{{ dialog("Delete this object?", "This removes Gallery Clock and its whisper from the story. It can’t be undone.", "Delete object", id_prefix="dialog-discard") }}</span>
+<span class="ts-demo-slot" style="left: 84px; top: 992px;">{{ dialog("Delete this object?", "This removes Gallery Clock and its whisper from the story. It can’t be undone.", "Delete object", id_prefix="dialog-save") }}</span>
 <button class="btn btn-primary" type="button" data-dialog-open style="position: absolute; left: 64px; top: 1300px;">Open the dialog</button>
 <div class="ts-dialog-overlay" data-dialog-overlay hidden>
 {{ dialog("Delete this object?", "This removes Gallery Clock and its whisper from the story. It can’t be undone.", "Delete object", id_prefix="dialog-overlay") }}

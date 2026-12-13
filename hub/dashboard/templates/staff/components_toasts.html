@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-staff-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toast components</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body class="components-demo">
+<main style="position: relative; width: 1600px; height: 1026px;">
+<h1 class="visually-hidden">Toasts</h1>
+{% from "staff/macros.html" import toast %}
+<span class="sample-box" style="left: 64px; top: 540px; width: 1056px; height: 176px;"></span>
+<span class="ts-demo-slot" style="left: 64px; top: 540px;">{{ toast("success", "Token 17 checked in and is ready for the next visitor.", id_prefix="toast-success") }}</span>
+<span class="ts-demo-slot" style="left: 680px; top: 540px;">{{ toast("info", "Sound test sent to Gallery Clock.", id_prefix="toast-info") }}</span>
+<span class="ts-demo-slot" style="left: 64px; top: 640px;">{{ toast("error", "Gallery Clock is not responding. Move closer or check that it is powered on.", id_prefix="toast-error") }}</span>
+<script>
+document.addEventListener("click", (event) => {
+  const close = event.target.closest(".ts-toast-close");
+  if (close) close.closest(".ts-toast").hidden = true;
+});
+</script>
+</main>
+</body>
+</html>

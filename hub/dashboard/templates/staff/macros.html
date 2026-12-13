@@ -50,3 +50,14 @@
 </div>
 </div>
 {%- endmacro %}
+
+{% macro toast(tone, message, id_prefix="toast") -%}
+{% set icon = {"error": "circle-x", "info": "info", "success": "circle-check"}[tone] %}
+<div class="ts-toast" id="{{ id_prefix }}" role="status">
+<span class="ts-toast-icon ts-toast-icon-{{ tone }}" style="--icon: url({{ url_for('static', filename='icons/' ~ icon ~ '.svg') }})" aria-hidden="true"></span>
+<span class="ts-toast-message">{{ message }}</span>
+<button class="ts-toast-close" type="button" aria-label="Close">
+<span class="ts-toast-close-icon" style="--icon: url({{ url_for('static', filename='icons/x.svg') }})" aria-hidden="true"></span>
+</button>
+</div>
+{%- endmacro %}
