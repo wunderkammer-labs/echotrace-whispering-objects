@@ -19,6 +19,7 @@ const PORT = Number(process.env.PORT ?? 8932);
 const MANIFEST = readManifest();
 
 const SYSTEM_TOP = { x: 0, y: 0, width: 1440, height: 790 };
+const TOAST_CORNER = { x: 960, y: 930, width: 480, height: 94 };
 const MENU_STRIP = { x: 1168, y: 0, width: 272, height: 245 };
 const LIGHT_BEFORE_SIGN_IN = "The pages before sign-in always show the light theme (decided December 13, 2026), so this high contrast board is compared against the light page and differs everywhere.";
 const SETUP_ROUNDING = "The board places the card at y 118 for a centre of 118.5 (the log in board rounds 238.5 up), so the page card sits 1 px lower (accepted by the project lead, December 13, 2026).";
@@ -79,6 +80,7 @@ const YOUR_LEAVE_ASKED = [
   ["fill", "#field-full_name", "Dana Reyes "],
   ["click", ".sidebar a[href='/']"],
 ];
+const ADMIN_ONLY_NOTE = "Full and Chrome count only the toast corner (x 960-1440, y 930-1024); the page body is the phase 8 placeholder. The sidebar and top bar, checked apart, differ by about 7,000 px: letter edges and the placeholder story name, as on every other board.";
 const RESTORE_NOTE = "The board shows software version 2.1.0, drawn when the hub was 2.1.0; this hub is 2.0.0, so the fixture backup reads 2.0.0. Choosing a file sends it at once, so the setup fields behind the dialog are empty where the board shows them typed. The board places the dialog 11 px below the window's centre; the page centres it, as every other dialog does (accepted by the project lead, December 13, 2026).";
 
 const BOARDS = [
@@ -140,6 +142,8 @@ const BOARDS = [
   { id: 651719, scenario: "ready", path: "/account", area: "account", steps: YOUR_LEAVE_ASKED, note: EMPTY_CURRENT_PASSWORD },
   { id: 100363, scenario: "ready", path: "/system/accounts/priya.nair", area: "account", steps: [["submit", ".account-banner button"]] },
   { id: 285670, scenario: "ready", path: "/system/accounts/priya.nair", area: "account", steps: [["submit", ".account-banner button"]] },
+  { id: 650940, scenario: "staff", path: "/system/accounts/sam.okafor", area: "menu", region: TOAST_CORNER, note: ADMIN_ONLY_NOTE },
+  { id: 652010, scenario: "staff", path: "/system/accounts/sam.okafor", area: "menu", region: TOAST_CORNER, note: ADMIN_ONLY_NOTE },
   { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
   { id: 254153, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
 ];

@@ -8,20 +8,20 @@ phase 8; the Issues body is built.
 
 | Board | Theme | Scenario | Viewport | Full px | Chrome px | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 98545 Dashboard / Overview / Normal day | default | ready | 1440x1024 | 155733 | 6707 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
-| 253918 Dashboard / Overview / Normal day | high-contrast | ready | 1440x1024 | 298227 | 7405 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
-| 147141 Dashboard / Overview / Closed | default | closed | 1440x1024 | 161172 | 6948 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
-| 254886 Dashboard / Overview / Closed | high-contrast | closed | 1440x1024 | 304932 | 7683 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
-| 143611 Dashboard / Overview / Something’s wrong | default | fix-now | 1440x1024 | 170770 | 6799 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
-| 254422 Dashboard / Overview / Something’s wrong | high-contrast | fix-now | 1440x1024 | 515007 | 7541 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
-| 147372 Dashboard / Overview / Tablet | default | ready | 820x1180 | 205366 | 2795 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
-| 255115 Dashboard / Overview / Tablet | high-contrast | ready | 820x1180 | 347105 | 2900 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
+| 98545 Dashboard / Overview / Normal day | default | ready | 1440x1024 | 155203 | 6707 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
+| 253918 Dashboard / Overview / Normal day | high-contrast | ready | 1440x1024 | 297704 | 7405 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
+| 147141 Dashboard / Overview / Closed | default | closed | 1440x1024 | 160443 | 6948 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
+| 254886 Dashboard / Overview / Closed | high-contrast | closed | 1440x1024 | 304215 | 7683 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
+| 143611 Dashboard / Overview / Something’s wrong | default | fix-now | 1440x1024 | 170621 | 6799 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
+| 254422 Dashboard / Overview / Something’s wrong | high-contrast | fix-now | 1440x1024 | 514871 | 7541 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
+| 147372 Dashboard / Overview / Tablet | default | ready | 820x1180 | 204836 | 2795 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
+| 255115 Dashboard / Overview / Tablet | high-contrast | ready | 820x1180 | 346578 | 2896 | Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder. |
 | 143452 Issues / Overview / All clear | default | ready | 1440x1024 | 11471 | 6722 | Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent. |
 | 253759 Issues / Overview / All clear | high-contrast | ready | 1440x1024 | 12501 | 7250 | Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent. |
-| 146938 Issues / Overview / Open issues | default | fix-now | 1440x1024 | 31105 | 6811 | Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent. |
-| 254683 Issues / Overview / Open issues | high-contrast | fix-now | 1440x1024 | 186836 | 7384 | Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent. |
-| 652950 Issues / Overview / Tablet | default | fix-now | 820x1180 | 47785 | 2776 | Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent. |
-| 653871 Issues / Overview / Tablet | high-contrast | fix-now | 820x1180 | 177188 | 3157 | Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent. |
+| 146938 Issues / Overview / Open issues | default | fix-now | 1440x1024 | 31330 | 6811 | Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent. |
+| 254683 Issues / Overview / Open issues | high-contrast | fix-now | 1440x1024 | 187055 | 7384 | Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent. |
+| 652950 Issues / Overview / Tablet | default | fix-now | 820x1180 | 47755 | 2776 | Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent. |
+| 653871 Issues / Overview / Tablet | high-contrast | fix-now | 820x1180 | 177161 | 3157 | Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent. |
 | 147676 Getting in / Log in / Default | default | ready | 1440x1024 | 5702 | 0 | The boards show the placeholder story name; the demo shows the real story name. |
 | 255419 Getting in / Log in / Default | high-contrast | ready | 1440x1024 | 1474319 | 322560 | The pages before sign-in always show the light theme (decided December 13, 2026), so this high contrast board is compared against the light page and differs everywhere. |
 | 147722 Getting in / Log in / First time | default | ready | 1440x1024 | 5684 | 0 | The boards show the placeholder story name; the demo shows the real story name. |
@@ -30,7 +30,7 @@ phase 8; the Issues body is built.
 | 255509 Getting in / Log in / Wrong password | high-contrast | ready | 1440x1024 | 1474318 | 322560 | The pages before sign-in always show the light theme (decided December 13, 2026), so this high contrast board is compared against the light page and differs everywhere. |
 | 606551 Getting in / Log in / Logged out after 30 minutes | default | ready | 1440x1024 | 18651 | 0 | The card's centre falls on a half pixel; the board rounds it up and the browser rounds it down, so the page card sits 1 px lower (accepted by the project lead, December 13, 2026). The board shows the placeholder story name. |
 | 606610 Getting in / Log in / Logged out after 30 minutes | high-contrast | ready | 1440x1024 | 1474241 | 322560 | The pages before sign-in always show the light theme (decided December 13, 2026), so this high contrast board is compared against the light page and differs everywhere. |
-| 650882 Getting in / Log in / Deactivated account | default | ready | 1440x1024 | 7448 | 0 | The boards show the placeholder story name; the demo shows the real story name. |
+| 650882 Getting in / Log in / Deactivated account | default | ready | 1440x1024 | 7449 | 0 | The boards show the placeholder story name; the demo shows the real story name. |
 | 651953 Getting in / Log in / Deactivated account | high-contrast | ready | 1440x1024 | 1474317 | 322560 | The pages before sign-in always show the light theme (decided December 13, 2026), so this high contrast board is compared against the light page and differs everywhere. |
 | 147822 Getting in / Choose your password / Default | default | first-login | 1440x1024 | 8285 | 0 | The boards show the placeholder story name; the demo shows the real story name. |
 | 255562 Getting in / Choose your password / Default | high-contrast | first-login | 1440x1024 | 10367 | 0 | The boards show the placeholder story name; the demo shows the real story name. |
@@ -42,7 +42,7 @@ phase 8; the Issues body is built.
 | 602281 Setup / First-time setup / After Create administrator account | high-contrast | fresh | 1440x1024 | 319620 | 25457 | A new account starts in the light theme, so the capture switches to high contrast from the user menu first; that second page load has already shown the welcome toast once, so the toast is absent. Stats and quick actions are phase 8. |
 | 120631 System / Staff accounts / Deactivated account | default | ready | 1440x2848 | 28535 | 6439 | Only the top of the page down to the Staff accounts table is compared (y 0-790). Museum settings, Hub settings and Logs are phase 11, so their tabs are not shown yet. The board's sidebar shows the placeholder story name. |
 | 257944 System / Staff accounts / Deactivated account | high-contrast | ready | 1440x2848 | 30276 | 6934 | Only the top of the page down to the Staff accounts table is compared (y 0-790). Museum settings, Hub settings and Logs are phase 11, so their tabs are not shown yet. The board's sidebar shows the placeholder story name. |
-| 101465 System / Add staff account / Default | default | ready | 1440x1024 | 26069 | 6878 | The board's sidebar shows the placeholder story name. |
+| 101465 System / Add staff account / Default | default | ready | 1440x1024 | 26071 | 6878 | The board's sidebar shows the placeholder story name. |
 | 286772 System / Add staff account / Default | high-contrast | ready | 1440x1024 | 31235 | 7357 | The board's sidebar shows the placeholder story name. |
 | 99263 System / Edit staff account / Default | default | all-active | 1440x1024 | 28829 | 6878 | The board's sidebar shows the placeholder story name. |
 | 284570 System / Edit staff account / Default | high-contrast | all-active | 1440x1024 | 33445 | 7357 | The board's sidebar shows the placeholder story name. |
@@ -57,7 +57,7 @@ phase 8; the Issues body is built.
 | 627521 System / Edit staff account / Deactivate | default | all-active | 1440x1024 | 32650 | 5631 | The board's sidebar shows the placeholder story name. |
 | 628437 System / Edit staff account / Deactivate | high-contrast | all-active | 1440x1024 | 29962 | 5574 | The board's sidebar shows the placeholder story name. |
 | 627740 System / Edit staff account / Account deactivated | default | all-active | 1440x1024 | 33612 | 6878 | The board's sidebar shows the placeholder story name. |
-| 628656 System / Edit staff account / Account deactivated | high-contrast | all-active | 1440x1024 | 39731 | 7357 | The board's sidebar shows the placeholder story name. |
+| 628656 System / Edit staff account / Account deactivated | high-contrast | all-active | 1440x1024 | 39733 | 7359 | The board's sidebar shows the placeholder story name. |
 | 101246 System / Edit staff account / Leave without saving | default | all-active | 1440x1024 | 26793 | 5631 | The board's sidebar shows the placeholder story name. |
 | 286553 System / Edit staff account / Leave without saving | high-contrast | all-active | 1440x1024 | 36408 | 5574 | The board's sidebar shows the placeholder story name. |
 | 99042 Your account / Overview / Default | default | ready | 1440x1024 | 27887 | 6726 | The board draws dots in Current password; the page starts with it empty, since the hub never knows anyone's password (accepted by the project lead, December 13, 2026). The board shows the placeholder story name. |
@@ -66,5 +66,7 @@ phase 8; the Issues body is built.
 | 651719 Your account / Overview / Leave without saving | high-contrast | ready | 1440x1024 | 38638 | 5475 | The board draws dots in Current password; the page starts with it empty, since the hub never knows anyone's password (accepted by the project lead, December 13, 2026). The board shows the placeholder story name. |
 | 100363 System / Edit staff account / Account restored | default | ready | 1440x1024 | 29856 | 6878 | The board's sidebar shows the placeholder story name. |
 | 285670 System / Edit staff account / Account restored | high-contrast | ready | 1440x1024 | 34593 | 7357 | The board's sidebar shows the placeholder story name. |
+| 650940 Dashboard / Overview / Staff, administrator-only link | default | staff | 1440x1024 | 1261 | 0 | Full and Chrome count only the toast corner (x 960-1440, y 930-1024); the page body is the phase 8 placeholder. The sidebar and top bar, checked apart, differ by about 7,000 px: letter edges and the placeholder story name, as on every other board. |
+| 652010 Dashboard / Overview / Staff, administrator-only link | high-contrast | staff | 1440x1024 | 2399 | 0 | Full and Chrome count only the toast corner (x 960-1440, y 930-1024); the page body is the phase 8 placeholder. The sidebar and top bar, checked apart, differ by about 7,000 px: letter edges and the placeholder story name, as on every other board. |
 | 98780 Dashboard / User menu / Open | default | ready | 1440x1024 | 2907 | 661 | Only the menu strip (x 1168-1440, y 0-245, the button and the open panel) is compared; the body below is the phase 8 placeholder. The remaining pixels are letter edges and corner pixels, which the design renderer and Chromium draw differently. |
 | 254153 Dashboard / User menu / Open | high-contrast | ready | 1440x1024 | 2715 | 674 | Only the menu strip (x 1168-1440, y 0-245, the button and the open panel) is compared; the body below is the phase 8 placeholder. The remaining pixels are letter edges and corner pixels, which the design renderer and Chromium draw differently. |

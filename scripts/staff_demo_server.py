@@ -9,7 +9,16 @@ from flask import Blueprint, Flask, abort, render_template
 from hub.dashboard.staff import application, session_digest
 from hub.db.store import connect, mutation, open_current
 
-SCENARIOS = ("ready", "closed", "fix-now", "check-today", "fresh", "first-login", "all-active")
+SCENARIOS = (
+    "ready",
+    "closed",
+    "fix-now",
+    "check-today",
+    "fresh",
+    "first-login",
+    "all-active",
+    "staff",
+)
 COMPONENT_DEMOS = (
     "buttons",
     "chips",
@@ -104,7 +113,7 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
                         full_name,
                         f"{username}@museum.org",
                         role,
-                        1 if scenario == "all-active" else active,
+                        1 if scenario in ("all-active", "staff") else active,
                         DEMO_CREDENTIAL,
                         theme,
                         int(
@@ -123,8 +132,13 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
             )
             db.execute(
                 "INSERT INTO staff_session (digest, account_id, revision, last_activity_ms,"
-                " expires_ms, persistent, csrf) VALUES (?, 'account-1', 0, ?, ?, 0, 'demo-csrf')",
-                (session_digest(DEMO_SESSION), now, now + 86_400_000),
+                " expires_ms, persistent, csrf) VALUES (?, ?, 0, ?, ?, 0, 'demo-csrf')",
+                (
+                    session_digest(DEMO_SESSION),
+                    "account-3" if scenario == "staff" else "account-1",
+                    now,
+                    now + 86_400_000,
+                ),
             )
             for position, name in enumerate(OBJECTS):
                 db.execute(
