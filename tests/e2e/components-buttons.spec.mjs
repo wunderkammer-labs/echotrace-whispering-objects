@@ -38,3 +38,29 @@ for (const [theme, width, offset] of [["default", "2px", "2px"], ["high-contrast
     expect(ring).toEqual(["solid", width, offset]);
   });
 }
+
+test("a loading button ignores presses, clicks and Enter in its form", async ({ page }) => {
+  await open(page, "/components/buttons");
+  await page.evaluate(() => {
+    window.pressed = 0;
+    window.sent = 0;
+    const loading = document.querySelector('[data-compare="primary-loading"]');
+    loading.addEventListener("click", () => (window.pressed += 1));
+    const form = document.createElement("form");
+    form.innerHTML = '<input aria-label="Name"><button class="button is-loading" type="submit" aria-disabled="true">Save</button>';
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      window.sent += 1;
+    });
+    document.querySelector("main").append(form);
+  });
+  const loading = page.locator('[data-compare="primary-loading"]');
+  await loading.click({ force: true });
+  await loading.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  await page.getByLabel("Name").fill("Gallery Clock");
+  await page.keyboard.press("Enter");
+  await page.locator('form [aria-disabled="true"]').click({ force: true });
+  expect(await page.evaluate(() => [window.pressed, window.sent])).toEqual([0, 0]);
+});

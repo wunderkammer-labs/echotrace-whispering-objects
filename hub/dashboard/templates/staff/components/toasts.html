@@ -12,6 +12,3 @@
 </section>
 {{ toast_region([("Token 17 checked in and is ready for the next visitor.", "success"), ("Gallery Clock is not responding. Move closer or check that it is powered on.", "error")]) }}
 {% endblock %}
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/toast.js') }}"></script>
-{% endblock %}
