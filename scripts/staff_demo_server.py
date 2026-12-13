@@ -18,6 +18,7 @@ SCENARIOS = (
     "first-login",
     "all-active",
     "staff",
+    "many-accounts",
 )
 COMPONENT_DEMOS = (
     "buttons",
@@ -48,6 +49,17 @@ ACCOUNTS = (
     ("account-4", "leo.martins", "Leo Martins", "staff", 1),
     ("account-5", "ana.kowalski", "Ana Kowalski", "staff", 0),
 )
+MORE_ACCOUNTS = (
+    ("account-6", "nadia.haddad", "Nadia Haddad", "staff", 1),
+    ("account-7", "ben.carter", "Ben Carter", "staff", 1),
+    ("account-8", "lucia.romano", "Lucia Romano", "staff", 1),
+    ("account-9", "kenji.mori", "Kenji Mori", "staff", 1),
+    ("account-10", "ruth.adeyemi", "Ruth Adeyemi", "staff", 1),
+    ("account-11", "owen.brooks", "Owen Brooks", "administrator", 1),
+    ("account-12", "grace.lin", "Grace Lin", "staff", 1),
+    ("account-13", "tomas.herrera", "Tomás Herrera", "staff", 1),
+    ("account-14", "marta.silva", "Marta Silva", "staff", 1),
+)
 SILENT_MS_AGO = 40 * 60_000
 OBJECTS = ("Lantern Case", "Gallery Clock", "Archivist Desk", "Ship's Wheel", "Sealed Letter")
 SILENT = ("silent/object-1", "object", "not_responding", "fix_now", "object-1")
@@ -64,6 +76,12 @@ def day_at(now_ms: int, days: int, hour: int, minute: int) -> int:
     zone = ZoneInfo("America/Detroit")
     day = datetime.fromtimestamp(now_ms / 1000, zone).date() + timedelta(days=days)
     return int(datetime(day.year, day.month, day.day, hour, minute, tzinfo=zone).timestamp() * 1000)
+
+
+def days_since_monday(now_ms: int) -> int:
+    today = datetime.fromtimestamp(now_ms / 1000, ZoneInfo("America/Detroit")).date()
+    back = today.weekday()
+    return back if back >= 2 else back + 7
 
 
 def seed(root: Path, scenario: str, theme: str = "default") -> None:
@@ -102,7 +120,8 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
                     "close" if scenario == "closed" else None,
                 ),
             )
-            for account_id, username, full_name, role, active in ACCOUNTS:
+            listed = ACCOUNTS + (MORE_ACCOUNTS if scenario == "many-accounts" else ())
+            for account_id, username, full_name, role, active in listed:
                 db.execute(
                     "INSERT INTO staff_account (id, username, full_name, email, role, active,"
                     " credential_hash, theme, temporary_password)"
@@ -130,6 +149,16 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
                 "UPDATE staff_account SET last_login_ms=? WHERE id='account-3'",
                 (day_at(now, 0, 9, 2),),
             )
+            if scenario == "many-accounts":
+                for account_id, logged_in in (
+                    ("account-11", day_at(now, -days_since_monday(now), 15, 40)),
+                    ("account-12", day_at(now, 0, 8, 15)),
+                    ("account-14", day_at(now, -1, 11, 30)),
+                ):
+                    db.execute(
+                        "UPDATE staff_account SET last_login_ms=? WHERE id=?",
+                        (logged_in, account_id),
+                    )
             db.execute(
                 "INSERT INTO staff_session (digest, account_id, revision, last_activity_ms,"
                 " expires_ms, persistent, csrf) VALUES (?, ?, 0, ?, ?, 0, 'demo-csrf')",

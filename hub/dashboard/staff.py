@@ -194,6 +194,8 @@ def _login_day(wall_ms: int, now_ms: int, timezone: str) -> tuple[str, str]:
         return "Today", clock(wall_ms, timezone)
     if day == today - timedelta(days=1):
         return "Yesterday", clock(wall_ms, timezone)
+    if today - timedelta(days=6) <= day < today:
+        return day.strftime("%A"), clock(wall_ms, timezone)
     return "", f"{day.strftime('%B')} {day.day}, {day.year}"
 
 
@@ -213,7 +215,10 @@ def _account_summary(person: sqlite3.Row, db: sqlite3.Connection) -> str:
     day, when = _login_day(
         person["last_login_ms"], _clock().wall_ms, installation(db)["timezone"]
     )
-    return f"{role} Last login {day.lower()} at {when}." if day else f"{role} Last login {when}."
+    if not day:
+        return f"{role} Last login {when}."
+    named = day.lower() if day in ("Today", "Yesterday") else day
+    return f"{role} Last login {named} at {when}."
 
 
 def _staff_accounts(db: sqlite3.Connection, you: str) -> list[dict[str, object]]:

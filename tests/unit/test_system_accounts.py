@@ -64,6 +64,9 @@ def test_last_login_reads_like_the_board() -> None:
     assert _last_login(None, now, DETROIT) == "Not yet"
     assert _last_login(at(2026, 11, 12, 9, 2), now, DETROIT) == "Today, 9:02 am"
     assert _last_login(at(2026, 11, 11, 16, 12), now, DETROIT) == "Yesterday, 4:12 pm"
+    assert _last_login(at(2026, 11, 9, 15, 40), now, DETROIT) == "Monday, 3:40 pm"
+    assert _last_login(at(2026, 11, 6, 8, 0), now, DETROIT) == "Friday, 8:00 am"
+    assert _last_login(at(2026, 11, 5, 8, 0), now, DETROIT) == "November 5, 2026"
     assert _last_login(at(2026, 10, 1, 8, 0), now, DETROIT) == "October 1, 2026"
 
 
