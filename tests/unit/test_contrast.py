@@ -112,3 +112,40 @@ def test_shell_focus_rings_stand_out_in_both_themes(theme: str) -> None:
     tokens = _theme(theme)
     for pair in SHELL_EDGE_PAIRS:
         assert _ratio(tokens, pair) >= 3, (theme, pair, _ratio(tokens, pair))
+
+
+COMPONENT_TEXT_PAIRS = (
+    ("color-text-secondary", "color-bg-surface"),
+    ("color-text-primary", "color-bg-muted"),
+    ("color-text-secondary", "color-bg-muted"),
+    ("color-text-brand", "color-bg-surface"),
+    ("color-action-primary-hover", "color-bg-brand-faint"),
+    ("color-text-on-brand", "color-status-danger"),
+    ("color-text-on-brand", "color-action-danger-hover"),
+    ("color-text-on-brand", "color-action-primary-hover"),
+    ("color-status-danger", "color-bg-surface"),
+    ("color-status-warning", "color-bg-surface"),
+    ("color-status-success", "color-bg-surface"),
+    ("color-text-placeholder", "color-bg-surface"),
+    ("color-text-brand-strong", "color-bg-brand-subtle"),
+)
+
+COMPONENT_EDGE_PAIRS = (
+    ("color-border-input", "color-bg-surface"),
+    ("color-action-primary", "color-bg-surface"),
+    ("color-border-focus", "color-bg-surface"),
+)
+
+
+@pytest.mark.parametrize("theme", ["default", "high-contrast"])
+def test_component_text_keeps_aa_contrast_in_both_themes(theme: str) -> None:
+    tokens = _theme(theme)
+    for pair in COMPONENT_TEXT_PAIRS:
+        assert _ratio(tokens, pair) >= 4.5, (theme, pair, _ratio(tokens, pair))
+
+
+@pytest.mark.parametrize("theme", ["default", "high-contrast"])
+def test_field_edges_and_rings_stand_out_in_both_themes(theme: str) -> None:
+    tokens = _theme(theme)
+    for pair in COMPONENT_EDGE_PAIRS:
+        assert _ratio(tokens, pair) >= 3, (theme, pair, _ratio(tokens, pair))
