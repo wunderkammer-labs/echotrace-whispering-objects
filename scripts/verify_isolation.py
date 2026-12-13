@@ -45,6 +45,7 @@ COMMAND_FILES = {
     "scripts/staff_demo_server.py",
     "scripts/verify_isolation.py",
     "scripts/visual-diff.mjs",
+    "scripts/visual-lib.mjs",
     "scripts/visual-seed.mjs",
     "deployment/launch",
     "deployment/echotrace-core.service",

@@ -1,16 +1,21 @@
-import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { chromium } from "@playwright/test";
 import { PNG } from "pngjs";
 
+import {
+  SESSION_COOKIE,
+  TOLERANCE,
+  boardFrom,
+  countDifferences,
+  readManifest,
+  readReference,
+  startServer,
+} from "./visual-lib.mjs";
+
 const PORT = Number(process.env.PORT ?? 8932);
-const RUN_ROOT = "/tmp/et-visual";
-const TOLERANCE = 8;
-const MANIFEST = JSON.parse(
-  readFileSync("tests/visual/reference/manifest.json", "utf8"),
-);
+const MANIFEST = readManifest();
 
 const BOARDS = [
   { id: 98545, scenario: "ready", path: "/" },
@@ -34,126 +39,58 @@ const NOTES = {
   issues: "Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent.",
 };
 
-function boardOf(entry) {
-  const board = MANIFEST.boards.find((item) => item.id === entry.id);
-  if (!board) throw new Error(`Missing reference board ${entry.id}`);
-  return { ...entry, board };
+async function capture(browser, board, path) {
+  const context = await browser.newContext({
+    viewport: { width: board.width, height: board.height },
+    deviceScaleFactor: 1,
+  });
+  await context.addCookies([SESSION_COOKIE]);
+  const page = await context.newPage();
+  await page.goto(`http://127.0.0.1:${PORT}${path}`);
+  await page.waitForLoadState("networkidle");
+  const image = PNG.sync.read(await page.screenshot());
+  await context.close();
+  return image;
 }
 
-async function startServer(scenario, theme) {
-  const root = join(RUN_ROOT, `${scenario}-${theme}`);
-  rmSync(root, { recursive: true, force: true });
-  mkdirSync(root, { recursive: true });
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    const child = spawn(
-      join(process.cwd(), ".venv/bin/python"),
-      [
-        "scripts/staff_demo_server.py",
-        "--root",
-        root,
-        "--port",
-        String(PORT),
-        "--scenario",
-        scenario,
-        "--theme",
-        theme,
-      ],
-      { env: { ...process.env, PYTHONPATH: "." }, stdio: "ignore" },
-    );
-    const alive = await new Promise((resolve) => {
-      const timer = setTimeout(() => resolve(true), 700);
-      child.once("exit", () => {
-        clearTimeout(timer);
-        resolve(false);
+function compare(board, reference, image) {
+  const whole = { x: 0, y: 0, width: reference.width, height: reference.height };
+  const full = countDifferences(reference, image, whole);
+  const chrome = board.width <= 820
+    ? countDifferences(reference, image, { ...whole, height: 64 })
+    : countDifferences(reference, image, { ...whole, width: 240 })
+      + countDifferences(reference, image, {
+        x: 240, y: 0, width: reference.width - 240, height: 64,
       });
-    });
-    if (alive) return child;
-  }
-  throw new Error(`The demo server never started for ${scenario} ${theme}`);
-}
-
-async function waitReady() {
-  const deadline = Date.now() + 15000;
-  while (Date.now() < deadline) {
-    try {
-      await fetch(`http://127.0.0.1:${PORT}/`);
-      return;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    }
-  }
-  throw new Error("The demo server never started");
-}
-
-function diff(reference, capture, box) {
-  let pixels = 0;
-  for (let y = box.y; y < box.y + box.height; y += 1) {
-    for (let x = box.x; x < box.x + box.width; x += 1) {
-      const at = (y * reference.width + x) * 4;
-      const delta = Math.max(
-        Math.abs(reference.data[at] - capture.data[at]),
-        Math.abs(reference.data[at + 1] - capture.data[at + 1]),
-        Math.abs(reference.data[at + 2] - capture.data[at + 2]),
-      );
-      if (delta > TOLERANCE) pixels += 1;
-    }
-  }
-  return pixels;
+  return { full, chrome };
 }
 
 const rows = [];
 const browser = await chromium.launch();
 try {
-  for (const entry of BOARDS.map(boardOf)) {
-    const { board } = entry;
+  for (const entry of BOARDS) {
+    const board = boardFrom(MANIFEST, entry.id);
     const theme = board.theme === "high-contrast" ? "high_contrast" : "default";
-    const server = await startServer(entry.scenario, theme);
+    const stop = await startServer({ port: PORT, scenario: entry.scenario, theme });
     try {
-      await waitReady();
-      const context = await browser.newContext({
-        viewport: { width: board.width, height: board.height },
-        deviceScaleFactor: 1,
-      });
-      await context.addCookies([
-        {
-          name: "echotrace_staff_session",
-          value: "session-1",
-          domain: "127.0.0.1",
-          path: "/",
-        },
-      ]);
-      const page = await context.newPage();
-      await page.goto(`http://127.0.0.1:${PORT}${entry.path}`);
-      await page.waitForLoadState("networkidle");
-      const capture = PNG.sync.read(await page.screenshot());
-      await context.close();
-      const reference = PNG.sync.read(
-        readFileSync(join("tests/visual/reference", board.file)),
-      );
+      const image = await capture(browser, board, entry.path);
       mkdirSync("tests/visual/captures", { recursive: true });
-      const name = `${board.id}-${board.theme}.png`;
-      writeFileSync(join("tests/visual/captures", name), PNG.sync.write(capture));
-      if (reference.width !== capture.width || reference.height !== capture.height) {
-        rows.push({ board, full: null, chrome: null, note: "size mismatch" });
-        continue;
-      }
-      const box = entry.crop
-        ? { x: entry.crop[0], y: entry.crop[1], width: entry.crop[2], height: entry.crop[3] }
-        : { x: 0, y: 0, width: reference.width, height: reference.height };
-      const full = diff(reference, capture, box);
-      const tablet = board.width <= 820;
-      const chrome = entry.crop
-        ? null
-        : tablet
-          ? diff(reference, capture, { x: 0, y: 0, width: reference.width, height: 64 })
-          : diff(reference, capture, { x: 0, y: 0, width: 240, height: reference.height })
-            + diff(reference, capture, {
-                x: 240, y: 0, width: reference.width - 240, height: 64,
-              });
-      const area = entry.area ?? (board.name.startsWith("Issues") ? "issues" : "dashboard");
-      rows.push({ board, scenario: entry.scenario, full, chrome, note: entry.note ?? NOTES[area] });
+      writeFileSync(
+        join("tests/visual/captures", `${board.id}-${board.theme}.png`),
+        PNG.sync.write(image),
+      );
+      const reference = readReference(board);
+      const area = board.name.startsWith("Issues") ? "issues" : "dashboard";
+      const sized = reference.width === image.width && reference.height === image.height;
+      const counts = sized ? compare(board, reference, image) : { full: null, chrome: null };
+      rows.push({
+        board,
+        scenario: entry.scenario,
+        ...counts,
+        note: sized ? NOTES[area] : "size mismatch",
+      });
     } finally {
-      server.kill();
+      await stop();
     }
   }
 } finally {
@@ -167,15 +104,15 @@ const lines = [
   "Playwright chromium, deviceScaleFactor 1, viewport equals the board size.",
   `A pixel counts as different when any channel differs by more than ${TOLERANCE}.`,
   "Chrome means the sidebar column plus the top bar. The Dashboard body is a placeholder until",
-  "phase 8; the Issues body is built. Entries with a crop compare only that region of the board.",
+  "phase 8; the Issues body is built.",
   "",
   "| Board | Theme | Scenario | Viewport | Full px | Chrome px | Notes |",
   "| --- | --- | --- | --- | --- | --- | --- |",
 ];
 for (const row of rows) {
   lines.push(
-    `| ${row.board.id} ${row.board.name} | ${row.board.theme} | ${row.scenario ?? ""} |`
-      + ` ${row.board.width}x${row.board.height} | ${row.full} | ${row.chrome ?? "—"} | ${row.note} |`,
+    `| ${row.board.id} ${row.board.name} | ${row.board.theme} | ${row.scenario} |`
+      + ` ${row.board.width}x${row.board.height} | ${row.full} | ${row.chrome} | ${row.note} |`,
   );
 }
 mkdirSync("tests/visual/differences", { recursive: true });
