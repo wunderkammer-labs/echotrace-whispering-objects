@@ -216,12 +216,12 @@ body:has(.dialog:modal) {
   gap: var(--space-12);
 }
 
-.dialog-title,
-.dialog-body {
+.dialog-title {
   margin: 0;
 }
 
 .dialog-body {
+  margin: 0;
   color: var(--color-text-secondary);
 }
 
@@ -1013,4 +1013,33 @@ button.column-heading {
 [data-staff-theme="high-contrast"] .table-card {
   --chip-border: var(--border-width-focus);
   --table-border: var(--border-width-focus);
+}
+
+.callout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-20) var(--space-16) var(--space-16);
+  border-radius: var(--radius-12);
+  background: var(--color-bg-accent-subtle);
+}
+
+.callout-with-action {
+  align-items: center;
+}
+
+.callout-icon,
+.callout-title {
+  color: var(--color-text-accent);
+}
+
+.callout-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.callout-text p {
+  margin: 0;
 }

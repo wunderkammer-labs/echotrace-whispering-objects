@@ -1,13 +1,19 @@
 {% extends "staff/shell.html" %}
+{% from "staff/macros.html" import callout %}
 {% block title %}Dashboard{% endblock %}
 {% block page %}
 <div class="page-header">
 <h1 class="page-title type-interface-display">Dashboard</h1>
 <p class="page-description type-interface-body-large"
-  >{% if open %}Open since {{ opened_since }}. Everything is running.{% else %}Closed since {{ closed_since }}. Objects are silent and nothing is being logged.{% endif %}</p>
+  >{% if not has_story %}Closed. There is no story yet.{% elif open %}Open since {{ opened_since }}. Everything is running.{% else %}Closed since {{ closed_since }}. Objects are silent and nothing is being logged.{% endif %}</p>
 </div>
 <section class="placeholder" aria-label="Dashboard content">
 <p class="type-interface-body">The dashboard's stats, quick actions and issue rows arrive in phase 8.
 This shell is the placeholder page phase 3a builds.</p>
 </section>
+{% if not story_has_objects %}
+{{ callout("Start with your story",
+  "Add the objects, their whispers and the languages on Story. Visitors hear nothing until you open the exhibit.",
+  action="Open Story", href="/story", class="dashboard-note") }}
+{% endif %}
 {% endblock %}

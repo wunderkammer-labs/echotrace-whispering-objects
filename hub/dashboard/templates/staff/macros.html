@@ -27,6 +27,20 @@
 </div>
 {%- endmacro %}
 
+{% macro callout(title, body, action=None, href=None, class="", attrs={}) -%}
+{%- set classes = ["callout"] + (["callout-with-action"] if action else []) + ([class] if class else []) %}
+<div class="{{ classes | join(' ') }}"{{ attrs | xmlattr }}>
+{{ icon("lightbulb", "icon callout-icon") }}
+<div class="callout-text">
+<p class="callout-title type-interface-body-strong">{{ title }}</p>
+<p class="type-interface-body">{{ body }}</p>
+</div>
+{%- if action %}
+{{ button(action, "secondary", href=href) }}
+{%- endif %}
+</div>
+{%- endmacro %}
+
 {% macro toast_region(toasts=[]) -%}
 <div class="toast-region" aria-live="polite">
 {%- for tone in ["success", "info", "error"] %}<template data-toast="{{ tone }}">{{ toast("", tone) }}</template>{% endfor -%}

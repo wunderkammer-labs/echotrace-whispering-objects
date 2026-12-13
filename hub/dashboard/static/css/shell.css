@@ -360,6 +360,10 @@ body {
   color: var(--color-text-secondary);
 }
 
+.dashboard-note {
+  margin-top: var(--space-40);
+}
+
 .nav-backdrop {
   position: fixed;
   inset: 0;

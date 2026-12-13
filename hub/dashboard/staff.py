@@ -123,6 +123,7 @@ def _state(db: sqlite3.Connection, storage: Path) -> dict[str, object]:
         "issues_summary": summary(rows),
         "all_clear": all_clear(objects),
         "story_has_objects": objects > 0,
+        "has_story": story is not None,
     }
 
 

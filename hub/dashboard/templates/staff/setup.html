@@ -34,11 +34,11 @@
   "Restoring puts everything from this backup on this hub: the story, the objects, the tokens and the staff accounts. The hub restarts, then you log in with an account from the backup.",
   "Restore", "danger", post_to="/setup/restore/confirm", csrf=csrf_token, attrs={"data-open": ""}) %}
 <dl class="restore-facts">
-<dt class="type-interface-body-strong">Story</dt>
+<dt class="type-interface-body">Story</dt>
 <dd class="type-interface-body">{{ facts.story }}</dd>
-<dt class="type-interface-body-strong">Backup made</dt>
+<dt class="type-interface-body">Backup made</dt>
 <dd class="type-interface-body">{{ facts.made }}</dd>
-<dt class="type-interface-body-strong">Software version</dt>
+<dt class="type-interface-body">Software version</dt>
 <dd class="type-interface-body">{{ facts.version }}</dd>
 </dl>
 {% endcall %}

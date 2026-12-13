@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -21,6 +22,45 @@ const MENU_STRIP = { x: 1168, y: 0, width: 272, height: 245 };
 const LIGHT_BEFORE_SIGN_IN = "The pages before sign-in always show the light theme (decided December 13, 2026), so this high contrast board is compared against the light page and differs everywhere.";
 const SETUP_ROUNDING = "The board places the card at y 118 for a centre of 118.5 (the log in board rounds 238.5 up), so the page card sits 1 px lower. The boards also show example typed text; the demo shows empty fields.";
 
+const TEN_DOTS = "lantern-de";
+const typedLogin = (username) => [
+  ["fill", "#field-username", username],
+  ["fill", "#field-password", TEN_DOTS],
+];
+const submitted = (username, password) => [
+  ["fill", "#field-username", username],
+  ["fill", "#field-password", password],
+  ["submit", ".auth-form button[type=submit]"],
+  ["fill", "#field-password", TEN_DOTS],
+];
+const TYPED_LOGIN = typedLogin("dana.reyes");
+const TYPED_CHOOSE = [
+  ["fill", "#field-password", TEN_DOTS],
+  ["fill", "#field-confirm", TEN_DOTS],
+];
+const TYPED_SETUP = [
+  ["fill", "#field-full_name", "Dana Reyes"],
+  ["fill", "#field-email", "dana.reyes@museum.org"],
+  ["fill", "#field-password", TEN_DOTS],
+];
+const BACKUP = "/tmp/et-visual-backup.zip";
+const BACKUP_SCRIPT = `
+import json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as archive:
+    archive.writestr("backup.json", json.dumps({"story": "Story name", "made_ms": 1_793_376_000_000, "version": "2.0.0"}))
+`;
+execFileSync(join(process.cwd(), ".venv/bin/python"), ["-I", "-c", BACKUP_SCRIPT, BACKUP]);
+const RESTORE_CHOSEN = [...TYPED_SETUP, ["upload", "#backup-file", BACKUP]];
+const SETUP_CREATED = [
+  ["fill", "#field-full_name", "Dana Reyes"],
+  ["fill", "#field-email", "dana.reyes@museum.org"],
+  ["fill", "#field-password", "lantern-demo-1"],
+  ["submit", "form[action='/setup'] button[type=submit]"],
+];
+const WELCOME_DARK = "A new account starts in the light theme, so the capture switches to high contrast from the user menu first; that second page load has already shown the welcome toast once, so the toast is absent. Stats and quick actions are phase 8.";
+const LOGGED_OUT_ROUNDING = "The card's centre falls on a half pixel; the board rounds it up and the browser rounds it down, so the page card sits 1 px lower. The board shows the placeholder story name.";
+const RESTORE_NOTE = "The board shows software version 2.1.0, drawn when the hub was 2.1.0; this hub is 2.0.0, so the fixture backup reads 2.0.0. Choosing a file sends it at once, so the setup fields behind the dialog are empty where the board shows them typed. The board places the dialog 11 px below the window's centre; the page centres it, as every other dialog does.";
+
 const BOARDS = [
   { id: 98545, scenario: "ready", path: "/" },
   { id: 253918, scenario: "ready", path: "/" },
@@ -36,12 +76,24 @@ const BOARDS = [
   { id: 254683, scenario: "fix-now", path: "/issues" },
   { id: 652950, scenario: "fix-now", path: "/issues" },
   { id: 653871, scenario: "fix-now", path: "/issues" },
-  { id: 147676, scenario: "ready", path: "/login", signed_in: false, area: "auth" },
-  { id: 255419, scenario: "ready", path: "/login", signed_in: false, area: "auth", note: LIGHT_BEFORE_SIGN_IN },
-  { id: 147822, scenario: "first-login", path: "/choose-password", area: "auth" },
-  { id: 255562, scenario: "first-login", path: "/choose-password", area: "auth" },
-  { id: 601392, scenario: "fresh", path: "/setup", signed_in: false, area: "auth", note: SETUP_ROUNDING },
-  { id: 602201, scenario: "fresh", path: "/setup", signed_in: false, area: "auth", note: LIGHT_BEFORE_SIGN_IN },
+  { id: 147676, scenario: "ready", path: "/login", signed_in: false, area: "auth", steps: TYPED_LOGIN },
+  { id: 255419, scenario: "ready", path: "/login", signed_in: false, area: "auth", steps: TYPED_LOGIN, note: LIGHT_BEFORE_SIGN_IN },
+  { id: 147722, scenario: "ready", path: "/login", signed_in: false, area: "auth", steps: typedLogin("leo.martins") },
+  { id: 255464, scenario: "ready", path: "/login", signed_in: false, area: "auth", steps: typedLogin("leo.martins"), note: LIGHT_BEFORE_SIGN_IN },
+  { id: 147768, scenario: "ready", path: "/login", signed_in: false, area: "auth", steps: submitted("dana.reyes", "wrong-password") },
+  { id: 255509, scenario: "ready", path: "/login", signed_in: false, area: "auth", steps: submitted("dana.reyes", "wrong-password"), note: LIGHT_BEFORE_SIGN_IN },
+  { id: 606551, scenario: "ready", path: "/login?reason=expired", signed_in: false, area: "auth", steps: TYPED_LOGIN, note: LOGGED_OUT_ROUNDING },
+  { id: 606610, scenario: "ready", path: "/login?reason=expired", signed_in: false, area: "auth", steps: TYPED_LOGIN, note: LIGHT_BEFORE_SIGN_IN },
+  { id: 650882, scenario: "ready", path: "/login", signed_in: false, area: "auth", steps: submitted("priya.nair", "lantern-demo-1") },
+  { id: 651953, scenario: "ready", path: "/login", signed_in: false, area: "auth", steps: submitted("priya.nair", "lantern-demo-1"), note: LIGHT_BEFORE_SIGN_IN },
+  { id: 147822, scenario: "first-login", path: "/choose-password", area: "auth", steps: TYPED_CHOOSE },
+  { id: 255562, scenario: "first-login", path: "/choose-password", area: "auth", steps: TYPED_CHOOSE },
+  { id: 601392, scenario: "fresh", path: "/setup", signed_in: false, area: "auth", steps: TYPED_SETUP, note: SETUP_ROUNDING },
+  { id: 602201, scenario: "fresh", path: "/setup", signed_in: false, area: "auth", steps: TYPED_SETUP, note: LIGHT_BEFORE_SIGN_IN },
+  { id: 601725, scenario: "fresh", path: "/setup", signed_in: false, area: "auth", steps: RESTORE_CHOSEN, note: RESTORE_NOTE },
+  { id: 602534, scenario: "fresh", path: "/setup", signed_in: false, area: "auth", steps: RESTORE_CHOSEN, note: LIGHT_BEFORE_SIGN_IN },
+  { id: 601472, scenario: "fresh", path: "/setup", signed_in: false, area: "welcome", steps: SETUP_CREATED },
+  { id: 602281, scenario: "fresh", path: "/setup", signed_in: false, area: "welcome", steps: [...SETUP_CREATED, ["click", ".user-menu"], ["submit", "form[action='/account/theme'] button"]], note: WELCOME_DARK },
   { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
   { id: 254153, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
 ];
@@ -50,23 +102,33 @@ const NOTES = {
   dashboard: "Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder.",
   issues: "Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent.",
   auth: "The boards show the placeholder story name and example typed text (a username and password dots); the demo shows the real story name and empty fields.",
+  welcome: "The Open Exhibit button, stats and quick actions are phase 8; the demo shows the placeholder there, so the Start with your story note sits 248 px higher than on the board. Cropped and lined up, the note differs from the board only in letter smoothing (4,123 pixels).",
   menu: "Only the menu strip (x 1168-1440, y 0-245, the button and the open panel) is compared; the body below is the phase 8 placeholder. The remaining pixels are letter edges and corner pixels, which the design renderer and Chromium draw differently.",
 };
 
-async function capture(browser, board, path, signed_in = true, open_menu = false) {
+async function act(page, [action, selector, value]) {
+  if (action === "fill") await page.fill(selector, value);
+  if (action === "upload") {
+    await Promise.all([page.waitForNavigation(), page.setInputFiles(selector, value)]);
+  }
+  if (action === "click") await page.click(selector);
+  if (action === "submit") await Promise.all([page.waitForNavigation(), page.click(selector)]);
+  await page.waitForLoadState("networkidle");
+}
+
+async function capture(browser, board, entry) {
   const context = await browser.newContext({
     viewport: { width: board.width, height: board.height },
     deviceScaleFactor: 1,
   });
-  if (signed_in) await context.addCookies([SESSION_COOKIE]);
+  if (entry.signed_in !== false) await context.addCookies([SESSION_COOKIE]);
   const page = await context.newPage();
-  await page.goto(`http://127.0.0.1:${PORT}${path}`);
+  await page.goto(`http://127.0.0.1:${PORT}${entry.path}`);
   await page.waitForLoadState("networkidle");
-  if (open_menu) {
-    await page.click(".user-menu");
-    await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(300);
-  }
+  for (const step of entry.steps ?? []) await act(page, step);
+  if (entry.open_menu) await act(page, ["click", ".user-menu"]);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.waitForTimeout(400);
   const image = PNG.sync.read(await page.screenshot());
   await context.close();
   return image;
@@ -104,13 +166,7 @@ try {
     const theme = board.theme === "high-contrast" ? "high_contrast" : "default";
     const stop = await startServer({ port: PORT, scenario: entry.scenario, theme });
     try {
-      const image = await capture(
-        browser,
-        board,
-        entry.path,
-        entry.signed_in !== false,
-        entry.open_menu === true,
-      );
+      const image = await capture(browser, board, entry);
       mkdirSync("tests/visual/captures", { recursive: true });
       writeFileSync(
         join("tests/visual/captures", `${board.id}-${board.theme}.png`),

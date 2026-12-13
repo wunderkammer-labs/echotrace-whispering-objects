@@ -125,13 +125,9 @@ def test_an_empty_hub_has_no_accounts(tmp_path: Path) -> None:
     assert db.execute("SELECT count(*) FROM staff_account").fetchone()[0] == 0
 
 
-def ready_client(tmp_path: Path, password: str = "lantern-demo-1") -> tuple[FlaskClient, Path]:
+def ready_client(tmp_path: Path) -> tuple[FlaskClient, Path]:
     root = tmp_path / "state"
     seed(root, "ready")
-    db = connect(current_database(root))
-    db.execute("UPDATE staff_account SET credential_hash=?", (accounts.hash_password(password),))
-    db.commit()
-    db.close()
     sessions.reset_throttle()
     return application(root).test_client(), root
 
@@ -152,7 +148,7 @@ def activity_kinds(root: Path) -> list[str]:
 
 def test_editing_your_details_keeps_you_logged_in(tmp_path: Path) -> None:
     client, root = ready_client(tmp_path)
-    assert log_in(client, "dana", "lantern-demo-1") == "/"
+    assert log_in(client, "dana.reyes", "lantern-demo-1") == "/"
     db = connect(current_database(root))
     accounts.update_details(
         db, wall_ms=1, account_id="account-1", full_name="Dana R. Reyes", email="d@m.org"
@@ -166,7 +162,7 @@ def test_choosing_a_password_keeps_keep_me_logged_in(tmp_path: Path) -> None:
     db = connect(current_database(root))
     db.execute("UPDATE staff_account SET temporary_password=1 WHERE id='account-1'")
     db.commit()
-    assert log_in(client, "dana", "lantern-demo-1", keep=True) == "/choose-password"
+    assert log_in(client, "dana.reyes", "lantern-demo-1", keep=True) == "/choose-password"
     token = csrf_of(client.get("/choose-password").get_data(as_text=True))
     response = client.post(
         "/choose-password",
@@ -183,10 +179,7 @@ def test_choosing_a_password_keeps_keep_me_logged_in(tmp_path: Path) -> None:
 
 def test_a_deactivated_login_is_refused_and_recorded(tmp_path: Path) -> None:
     client, root = ready_client(tmp_path)
-    db = connect(current_database(root))
-    db.execute("UPDATE staff_account SET active=0 WHERE id='account-2'")
-    db.commit()
-    page = log_in(client, "sam.okafor", "lantern-demo-1")
+    page = log_in(client, "priya.nair", "lantern-demo-1")
     assert "This account is deactivated. Ask an administrator to restore it." in page
     assert activity_kinds(root)[-1] == "login_failed"
 
@@ -234,8 +227,8 @@ def test_logging_out_lands_on_a_plain_login(tmp_path: Path) -> None:
 def test_a_throttled_login_reads_like_a_wrong_password(tmp_path: Path) -> None:
     client, root = ready_client(tmp_path)
     for _ in range(4):
-        log_in(client, "dana", "wrong-password")
-    page = log_in(client, "dana", "lantern-demo-1")
+        log_in(client, "dana.reyes", "wrong-password")
+    page = log_in(client, "dana.reyes", "lantern-demo-1")
     assert "That username and password don’t match. Check them and try again." in page
     assert activity_kinds(root).count("login_failed") == 4
 
@@ -260,7 +253,7 @@ def test_two_session_cookies_are_refused(tmp_path: Path) -> None:
 def test_staff_cookies_use_the_host_prefix(tmp_path: Path) -> None:
     client, _ = ready_client(tmp_path)
     client.get("/login")
-    log_in(client, "dana", "lantern-demo-1", keep=True)
+    log_in(client, "dana.reyes", "lantern-demo-1", keep=True)
     response = client.post("/logout", data={"csrf": "x"})
     for header in response.headers.getlist("Set-Cookie"):
         assert header.startswith("__Host-")
@@ -271,7 +264,7 @@ def test_staff_cookies_use_the_host_prefix(tmp_path: Path) -> None:
 def test_every_form_refuses_a_missing_or_wrong_token(token: str, tmp_path: Path) -> None:
     signed_out, _ = ready_client(tmp_path)
     signed_out.get("/login")
-    form = {"csrf": token, "username": "dana", "password": "lantern-demo-1"}
+    form = {"csrf": token, "username": "dana.reyes", "password": "lantern-demo-1"}
     assert signed_out.post("/login", data=form).status_code == 403
     signed_in, _ = ready_client(tmp_path / "signed-in")
     signed_in.set_cookie(SESSION_COOKIE, DEMO_SESSION)
@@ -286,5 +279,29 @@ def test_every_form_refuses_a_missing_or_wrong_token(token: str, tmp_path: Path)
 def test_a_signed_out_token_does_not_work_once_signed_in(tmp_path: Path) -> None:
     client, _ = ready_client(tmp_path)
     signed_out_token = csrf_of(client.get("/login").get_data(as_text=True))
-    log_in(client, "dana", "lantern-demo-1")
+    log_in(client, "dana.reyes", "lantern-demo-1")
     assert client.post("/logout", data={"csrf": signed_out_token}).status_code == 403
+
+
+def test_a_new_hub_dashboard_starts_with_the_story_note(tmp_path: Path) -> None:
+    client = fresh_client(tmp_path)
+    token = csrf_of(client.get("/setup").get_data(as_text=True))
+    client.post(
+        "/setup",
+        data={
+            "csrf": token,
+            "full_name": "Dana Reyes",
+            "email": "dana@museum.org",
+            "password": "lantern-demo-1",
+        },
+    )
+    page = client.get("/").get_data(as_text=True)
+    assert "Closed. There is no story yet." in page
+    assert "Start with your story" in page
+    assert 'href="/story"' in page
+
+
+def test_the_story_note_goes_once_the_story_has_an_object(tmp_path: Path) -> None:
+    client, _ = ready_client(tmp_path)
+    client.set_cookie(SESSION_COOKIE, DEMO_SESSION)
+    assert "Start with your story" not in client.get("/").get_data(as_text=True)

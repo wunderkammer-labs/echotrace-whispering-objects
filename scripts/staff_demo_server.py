@@ -24,6 +24,19 @@ STORY_NAME = "The Lantern Case"
 OPENED_MS_AGO = 5 * 3_600_000
 DEMO_GENERATION = "00000000-0000-4000-8000-000000000001"
 DEMO_SESSION = "session-1"
+DEMO_PASSWORD = "lantern-demo-1"
+DEMO_CREDENTIAL = (
+    "scrypt$32768$8$1$411bec27bdae3e65fb51a878d3418a9b$299188e8d9699b3d89429881d938c7ca"
+    "848d9c3c8d26c2ad819b633cdcc650738b71cf47b4998ffada46a9666a227404fc2cfccb9742e9da78b"
+    "f6273493a3f96"
+)
+ACCOUNTS = (
+    ("account-1", "dana.reyes", "Dana Reyes", "administrator", 1),
+    ("account-2", "sam.okafor", "Sam Okafor", "administrator", 1),
+    ("account-3", "priya.nair", "Priya Nair", "staff", 0),
+    ("account-4", "leo.martins", "Leo Martins", "staff", 1),
+    ("account-5", "ana.kowalski", "Ana Kowalski", "staff", 0),
+)
 SILENT_MS_AGO = 40 * 60_000
 OBJECTS = ("Lantern Case", "Gallery Clock", "Archivist Desk", "Ship's Wheel", "Sealed Letter")
 SILENT = ("silent/object-1", "object", "not_responding", "fix_now", "object-1")
@@ -72,17 +85,26 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
                     "close" if scenario == "closed" else None,
                 ),
             )
-            db.execute(
-                "INSERT INTO staff_account (id, username, full_name, role, credential_hash, theme,"
-                " temporary_password) VALUES ('account-1', 'dana', 'Dana Reyes', 'administrator',"
-                f" 'not-a-credential', '{theme}', ?)",
-                (1 if scenario == "first-login" else 0,),
-            )
-            db.execute(
-                "INSERT INTO staff_account (id, username, full_name, role, credential_hash, theme)"
-                " VALUES ('account-2', 'sam.okafor', 'Sam Okafor', 'administrator',"
-                f" 'not-a-credential', '{theme}')",
-            )
+            for account_id, username, full_name, role, active in ACCOUNTS:
+                db.execute(
+                    "INSERT INTO staff_account (id, username, full_name, email, role, active,"
+                    " credential_hash, theme, temporary_password)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        account_id,
+                        username,
+                        full_name,
+                        f"{username}@museum.org",
+                        role,
+                        active,
+                        DEMO_CREDENTIAL,
+                        theme,
+                        int(
+                            username == "leo.martins"
+                            or (scenario == "first-login" and account_id == "account-1")
+                        ),
+                    ),
+                )
             db.execute(
                 "INSERT INTO staff_session (digest, account_id, revision, last_activity_ms,"
                 " expires_ms, persistent, csrf) VALUES (?, 'account-1', 0, ?, ?, 0, 'demo-csrf')",

@@ -1,16 +1,10 @@
 {% extends "staff/auth.html" %}
-{% from "staff/macros.html" import icon, field, button %}
+{% from "staff/macros.html" import icon, field, button, callout %}
 {% block title %}Log in{% endblock %}
 {% block card %}
 <h1 class="auth-title type-interface-heading-2">Log in</h1>
 {% if notice %}
-<div class="auth-notice" role="status">
-{{ icon("lightbulb", "icon auth-notice-icon") }}
-<div class="auth-notice-text">
-<p class="auth-notice-title type-interface-body-strong">{{ notice.title }}</p>
-<p class="auth-notice-body type-interface-body">{{ notice.body }}</p>
-</div>
-</div>
+{{ callout(notice.title, notice.body, attrs={"role": "status"}) }}
 {% endif %}
 {% if error %}
 <p class="auth-message type-interface-body" role="alert">{{ icon("circle-x", "icon icon-16 auth-message-icon") }}{{ error }}</p>
