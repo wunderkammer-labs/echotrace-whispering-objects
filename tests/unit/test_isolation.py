@@ -16,6 +16,18 @@ def test_historical_roots_and_commands_are_outside_the_allowlist(path: str) -> N
 
 
 @pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("docs/images/readme/dashboard-normal-day.png", True),
+        ("docs/images/readme/notes.txt", False),
+        ("docs/images/other/dashboard.png", False),
+    ],
+)
+def test_only_readme_screenshots_are_allowed_as_document_images(path: str, expected: bool) -> None:
+    assert allowed(Path(path)) is expected
+
+
+@pytest.mark.parametrize(
     "source",
     ["import content_pack", "import importlib as loader", "__import__('historical')"],
 )

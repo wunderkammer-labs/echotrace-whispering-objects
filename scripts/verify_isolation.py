@@ -98,6 +98,8 @@ def allowed(path: Path) -> bool:
         return path.suffix == ".trace"
     if path.parts[0] in RUNTIME:
         return path.suffix == ".py"
+    if path.is_relative_to("docs/images/readme"):
+        return path.suffix == ".png"
     if path.parts[0] == "docs":
         return path.suffix in {".md", ".json"}
     if path.is_relative_to("assets/branding"):
