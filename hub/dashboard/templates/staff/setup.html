@@ -1,10 +1,10 @@
 {% extends "staff/auth.html" %}
-{% from "staff/macros.html" import icon, field, button %}
+{% from "staff/macros.html" import icon, field, button, dialog %}
 {% block title %}Set up this hub{% endblock %}
 {% block card %}
 <h1 class="auth-title type-interface-heading-2">Set up this hub</h1>
 <p class="auth-lede type-interface-body">Create the administrator account.</p>
-<form class="auth-form" method="post">
+<form class="auth-form" method="post" action="/setup">
 <input type="hidden" name="csrf" value="{{ csrf_token }}">
 {{ field("Full name", "full_name", value=full_name, state=("error" if errors.full_name else None),
   helper=(errors.full_name[0] if errors.full_name else None),
@@ -12,33 +12,27 @@
 {{ field("Email", "email", value=email, state=("error" if errors.email else None),
   helper=(errors.email[0] if errors.email else None),
   attrs=dict(autocomplete="email")) }}
-{{ field("Username", "username", value=username, disabled=True,
-  attrs=dict(autocomplete="username")) }}
-{{ field("Password", "password", type="password", toggle=True,
-  helper=(errors.password[0] if errors.password else "At least 10 characters."),
+{{ field("Username", "username", value=username, disabled=True, attrs={"data-username-from": "field-full_name"}) }}
+{{ field("Password", "password", type="password", toggle=True, hint="At least 10 characters.",
+  helper=(errors.password[0] if errors.password else None),
   state=("error" if errors.password else None),
-  attrs=dict(autocomplete="new-password", **{"data-helper": "At least 10 characters."})) }}
+  attrs=dict(autocomplete="new-password")) }}
 {{ button("Create administrator account", type="submit") }}
 </form>
 <hr class="auth-divider">
 <p class="auth-note type-interface-body">Moving to a replacement hub? Restore the old hub’s backup instead.</p>
 <form class="auth-restore" method="post" action="/setup/restore" enctype="multipart/form-data">
 <input type="hidden" name="csrf" value="{{ csrf_token }}">
-<label class="button button-secondary auth-restore-label" for="backup-file">Restore from a backup</label>
-<input class="visually-hidden" id="backup-file" type="file" name="backup" accept=".zip,application/zip">
+{{ button("Restore from a backup", "secondary", attrs={"data-choose-file": "backup-file"}) }}
+<input id="backup-file" type="file" name="backup" accept=".zip,application/zip" hidden>
 </form>
 {% if restore_error %}
-<p class="auth-message type-interface-body">{{ icon("circle-x", "icon auth-message-icon") }}{{ restore_error }}</p>
+<p class="auth-message type-interface-body" role="alert">{{ icon("circle-x", "icon icon-16 auth-message-icon") }}{{ restore_error }}</p>
 {% endif %}
 {% if facts %}
-<dialog class="dialog" id="restore-dialog" aria-labelledby="restore-dialog-title"
-  aria-describedby="restore-dialog-body">
-<form class="dialog-form" method="post" action="/setup/restore/confirm">
-<input type="hidden" name="csrf" value="{{ csrf_token }}">
-<h2 class="dialog-title type-interface-heading-2" id="restore-dialog-title">Restore this backup?</h2>
-<p class="dialog-body type-interface-body" id="restore-dialog-body">Restoring puts everything from this backup on
-this hub: the story, the objects, the tokens and the staff accounts. The hub restarts, then you log in with an
-account from the backup.</p>
+{% call dialog("restore-dialog", "Restore this backup?",
+  "Restoring puts everything from this backup on this hub: the story, the objects, the tokens and the staff accounts. The hub restarts, then you log in with an account from the backup.",
+  "Restore", "danger", post_to="/setup/restore/confirm", csrf=csrf_token, attrs={"data-open": ""}) %}
 <dl class="restore-facts">
 <dt class="type-interface-body-strong">Story</dt>
 <dd class="type-interface-body">{{ facts.story }}</dd>
@@ -47,13 +41,9 @@ account from the backup.</p>
 <dt class="type-interface-body-strong">Software version</dt>
 <dd class="type-interface-body">{{ facts.version }}</dd>
 </dl>
-<div class="dialog-actions">
-<button class="button button-ghost" type="submit" formmethod="dialog"><span
-  class="type-interface-body-strong">Cancel</span></button>
-<button class="button button-danger" type="submit"><span
-  class="type-interface-body-strong">Restore</span></button>
-</div>
-</form>
-</dialog>
+{% endcall %}
 {% endif %}
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/setup.js') }}"></script>
 {% endblock %}

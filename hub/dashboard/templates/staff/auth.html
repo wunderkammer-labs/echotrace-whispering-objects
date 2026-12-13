@@ -12,7 +12,7 @@
 <body class="auth-body">
 <main class="auth-main" id="main">
 <div class="auth-card">
-<div class="auth-head">
+<div class="auth-brand">
 <img class="auth-logo auth-logo-light" src="{{ url_for('static', filename='icons/logo-light.svg') }}" alt="echotrace">
 <img class="auth-logo auth-logo-contrast" src="{{ url_for('static', filename='icons/logo-high-contrast.svg') }}" alt="echotrace">
 {% if story_name %}<p class="auth-story type-interface-body">{{ story_name }}</p>{% endif %}
@@ -20,7 +20,7 @@
 {% block card %}{% endblock %}
 </div>
 </main>
-<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% include "staff/scripts.html" %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

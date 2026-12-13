@@ -255,6 +255,32 @@ body:has(.dialog:modal) {
   color: var(--color-text-primary);
 }
 
+.field-toggle-wrap {
+  position: relative;
+}
+
+.field-toggle-wrap .field-input {
+  padding-right: var(--space-40);
+}
+
+.field-toggle {
+  position: absolute;
+  top: 50%;
+  right: var(--space-12);
+  transform: translateY(-50%);
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.field-toggle[aria-pressed="false"] .field-toggle-icon:last-child,
+.field-toggle[aria-pressed="true"] .field-toggle-icon:first-child {
+  display: none;
+}
+
 .field-input::placeholder {
   color: var(--color-text-placeholder);
   opacity: 1;

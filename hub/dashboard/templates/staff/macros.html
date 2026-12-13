@@ -34,49 +34,48 @@
 </div>
 {%- endmacro %}
 
-{% macro dialog(id, title, body, action, kind="primary", cancel="Cancel", focus=None, attrs={}) -%}
+{% macro dialog(id, title, body, action, kind="primary", cancel="Cancel", focus=None, post_to=None, csrf=None, attrs={}) -%}
 {%- set content = caller() if caller else "" -%}
 {%- set has_field = ["<input", "<textarea", "<select", "data-select"] | select("in", content) | first -%}
 {%- set focus = focus or ("content" if has_field else "cancel" if kind == "danger" else "action") -%}
 <dialog class="dialog" id="{{ id }}" aria-labelledby="{{ id }}-title" aria-describedby="{{ id }}-body"{{ attrs | xmlattr }}>
-<form class="dialog-form" method="dialog">
+<form class="dialog-form"{% if post_to %} method="post" action="{{ post_to }}"{% else %} method="dialog"{% endif %}>
+{%- if csrf %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endif %}
 <h2 class="dialog-title type-interface-heading-2" id="{{ id }}-title">{{ title }}</h2>
 <p class="dialog-body type-interface-body" id="{{ id }}-body">{{ body }}</p>
 {{- content }}
 <div class="dialog-actions">
-{{- button(cancel, "ghost", type="submit", attrs=dict({"value": "cancel"}, **({"autofocus": ""} if focus == "cancel" else {}))) -}}
+{%- set cancel_attrs = {"value": "cancel"} %}
+{%- if post_to %}{% set _ = cancel_attrs.update({"formmethod": "dialog"}) %}{% endif %}
+{%- if focus == "cancel" %}{% set _ = cancel_attrs.update({"autofocus": ""}) %}{% endif %}
+{{- button(cancel, "ghost", type="submit", attrs=cancel_attrs) -}}
 {{- button(action, kind, type="submit", attrs=dict({"value": "confirm"}, **({"autofocus": ""} if focus == "action" else {}))) -}}
 </div>
 </form>
 </dialog>
 {%- endmacro %}
 
-{% macro field(label, name, value="", helper=None, state=None, placeholder=None, disabled=False, type="text", toggle=False, attrs={}) -%}
+{% macro field(label, name, value="", helper=None, state=None, placeholder=None, disabled=False, type="text", toggle=False, hint=None, attrs={}) -%}
 {%- set field_id = "field-" ~ name -%}
 {%- set icons = {"error": "circle-x", "warning": "triangle-alert"} -%}
+{%- set helper = helper or hint -%}
 <div class="field{% if state %} field-{{ state }}{% endif %}">
 <label class="field-label type-interface-body-strong" for="{{ field_id }}">{{ label }}</label>
-{%- if toggle %}
-<div class="field-toggle-wrap">
+{%- if toggle %}<div class="field-toggle-wrap">{% endif %}
 <input class="field-input type-interface-body" id="{{ field_id }}" name="{{ name }}" type="{{ type }}" value="{{ value }}"
   {%- if placeholder %} placeholder="{{ placeholder }}"{% endif %}
   {%- if helper %} aria-describedby="{{ field_id }}-helper"{% endif %}
   {%- if state == "error" %} aria-invalid="true"{% endif %}
   {%- if disabled %} disabled{% endif %}{{ attrs | xmlattr }}>
+{%- if toggle %}
 <button class="field-toggle" type="button" data-password-toggle aria-pressed="false"
   aria-controls="{{ field_id }}" aria-label="Show password">
 {{ icon("eye", "icon field-toggle-icon") }}{{ icon("eye-off", "icon field-toggle-icon") }}
 </button>
 </div>
-{%- else %}
-<input class="field-input type-interface-body" id="{{ field_id }}" name="{{ name }}" type="{{ type }}" value="{{ value }}"
-  {%- if placeholder %} placeholder="{{ placeholder }}"{% endif %}
-  {%- if helper %} aria-describedby="{{ field_id }}-helper"{% endif %}
-  {%- if state == "error" %} aria-invalid="true"{% endif %}
-  {%- if disabled %} disabled{% endif %}{{ attrs | xmlattr }}>
 {%- endif %}
 {%- if helper %}
-<p class="field-helper type-interface-small" id="{{ field_id }}-helper">
+<p class="field-helper type-interface-small" id="{{ field_id }}-helper"{% if hint %} data-hint="{{ hint }}"{% endif %}>
 {%- if state in icons %}{{ icon(icons[state], "icon field-helper-icon") }}{% endif %}{{ helper }}</p>
 {%- endif %}
 </div>

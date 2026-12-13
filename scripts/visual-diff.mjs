@@ -18,6 +18,9 @@ const PORT = Number(process.env.PORT ?? 8932);
 const MANIFEST = readManifest();
 
 const MENU_STRIP = { x: 1168, y: 0, width: 272, height: 245 };
+const LIGHT_BEFORE_SIGN_IN = "The pages before sign-in always show the light theme (decided December 13, 2026), so this high contrast board is compared against the light page and differs everywhere.";
+const SETUP_ROUNDING = "The board places the card at y 118 for a centre of 118.5 (the log in board rounds 238.5 up), so the page card sits 1 px lower. The boards also show example typed text; the demo shows empty fields.";
+
 const BOARDS = [
   { id: 98545, scenario: "ready", path: "/" },
   { id: 253918, scenario: "ready", path: "/" },
@@ -34,11 +37,11 @@ const BOARDS = [
   { id: 652950, scenario: "fix-now", path: "/issues" },
   { id: 653871, scenario: "fix-now", path: "/issues" },
   { id: 147676, scenario: "ready", path: "/login", signed_in: false, area: "auth" },
-  { id: 255419, scenario: "ready", path: "/login", signed_in: false, area: "auth" },
+  { id: 255419, scenario: "ready", path: "/login", signed_in: false, area: "auth", note: LIGHT_BEFORE_SIGN_IN },
   { id: 147822, scenario: "first-login", path: "/choose-password", area: "auth" },
   { id: 255562, scenario: "first-login", path: "/choose-password", area: "auth" },
-  { id: 601392, scenario: "fresh", path: "/setup", signed_in: false, area: "auth" },
-  { id: 602201, scenario: "fresh", path: "/setup", signed_in: false, area: "auth" },
+  { id: 601392, scenario: "fresh", path: "/setup", signed_in: false, area: "auth", note: SETUP_ROUNDING },
+  { id: 602201, scenario: "fresh", path: "/setup", signed_in: false, area: "auth", note: LIGHT_BEFORE_SIGN_IN },
   { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
   { id: 254153, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
 ];
@@ -123,7 +126,7 @@ try {
         board,
         scenario: entry.scenario,
         ...counts,
-        note: sized ? NOTES[area] : "size mismatch",
+        note: sized ? entry.note ?? NOTES[area] : "size mismatch",
       });
     } finally {
       await stop();
