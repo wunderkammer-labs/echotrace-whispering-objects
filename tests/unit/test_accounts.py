@@ -171,18 +171,27 @@ def test_a_csrf_token_goes_with_each_session(db: sqlite3.Connection) -> None:
     assert not sessions.csrf_matches(row, "not-the-token")
 
 
-def test_failed_logins_are_throttled_per_username_and_address() -> None:
+def test_failed_logins_are_throttled_per_username_and_per_address() -> None:
     sessions.reset_throttle()
-    assert sessions.throttle_delay("dana.reyes", "10.0.0.1") == 0.0
-    sessions.record_failure("Dana.Reyes", "10.0.0.1", 1_000)
-    sessions.record_failure("dana.reyes", "10.0.0.1", 2_000)
-    sessions.record_failure("dana.reyes", "10.0.0.1", 3_000)
-    assert sessions.throttle_delay("dana.reyes", "10.0.0.1") == 0.0
+    for second in (1, 2, 3):
+        sessions.record_failure("Dana.Reyes", "10.0.0.1", second * 1_000)
+    assert not sessions.throttled("dana.reyes", "10.0.0.1", 3_000)
     sessions.record_failure("dana.reyes", "10.0.0.1", 4_000)
-    assert sessions.throttle_delay("dana.reyes", "10.0.0.1") == 1.0
-    assert sessions.throttle_delay("dana.reyes", "10.0.0.2") == 0.0
-    sessions.clear_failures("dana.reyes", "10.0.0.1")
-    assert sessions.throttle_delay("dana.reyes", "10.0.0.1") == 0.0
+    assert sessions.throttled("dana.reyes", "10.0.0.9", 4_500)
+    assert sessions.throttled("sam.okafor", "10.0.0.1", 4_500)
+    assert not sessions.throttled("sam.okafor", "10.0.0.9", 4_500)
+    assert not sessions.throttled("dana.reyes", "10.0.0.1", 5_000)
+    sessions.clear_failures("dana.reyes")
+    assert not sessions.throttled("dana.reyes", "10.0.0.9", 4_500)
+    sessions.reset_throttle()
+
+
+def test_the_throttle_wait_grows_and_is_capped() -> None:
+    sessions.reset_throttle()
+    for second in range(1, 21):
+        sessions.record_failure("dana.reyes", "10.0.0.1", second * 1_000)
+    assert sessions.throttled("dana.reyes", "10.0.0.1", 29_999)
+    assert not sessions.throttled("dana.reyes", "10.0.0.1", 30_000)
     sessions.reset_throttle()
 
 

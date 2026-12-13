@@ -6,10 +6,9 @@ import { PNG } from "pngjs";
 
 export const TOLERANCE = 8;
 export const SESSION_COOKIE = {
-  name: "echotrace_staff_session",
+  name: "__Host-echotrace_staff_session",
   value: "session-1",
-  domain: "127.0.0.1",
-  path: "/",
+  url: "https://127.0.0.1",
 };
 
 const RUN_ROOT = "/tmp/et-visual";

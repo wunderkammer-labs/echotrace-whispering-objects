@@ -1,3 +1,4 @@
+import functools
 import hashlib
 import hmac
 import os
@@ -90,6 +91,16 @@ def password_matches(password: str, stored: str) -> bool:
     except (ValueError, TypeError):
         return False
     return hmac.compare_digest(digest.hex(), digest_hex)
+
+
+@functools.cache
+def _stand_in_hash() -> str:
+    return hash_password(os.urandom(SALT_BYTES).hex())
+
+
+def password_matches_account(password: str, account: sqlite3.Row | None) -> bool:
+    stored = account["credential_hash"] if account is not None else _stand_in_hash()
+    return password_matches(password, stored) and account is not None
 
 
 def check_password(password: str) -> list[str]:

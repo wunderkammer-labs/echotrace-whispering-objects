@@ -11,7 +11,7 @@ THROTTLE_FREE_ATTEMPTS = 3
 THROTTLE_DELAY_CAP_S = 10
 
 _lock = threading.Lock()
-_failures: dict[tuple[str, str], list[int]] = {}
+_failures: dict[str, list[int]] = {}
 
 
 def digest_of(cookie: str) -> str:
@@ -76,25 +76,39 @@ def csrf_matches(row: sqlite3.Row, token: str) -> bool:
     return bool(token) and hmac.compare_digest(row["csrf"], token)
 
 
-def throttle_delay(username: str, address: str) -> float:
+def _keys(username: str, address: str) -> tuple[str, str]:
+    return (f"username:{username.lower()}", f"address:{address}")
+
+
+def _recent(key: str, wall_ms: int) -> list[int]:
+    return [hit for hit in _failures.get(key, []) if wall_ms - hit <= THROTTLE_WINDOW_MS]
+
+
+def _wait_ms(hits: list[int]) -> int:
+    extra = len(hits) - THROTTLE_FREE_ATTEMPTS
+    return min(extra, THROTTLE_DELAY_CAP_S) * 1000 if extra > 0 else 0
+
+
+def throttled(username: str, address: str, wall_ms: int) -> bool:
     with _lock:
-        hits = _failures.get((username.lower(), address), [])
-    if len(hits) <= THROTTLE_FREE_ATTEMPTS:
-        return 0.0
-    return min(float(len(hits) - THROTTLE_FREE_ATTEMPTS), float(THROTTLE_DELAY_CAP_S))
+        for key in _keys(username, address):
+            hits = _recent(key, wall_ms)
+            if hits and wall_ms < hits[-1] + _wait_ms(hits):
+                return True
+    return False
 
 
 def record_failure(username: str, address: str, wall_ms: int) -> None:
     with _lock:
-        old = _failures.get((username.lower(), address), [])
-        hits = [hit for hit in old if wall_ms - hit <= THROTTLE_WINDOW_MS]
-        hits.append(wall_ms)
-        _failures[(username.lower(), address)] = hits
+        for key in [key for key in _failures if not _recent(key, wall_ms)]:
+            del _failures[key]
+        for key in _keys(username, address):
+            _failures[key] = [*_recent(key, wall_ms), wall_ms]
 
 
-def clear_failures(username: str, address: str) -> None:
+def clear_failures(username: str) -> None:
     with _lock:
-        _failures.pop((username.lower(), address), None)
+        _failures.pop(_keys(username, "")[0], None)
 
 
 def reset_throttle() -> None:

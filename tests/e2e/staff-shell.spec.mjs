@@ -46,10 +46,9 @@ async function waitReady(target) {
 async function open(page, target, path, theme = "default") {
   await page.context().addCookies([
     {
-      name: "echotrace_staff_session",
+      name: "__Host-echotrace_staff_session",
       value: "session-1",
-      domain: "127.0.0.1",
-      path: "/",
+      url: "https://127.0.0.1",
     },
   ]);
   await page.goto(`http://127.0.0.1:${target}${path}`);

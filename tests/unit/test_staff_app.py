@@ -52,7 +52,7 @@ def test_an_expired_session_is_refused(state_root: Path) -> None:
     assert response.status_code == 302
     assert "reason=expired" in response.headers["Location"]
     cookies = response.headers.getlist("Set-Cookie")
-    assert any("echotrace_staff_returning" in line for line in cookies)
+    assert any("__Host-echotrace_staff_returning" in line for line in cookies)
 
 
 def test_a_stored_digest_is_not_a_session(state_root: Path) -> None:

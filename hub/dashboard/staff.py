@@ -23,10 +23,10 @@ from hub.services.restore import (
 from hub.services.time import Moment
 from hub.services.visits import installation
 
-SESSION_COOKIE = "echotrace_staff_session"
-CSRF_COOKIE = "echotrace_staff_csrf"
-RETURNING_COOKIE = "echotrace_staff_returning"
-WELCOME_COOKIE = "echotrace_staff_welcome"
+SESSION_COOKIE = "__Host-echotrace_staff_session"
+CSRF_COOKIE = "__Host-echotrace_staff_csrf"
+RETURNING_COOKIE = "__Host-echotrace_staff_returning"
+WELCOME_COOKIE = "__Host-echotrace_staff_welcome"
 SETUP_PATHS = ("/setup", "/setup/restore", "/setup/restore/confirm")
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
 ROLE_LABEL = {"administrator": "Administrator", "staff": "Staff"}
@@ -138,6 +138,10 @@ def _set_cookie(response: Response, name: str, value: str, *, max_age: int | Non
     )
 
 
+def _clear_cookie(response: Response, name: str) -> None:
+    response.delete_cookie(name, path="/", secure=True, httponly=True, samesite="Lax")
+
+
 def _session_cookie(response: Response, cookie: str, *, persistent: bool = False) -> None:
     _set_cookie(
         response,
@@ -145,6 +149,11 @@ def _session_cookie(response: Response, cookie: str, *, persistent: bool = False
         cookie,
         max_age=sessions.ABSOLUTE_MS // 1000 if persistent else None,
     )
+
+
+def _session_value() -> str:
+    values = request.cookies.getlist(SESSION_COOKIE)
+    return values[0] if len(values) == 1 else ""
 
 
 def _csrf_token() -> tuple[str, bool]:
@@ -186,7 +195,7 @@ def application(state_root: Path) -> Flask:
         if path in SETUP_PATHS:
             return redirect("/")
         g.story_name = _story_name(db)
-        cookie = request.cookies.get(SESSION_COOKIE, "")
+        cookie = _session_value()
         expired = _expired_username(db, cookie, now)
         row = sessions.signed_in(db, cookie, now)
         g.account = row
@@ -248,7 +257,7 @@ def application(state_root: Path) -> Flask:
             render_template("staff/dashboard.html", active="dashboard"), mimetype="text/html"
         )
         if request.cookies.get(WELCOME_COOKIE):
-            response.delete_cookie(WELCOME_COOKIE, path="/")
+            _clear_cookie(response, WELCOME_COOKIE)
         return response
 
     @app.get("/issues")
@@ -287,13 +296,13 @@ def application(state_root: Path) -> Flask:
         password = request.form.get("password") or ""
         keep = request.form.get("keep") == "on"
         address = request.remote_addr or ""
-        delay = sessions.throttle_delay(username, address)
-        if delay:
-            time.sleep(delay)
+        if sessions.throttled(username, address, now):
+            return _login_response(error=LOGIN_MISMATCH, username=username, keep=keep)
         account = accounts.by_username(db, username)
-        if account is None or not accounts.password_matches(password, account["credential_hash"]):
+        matched = accounts.password_matches_account(password, account)
+        if account is None or not matched:
+            sessions.record_failure(username, address, now)
             if account is not None:
-                sessions.record_failure(username, address, now)
                 log_activity(db, now, "login_failed", {"account": account["id"]})
                 db.commit()
             return _login_response(error=LOGIN_MISMATCH, username=username, keep=keep)
@@ -302,7 +311,7 @@ def application(state_root: Path) -> Flask:
             db.commit()
             return _login_response(error=LOGIN_DEACTIVATED, username=username, keep=keep)
         with mutation(db):
-            sessions.clear_failures(username, address)
+            sessions.clear_failures(username)
             cookie = sessions.new_session(
                 db,
                 wall_ms=now,
@@ -314,17 +323,17 @@ def application(state_root: Path) -> Flask:
             log_activity(db, now, "login", {"account": account["id"]}, actor_id=account["id"])
         response = redirect("/choose-password" if account["temporary_password"] else "/")
         _session_cookie(response, cookie, persistent=keep)
-        response.delete_cookie(RETURNING_COOKIE, path="/")
-        response.delete_cookie(CSRF_COOKIE, path="/")
+        _clear_cookie(response, RETURNING_COOKIE)
+        _clear_cookie(response, CSRF_COOKIE)
         return response
 
     @app.post("/logout")
     def logout() -> Response:
         db = g.db
-        sessions.sign_out(db, request.cookies.get(SESSION_COOKIE, ""))
+        sessions.sign_out(db, _session_value())
         db.commit()
         response = redirect("/login")
-        response.delete_cookie(SESSION_COOKIE, path="/")
+        _clear_cookie(response, SESSION_COOKIE)
         return response
 
     @app.post("/account/theme")
@@ -416,7 +425,7 @@ def application(state_root: Path) -> Flask:
         response = redirect("/")
         _session_cookie(response, cookie)
         _set_cookie(response, WELCOME_COOKIE, "1", max_age=60)
-        response.delete_cookie(CSRF_COOKIE, path="/")
+        _clear_cookie(response, CSRF_COOKIE)
         return response
 
     @app.post("/setup/restore")
@@ -489,7 +498,7 @@ def application(state_root: Path) -> Flask:
         if fresh:
             _set_cookie(response, CSRF_COOKIE, token)
         if prefill:
-            response.delete_cookie(RETURNING_COOKIE, path="/")
+            _clear_cookie(response, RETURNING_COOKIE)
         return response
 
     def _choose_response(

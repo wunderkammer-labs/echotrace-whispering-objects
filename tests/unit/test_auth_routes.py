@@ -1,6 +1,7 @@
 import io
 import json
 import re
+import time
 import zipfile
 from pathlib import Path
 
@@ -228,3 +229,39 @@ def test_logging_out_lands_on_a_plain_login(tmp_path: Path) -> None:
     client.set_cookie(SESSION_COOKIE, DEMO_SESSION)
     response = client.post("/logout", data={"csrf": "demo-csrf"})
     assert response.headers["Location"] == "/login"
+
+
+def test_a_throttled_login_reads_like_a_wrong_password(tmp_path: Path) -> None:
+    client, root = ready_client(tmp_path)
+    for _ in range(4):
+        log_in(client, "dana", "wrong-password")
+    page = log_in(client, "dana", "lantern-demo-1")
+    assert "That username and password don’t match. Check them and try again." in page
+    assert activity_kinds(root).count("login_failed") == 4
+
+
+def test_unknown_usernames_are_throttled_but_not_recorded(tmp_path: Path) -> None:
+    client, root = ready_client(tmp_path)
+    for _ in range(4):
+        log_in(client, "nobody", "wrong-password")
+    assert sessions.throttled("nobody", "127.0.0.1", int(time.time() * 1000))
+    assert "login_failed" not in activity_kinds(root)
+
+
+def test_two_session_cookies_are_refused(tmp_path: Path) -> None:
+    _, root = ready_client(tmp_path)
+    client = application(root).test_client(use_cookies=False)
+    one = f"{SESSION_COOKIE}={DEMO_SESSION}"
+    assert client.get("/", headers={"Cookie": one}).status_code == 200
+    response = client.get("/", headers={"Cookie": f"{one}; {SESSION_COOKIE}=other"})
+    assert response.headers["Location"] == "/login"
+
+
+def test_staff_cookies_use_the_host_prefix(tmp_path: Path) -> None:
+    client, _ = ready_client(tmp_path)
+    client.get("/login")
+    log_in(client, "dana", "lantern-demo-1", keep=True)
+    response = client.post("/logout", data={"csrf": "x"})
+    for header in response.headers.getlist("Set-Cookie"):
+        assert header.startswith("__Host-")
+        assert "Secure" in header and "Path=/" in header and "Domain" not in header
