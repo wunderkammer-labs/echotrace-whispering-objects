@@ -1,0 +1,59 @@
+{% extends "staff/auth.html" %}
+{% from "staff/macros.html" import icon, field, button %}
+{% block title %}Set up this hub{% endblock %}
+{% block card %}
+<h1 class="auth-title type-interface-heading-2">Set up this hub</h1>
+<p class="auth-lede type-interface-body">Create the administrator account.</p>
+<form class="auth-form" method="post">
+<input type="hidden" name="csrf" value="{{ csrf_token }}">
+{{ field("Full name", "full_name", state=("error" if errors.full_name else None),
+  helper=(errors.full_name[0] if errors.full_name else None),
+  attrs=dict(autocomplete="name")) }}
+{{ field("Email", "email", state=("error" if errors.email else None),
+  helper=(errors.email[0] if errors.email else None),
+  attrs=dict(autocomplete="email")) }}
+{{ field("Username", "username", value=username, disabled=True,
+  attrs=dict(autocomplete="username")) }}
+{{ field("Password", "password", type="password", toggle=True,
+  helper=(errors.password[0] if errors.password else "At least 10 characters."),
+  state=("error" if errors.password else None),
+  attrs=dict(autocomplete="new-password", **{"data-helper": "At least 10 characters."})) }}
+{{ button("Create administrator account", type="submit") }}
+</form>
+<hr class="auth-divider">
+<p class="auth-note type-interface-body">Moving to a replacement hub? Restore the old hub's backup instead.</p>
+<form class="auth-restore" method="post" action="/setup/restore" enctype="multipart/form-data">
+<input type="hidden" name="csrf" value="{{ csrf_token }}">
+<label class="button button-secondary auth-restore-label" for="backup-file">Restore from a backup</label>
+<input class="visually-hidden" id="backup-file" type="file" name="backup" accept=".zip,application/zip">
+</form>
+{% if restore_error %}
+<p class="auth-message type-interface-body">{{ icon("circle-x", "icon auth-message-icon") }}{{ restore_error }}</p>
+{% endif %}
+{% if facts %}
+<dialog class="dialog" id="restore-dialog" aria-labelledby="restore-dialog-title"
+  aria-describedby="restore-dialog-body">
+<form class="dialog-form" method="post" action="/setup/restore/confirm">
+<input type="hidden" name="csrf" value="{{ csrf_token }}">
+<h2 class="dialog-title type-interface-heading-2" id="restore-dialog-title">Restore this backup?</h2>
+<p class="dialog-body type-interface-body" id="restore-dialog-body">Restoring puts everything from this backup on
+this hub: the story, the objects, the tokens and the staff accounts. The hub restarts, then you log in with an
+account from the backup.</p>
+<dl class="restore-facts">
+<dt class="type-interface-body-strong">Story</dt>
+<dd class="type-interface-body">{{ facts.story }}</dd>
+<dt class="type-interface-body-strong">Backup made</dt>
+<dd class="type-interface-body">{{ facts.made }}</dd>
+<dt class="type-interface-body-strong">Software version</dt>
+<dd class="type-interface-body">{{ facts.version }}</dd>
+</dl>
+<div class="dialog-actions">
+<button class="button button-ghost" type="submit" formmethod="dialog"><span
+  class="type-interface-body-strong">Cancel</span></button>
+<button class="button button-danger" type="submit"><span
+  class="type-interface-body-strong">Restore</span></button>
+</div>
+</form>
+</dialog>
+{% endif %}
+{% endblock %}

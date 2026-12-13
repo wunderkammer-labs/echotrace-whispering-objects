@@ -19,6 +19,7 @@ RUNTIME_IMPORTS = {
     "sounddevice",
     "vl53l1x",
     "weasyprint",
+    "werkzeug",
 }
 DYNAMIC_MODULES = {"ctypes", "importlib", "runpy", "zipimport"}
 ROOT_FILES = {

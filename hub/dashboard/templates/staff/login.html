@@ -1,0 +1,27 @@
+{% extends "staff/auth.html" %}
+{% from "staff/macros.html" import icon, field, button %}
+{% block title %}Log in{% endblock %}
+{% block card %}
+<h1 class="auth-title type-interface-heading-2">Log in</h1>
+{% if notice %}
+<div class="auth-notice" role="status">
+<p class="auth-notice-title type-interface-body-strong">{{ notice.title }}</p>
+<p class="auth-notice-body type-interface-body">{{ notice.body }}</p>
+</div>
+{% endif %}
+{% if error %}
+<p class="auth-message type-interface-body">{{ icon("circle-x", "icon auth-message-icon") }}{{ error }}</p>
+{% endif %}
+<form class="auth-form" method="post">
+<input type="hidden" name="csrf" value="{{ csrf_token }}">
+{{ field("Username", "username", value=username, attrs=dict(autocomplete="username")) }}
+{{ field("Password", "password", type="password", toggle=True, attrs=dict(autocomplete="current-password")) }}
+<label class="auth-check type-interface-body">
+<input type="checkbox" name="keep" value="on"{% if keep %} checked{% endif %}>
+<span>Keep me logged in</span>
+</label>
+{{ button("Log in", type="submit") }}
+</form>
+<hr class="auth-divider">
+<p class="auth-forgot type-interface-body">Forgot your password? Ask an administrator: {{ admins }}.</p>
+{% endblock %}

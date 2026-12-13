@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-staff-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Log in{% endblock %} · echotrace</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="auth-body">
+<main class="auth-main" id="main">
+<div class="auth-card">
+<div class="auth-head">
+<img class="auth-logo auth-logo-light" src="{{ url_for('static', filename='icons/logo-light.svg') }}" alt="echotrace">
+<img class="auth-logo auth-logo-contrast" src="{{ url_for('static', filename='icons/logo-high-contrast.svg') }}" alt="echotrace">
+{% if story_name %}<p class="auth-story type-interface-body">{{ story_name | upper }}</p>{% endif %}
+</div>
+{% block card %}{% endblock %}
+</div>
+</main>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,26 +1,45 @@
 import os
+import secrets
 import shutil
 import sqlite3
 import time
-from hashlib import sha256
 from pathlib import Path
 
-from flask import Flask, Response, g, jsonify, render_template, request
+from flask import Flask, g, jsonify, redirect, render_template, request
+from werkzeug import Response
 
-from hub.db.store import connect
+from hub.db.store import connect, mutation
+from hub.services import accounts, sessions
+from hub.services.activity import log_activity
 from hub.services.generation import Generations
 from hub.services.issue_rows import Context, all_clear, clock, describe, summary
 from hub.services.issues import badge, open_issues
+from hub.services.restore import (
+    RESTORE_FAILED_MESSAGE,
+    RestoreRefused,
+    inspect_backup,
+    refused_message,
+)
 from hub.services.time import Moment
 from hub.services.visits import installation
 
 SESSION_COOKIE = "echotrace_staff_session"
+CSRF_COOKIE = "echotrace_staff_csrf"
+RETURNING_COOKIE = "echotrace_staff_returning"
+SETUP_PATHS = ("/setup", "/setup/restore", "/setup/restore/confirm")
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
 ICON_BY_LEVEL = {
     "ready": "circle-check",
     "check_today": "triangle-alert",
     "fix_now": "circle-x",
 }
+
+LOGIN_MISMATCH = "That username and password don't match. Check them and try again."
+LOGIN_DEACTIVATED = "This account has been deactivated. Ask an administrator to restore it."
+LOGGED_OUT_TITLE = "You were logged out"
+LOGGED_OUT_BODY = (
+    "Nothing happened for 30 minutes, so the dashboard logged you out. Log in to carry on."
+)
 
 NAV = (
     (None, (("dashboard", "Dashboard", "layout-dashboard", "/"),)),
@@ -50,24 +69,7 @@ def _clock() -> Moment:
 
 
 def session_digest(cookie: str) -> str:
-    return sha256(cookie.encode()).hexdigest()
-
-
-def _account(db: sqlite3.Connection) -> tuple[str, str] | None:
-    cookie = request.cookies.get(SESSION_COOKIE, "")
-    if not cookie:
-        return None
-    row = db.execute(
-        """
-        SELECT a.full_name, a.theme, s.expires_ms
-        FROM staff_session s JOIN staff_account a ON a.id=s.account_id
-        WHERE s.digest=? AND a.active=1 AND s.revision=a.revision
-        """,
-        (session_digest(cookie),),
-    ).fetchone()
-    if row is None or row["expires_ms"] < _clock().wall_ms:
-        return None
-    return row["full_name"], row["theme"]
+    return sessions.digest_of(cookie)
 
 
 def current_database(state_root: Path) -> Path:
@@ -118,38 +120,109 @@ def _state(db: sqlite3.Connection, storage: Path) -> dict[str, object]:
         "issue_rows": rows,
         "issues_summary": summary(rows),
         "all_clear": all_clear(objects),
+        "story_has_objects": objects > 0,
     }
+
+
+def _joined_names(names: list[str]) -> str:
+    if len(names) < 2:
+        return " ".join(names)
+    return f"{', '.join(names[:-1])} or {names[-1]}"
+
+
+def _set_cookie(response: Response, name: str, value: str, *, max_age: int | None = None) -> None:
+    response.set_cookie(
+        name, value, max_age=max_age, httponly=True, secure=True, samesite="Lax", path="/"
+    )
+
+
+def _session_cookie(response: Response, cookie: str, *, persistent: bool = False) -> None:
+    _set_cookie(
+        response,
+        SESSION_COOKIE,
+        cookie,
+        max_age=sessions.ABSOLUTE_MS // 1000 if persistent else None,
+    )
+
+
+def _csrf_token() -> tuple[str, bool]:
+    token = request.cookies.get(CSRF_COOKIE, "")
+    if not token:
+        return secrets.token_urlsafe(32), True
+    return token, False
+
+
+def _csrf_ok() -> bool:
+    token = request.form.get("csrf", "")
+    return bool(token) and secrets.compare_digest(token, request.cookies.get(CSRF_COOKIE, ""))
 
 
 def application(state_root: Path) -> Flask:
     app = Flask(__name__, static_folder="static", template_folder="templates")
 
     @app.before_request
-    def load_state() -> Response | None:
+    def load_state() -> Response | tuple[Response, int] | None:
         try:
             if Generations(state_root).journal.exists():
                 return Response(status=503)
-            db = connect(current_database(state_root), readonly=True)
+            db = connect(current_database(state_root))
         except (FileNotFoundError, ValueError):
             return Response(status=503)
-        try:
-            account = _account(db)
-            if account is None:
-                return Response("Not signed in", status=401)
-            g.account = account
-            g.state = _state(db, current_database(state_root).parent)
-        finally:
-            db.close()
+        g.db = db
+        now = _clock().wall_ms
+        path = request.path
+        if path.startswith("/static"):
+            return None
+        if accounts.account_count(db) == 0:
+            return None if path in SETUP_PATHS else redirect("/setup")
+        g.story_name = _story_name(db)
+        cookie = request.cookies.get(SESSION_COOKIE, "")
+        expired = _expired_username(db, cookie, now)
+        row = sessions.signed_in(db, cookie, now)
+        g.account = row
+        if row is None:
+            if path.startswith("/api/"):
+                return jsonify({"error": "not signed in"}), 401
+            if path == "/login":
+                return None
+            response = redirect("/login?reason=expired" if expired else "/login")
+            if expired:
+                _set_cookie(response, RETURNING_COOKIE, expired, max_age=300)
+            return response
+        if row["temporary_password"] and path != "/choose-password":
+            return redirect("/choose-password")
+        if request.method == "POST" and not sessions.csrf_matches(
+            row, request.form.get("csrf", "")
+        ):
+            return Response("CSRF token missing.", status=403)
+        g.state = _state(db, current_database(state_root).parent)
+        if request.method == "GET" and not path.startswith("/api/"):
+            sessions.touch(db, cookie, now)
         return None
+
+    @app.teardown_request
+    def close_db(_error: BaseException | None) -> None:
+        db = g.pop("db", None)
+        if db is not None:
+            db.close()
 
     @app.context_processor
     def shell_state() -> dict[str, object]:
+        row = g.get("account")
+        theme = THEME_BY_ACCOUNT[row["theme"]] if row else "default"
+        toasts: list[tuple[str, str]] = []
+        if row and request.args.get("welcome"):
+            toasts.append(
+                (f"Welcome, {row['full_name'].split()[0]}. Your account is ready.", "success")
+            )
         return {
-            "account": g.account,
-            "theme": THEME_BY_ACCOUNT[g.account[1]],
+            "account": row,
+            "theme": theme,
+            "story_name": g.get("story_name", ""),
             "nav_main": NAV[:-1],
             "nav_bottom": NAV[-1:],
-            **g.state,
+            "toasts": toasts,
+            **(g.get("state") or {}),
         }
 
     @app.get("/")
@@ -169,6 +242,260 @@ def application(state_root: Path) -> Flask:
                 "issues_html": render_template("staff/issue_list.html"),
             }
         )
+
+    @app.get("/login")
+    def login_page() -> Response:
+        if g.account is not None:
+            return redirect("/")
+        notice = (
+            {"title": LOGGED_OUT_TITLE, "body": LOGGED_OUT_BODY}
+            if request.args.get("reason") == "expired"
+            else None
+        )
+        returning = request.cookies.get(RETURNING_COOKIE, "")
+        return _login_response(notice=notice, username=returning, prefill=True)
+
+    @app.post("/login")
+    def login_submit() -> Response:
+        if not _csrf_ok():
+            return Response("CSRF token missing.", status=403)
+        db = g.db
+        now = _clock().wall_ms
+        username = (request.form.get("username") or "").strip().lower()
+        password = request.form.get("password") or ""
+        keep = request.form.get("keep") == "on"
+        address = request.remote_addr or ""
+        delay = sessions.throttle_delay(username, address)
+        if delay:
+            time.sleep(delay)
+        account = accounts.by_username(db, username)
+        if account is None or not accounts.password_matches(password, account["credential_hash"]):
+            if account is not None:
+                sessions.record_failure(username, address, now)
+                log_activity(db, now, "login_failed", {"account": account["id"]})
+                db.commit()
+            return _login_response(error=LOGIN_MISMATCH, username=username, keep=keep)
+        if not account["active"]:
+            return _login_response(error=LOGIN_DEACTIVATED, username=username, keep=keep)
+        with mutation(db):
+            sessions.clear_failures(username, address)
+            cookie = sessions.new_session(
+                db,
+                wall_ms=now,
+                account_id=account["id"],
+                revision=account["revision"],
+                persistent=keep,
+            )
+            db.execute("UPDATE staff_account SET last_login_ms=? WHERE id=?", (now, account["id"]))
+            log_activity(db, now, "login", {"account": account["id"]}, actor_id=account["id"])
+        response = redirect("/choose-password" if account["temporary_password"] else "/")
+        _session_cookie(response, cookie, persistent=keep)
+        response.delete_cookie(RETURNING_COOKIE, path="/")
+        response.delete_cookie(CSRF_COOKIE, path="/")
+        return response
+
+    @app.post("/logout")
+    def logout() -> Response:
+        db = g.db
+        sessions.sign_out(db, request.cookies.get(SESSION_COOKIE, ""))
+        db.commit()
+        response = redirect("/login?reason=signed_out")
+        response.delete_cookie(SESSION_COOKIE, path="/")
+        return response
+
+    @app.get("/choose-password")
+    def choose_page() -> Response:
+        if g.account is None:
+            return redirect("/login")
+        if not g.account["temporary_password"]:
+            return redirect("/")
+        return _choose_response()
+
+    @app.post("/choose-password")
+    def choose_submit() -> Response:
+        row = g.account
+        if row is None or not row["temporary_password"]:
+            return redirect("/")
+        if not sessions.csrf_matches(row, request.form.get("csrf", "")):
+            return Response("CSRF token missing.", status=403)
+        db = g.db
+        now = _clock().wall_ms
+        password = request.form.get("password") or ""
+        confirm = request.form.get("confirm") or ""
+        password_errors = accounts.check_password(password)
+        confirm_errors = [] if password == confirm else ["Type the same password twice."]
+        if password_errors or confirm_errors:
+            return _choose_response(password_errors, confirm_errors)
+        with mutation(db):
+            accounts.change_password(
+                db,
+                wall_ms=now,
+                account_id=row["id"],
+                password=password,
+                kind="password_changed",
+                actor_id=row["id"],
+            )
+            cookie = sessions.new_session(
+                db,
+                wall_ms=now,
+                account_id=row["id"],
+                revision=row["revision"] + 1,
+                persistent=False,
+            )
+        response = redirect("/")
+        _session_cookie(response, cookie)
+        return response
+
+    @app.get("/setup")
+    def setup_page() -> Response:
+        return _setup_response()
+
+    @app.post("/setup")
+    def setup_submit() -> Response:
+        if not _csrf_ok():
+            return Response("CSRF token missing.", status=403)
+        db = g.db
+        now = _clock().wall_ms
+        full_name = request.form.get("full_name") or ""
+        email = request.form.get("email") or ""
+        password = request.form.get("password") or ""
+        errors = {
+            "full_name": accounts.check_full_name(full_name),
+            "email": accounts.check_email(email),
+            "password": accounts.check_password(password),
+        }
+        if any(errors.values()):
+            return _setup_response(errors=errors, username=full_name)
+        cookie: str | None = None
+        with mutation(db):
+            if accounts.account_count(db):
+                return redirect("/")
+            account_id = accounts.create_account(
+                db,
+                wall_ms=now,
+                full_name=full_name,
+                email=email,
+                role="administrator",
+                password=password,
+            )
+            cookie = sessions.new_session(
+                db,
+                wall_ms=now,
+                account_id=account_id,
+                revision=0,
+                persistent=False,
+            )
+        response = redirect("/?welcome=1")
+        _session_cookie(response, cookie)
+        response.delete_cookie(CSRF_COOKIE, path="/")
+        return response
+
+    @app.post("/setup/restore")
+    def restore_inspect() -> Response:
+        if not _csrf_ok():
+            return Response("CSRF token missing.", status=403)
+        upload = request.files.get("backup")
+        try:
+            facts = inspect_backup(upload.read() if upload is not None else b"")
+        except RestoreRefused as refused:
+            return _setup_response(
+                restore_error=refused_message(refused.reason, refused.backup_version)
+            )
+        return _setup_response(facts=facts)
+
+    @app.post("/setup/restore/confirm")
+    def restore_confirm() -> Response:
+        if not _csrf_ok():
+            return Response("CSRF token missing.", status=403)
+        return _setup_response(restore_error=RESTORE_FAILED_MESSAGE)
+
+    def _story_name(db: sqlite3.Connection) -> str:
+        try:
+            hub = installation(db)
+        except ValueError:
+            return ""
+        row = db.execute("SELECT name FROM story WHERE id=?", (hub["story_id"],)).fetchone()
+        return row["name"] if row else ""
+
+    def _expired_username(db: sqlite3.Connection, cookie: str, now: int) -> str:
+        if not cookie:
+            return ""
+        row = db.execute(
+            "SELECT a.username, s.expires_ms, s.last_activity_ms, s.persistent"
+            " FROM staff_session s JOIN staff_account a ON a.id=s.account_id"
+            " WHERE s.digest=? AND a.active=1",
+            (sessions.digest_of(cookie),),
+        ).fetchone()
+        if row is None:
+            return ""
+        limit = (
+            row["expires_ms"]
+            if row["persistent"]
+            else row["last_activity_ms"] + sessions.IDLE_MS
+        )
+        return row["username"] if now > limit else ""
+
+    def _login_response(
+        error: str = "",
+        username: str = "",
+        keep: bool = False,
+        notice: dict[str, str] | None = None,
+        prefill: bool = False,
+    ) -> Response:
+        token, fresh = _csrf_token()
+        response = Response(
+            render_template(
+                "staff/login.html",
+                error=error,
+                notice=notice,
+                username=username,
+                keep=keep,
+                csrf_token=token,
+                admins=_joined_names(accounts.active_administrator_names(g.db)),
+            ),
+            mimetype="text/html",
+        )
+        if fresh:
+            _set_cookie(response, CSRF_COOKIE, token)
+        if prefill:
+            response.delete_cookie(RETURNING_COOKIE, path="/")
+        return response
+
+    def _choose_response(
+        password_errors: list[str] | None = None,
+        confirm_errors: list[str] | None = None,
+    ) -> Response:
+        return Response(
+            render_template(
+                "staff/choose_password.html",
+                password_errors=password_errors or [],
+                confirm_errors=confirm_errors or [],
+                csrf_token=g.account["csrf"],
+            ),
+            mimetype="text/html",
+        )
+
+    def _setup_response(
+        errors: dict[str, list[str]] | None = None,
+        username: str | None = None,
+        facts: dict[str, object] | None = None,
+        restore_error: str = "",
+    ) -> Response:
+        token, fresh = _csrf_token()
+        response = Response(
+            render_template(
+                "staff/setup.html",
+                errors=errors or {},
+                username=username or "",
+                facts=facts,
+                restore_error=restore_error,
+                csrf_token=token,
+            ),
+            mimetype="text/html",
+        )
+        if fresh:
+            _set_cookie(response, CSRF_COOKIE, token)
+        return response
 
     return app
 

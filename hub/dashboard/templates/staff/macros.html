@@ -51,16 +51,30 @@
 </dialog>
 {%- endmacro %}
 
-{% macro field(label, name, value="", helper=None, state=None, placeholder=None, disabled=False, type="text", attrs={}) -%}
+{% macro field(label, name, value="", helper=None, state=None, placeholder=None, disabled=False, type="text", toggle=False, attrs={}) -%}
 {%- set field_id = "field-" ~ name -%}
 {%- set icons = {"error": "circle-x", "warning": "triangle-alert"} -%}
 <div class="field{% if state %} field-{{ state }}{% endif %}">
 <label class="field-label type-interface-body-strong" for="{{ field_id }}">{{ label }}</label>
+{%- if toggle %}
+<div class="field-toggle-wrap">
 <input class="field-input type-interface-body" id="{{ field_id }}" name="{{ name }}" type="{{ type }}" value="{{ value }}"
   {%- if placeholder %} placeholder="{{ placeholder }}"{% endif %}
   {%- if helper %} aria-describedby="{{ field_id }}-helper"{% endif %}
   {%- if state == "error" %} aria-invalid="true"{% endif %}
   {%- if disabled %} disabled{% endif %}{{ attrs | xmlattr }}>
+<button class="field-toggle" type="button" data-password-toggle aria-pressed="false"
+  aria-controls="{{ field_id }}" aria-label="Show password">
+{{ icon("eye", "icon field-toggle-icon") }}{{ icon("eye-off", "icon field-toggle-icon") }}
+</button>
+</div>
+{%- else %}
+<input class="field-input type-interface-body" id="{{ field_id }}" name="{{ name }}" type="{{ type }}" value="{{ value }}"
+  {%- if placeholder %} placeholder="{{ placeholder }}"{% endif %}
+  {%- if helper %} aria-describedby="{{ field_id }}-helper"{% endif %}
+  {%- if state == "error" %} aria-invalid="true"{% endif %}
+  {%- if disabled %} disabled{% endif %}{{ attrs | xmlattr }}>
+{%- endif %}
 {%- if helper %}
 <p class="field-helper type-interface-small" id="{{ field_id }}-helper">
 {%- if state in icons %}{{ icon(icons[state], "icon field-helper-icon") }}{% endif %}{{ helper }}</p>
