@@ -171,6 +171,13 @@ def application(state_root: Path) -> Flask:
             board_y=board_y,
         )
 
+    @app.get("/components/quick-actions")
+    def components_quick_actions() -> str:
+        return render_template(
+            "staff/components_quick_actions.html",
+            theme=THEME_BY_ACCOUNT[g.account[1]],
+        )
+
     @app.get("/api/status")
     def status() -> Response:
         return jsonify(

@@ -14,3 +14,12 @@
 <button class="{{ cls }}"{% if disabled %} disabled{% endif %}{% if loading %} aria-busy="true"{% endif %}>{{ inner }}</button>
 {%- endif -%}
 {%- endmacro %}
+
+{% macro quick_action(label, icon, state=None) -%}
+{%- set cls = "quick-action" ~ (" is-" ~ state if state else "") -%}
+<button class="{{ cls }}" type="button">
+<span class="quick-action-icon" style="--icon: url({{ url_for('static', filename='icons/' ~ icon ~ '.svg') }})" aria-hidden="true"></span>
+<span class="quick-action-label">{{ label }}</span>
+<span class="quick-action-chevron" style="--icon: url({{ url_for('static', filename='icons/chevron-right.svg') }})" aria-hidden="true"></span>
+</button>
+{%- endmacro %}

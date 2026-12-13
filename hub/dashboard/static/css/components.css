@@ -126,6 +126,11 @@
   outline-width: var(--border-width-focus-high-contrast);
 }
 
+[data-staff-theme="high-contrast"] .quick-action:focus-visible,
+[data-staff-theme="high-contrast"] .quick-action.is-focus {
+  outline-width: var(--border-width-focus-high-contrast);
+}
+
 [data-staff-theme="high-contrast"] .btn-secondary {
   border-width: 2px;
 }
@@ -161,4 +166,72 @@
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
   white-space: nowrap;
+}
+
+.quick-action {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 296px;
+  height: 64px;
+  padding: 0 16px 0 20px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-bg-surface);
+  box-shadow: 0 2px 0 0 var(--color-border-strong);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quick-action:hover .quick-action-chevron,
+.quick-action.is-hover .quick-action-chevron,
+.quick-action.is-pressed .quick-action-chevron,
+.quick-action.is-focus .quick-action-chevron,
+.quick-action:focus-visible .quick-action-chevron {
+  opacity: 1;
+}
+
+.quick-action.is-pressed {
+  background: var(--color-bg-muted);
+  box-shadow: none;
+}
+
+.quick-action.is-focus,
+.quick-action:focus-visible {
+  outline: var(--border-width-focus) solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.quick-action-icon,
+.quick-action-chevron {
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.quick-action-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.quick-action-chevron {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  opacity: var(--opacity-chevron-rest);
+}
+
+.quick-action-label {
+  font-size: 18px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 27px;
+  white-space: nowrap;
+}
+
+.qa-pos {
+  position: absolute;
 }

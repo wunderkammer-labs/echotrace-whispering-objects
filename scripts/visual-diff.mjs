@@ -29,6 +29,7 @@ const BOARDS = [
   { id: 653871, scenario: "fix-now", path: "/issues" },
   { id: 420107, scenario: "ready", path: "/components/buttons", area: "components", crop: [66, 542, 1276, 348] },
   { id: 242105, scenario: "ready", path: "/components/buttons", area: "components", crop: [82, 428, 1276, 492] },
+  { id: 420767, scenario: "ready", path: "/components/quick-actions", area: "components", crop: [40, 520, 1320, 270], note: "The board's sample box holds the state matrix only; the high-contrast sheet is missing from the design file, so the high-contrast demo is not compared. Left over: how the two renderers draw label, icon and chevron glyphs, and the board's focus card draws border-colour bands inside the ring gap that a plain focus ring does not repeat." },
 ];
 
 const NOTES = {
@@ -154,7 +155,7 @@ try {
                 x: 240, y: 0, width: reference.width - 240, height: 64,
               });
       const area = entry.area ?? (board.name.startsWith("Issues") ? "issues" : "dashboard");
-      rows.push({ board, scenario: entry.scenario, full, chrome, note: NOTES[area] });
+      rows.push({ board, scenario: entry.scenario, full, chrome, note: entry.note ?? NOTES[area] });
     } finally {
       server.kill();
     }
