@@ -118,3 +118,45 @@ test("leaving Add staff account names the person who has not been added", async 
     await hub.stop();
   }
 });
+
+test("Your account opens from the user menu and its toggle works from the keyboard", async ({ page }) => {
+  const hub = await signedIn(page, "ready");
+  try {
+    await page.goto(`${hub.url}/`);
+    await page.click(".user-menu");
+    await page.getByRole("link", { name: "User settings" }).click();
+    await expect(page).toHaveURL(`${hub.url}/account`);
+    const toggle = page.getByRole("switch", { name: "High contrast" });
+    await expect(toggle).not.toBeChecked();
+    await expect(page.locator(".toggle-state:visible")).toHaveText("Off");
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(toggle).toBeChecked();
+    await expect(page.locator(".toggle-state:visible")).toHaveText("On");
+    await page.click(".sidebar a[href='/']");
+    const question = page.locator("#leave-dialog");
+    await expect(question.locator(".dialog-body")).toHaveText(
+      "Your changes to your account have not been saved. If you leave now, they are lost.",
+    );
+    await question.getByRole("button", { name: "Keep editing" }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page).toHaveURL(`${hub.url}/account`);
+    await expect(page.locator("html")).toHaveAttribute("data-staff-theme", "high-contrast");
+    await expect(page.locator(".toast")).toContainText("Your changes are saved.");
+  } finally {
+    await hub.stop();
+  }
+});
+
+for (const theme of ["default", "high_contrast"]) {
+  test(`axe finds no violations on Your account in ${theme}`, async ({ page }) => {
+    const hub = await signedIn(page, "ready", theme);
+    try {
+      await page.goto(`${hub.url}/account`);
+      const result = await new AxeBuilder({ page }).analyze();
+      expect(result.violations, JSON.stringify(result.violations)).toEqual([]);
+    } finally {
+      await hub.stop();
+    }
+  });
+}
