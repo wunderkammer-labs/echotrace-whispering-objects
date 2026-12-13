@@ -1,0 +1,35 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import button, data_table, section_tabs, status_tag %}
+{% block title %}System{% endblock %}
+{% block page %}
+<div class="page-header">
+<h1 class="page-title type-interface-display">System</h1>
+<p class="page-description type-interface-body-large">The museum’s logo, staff accounts, settings, logs and the hub itself.</p>
+</div>
+{% if staff_accounts is not none %}
+{{ section_tabs([("staff-accounts", "Staff accounts")]) }}
+<section class="system-section tab-section" id="staff-accounts" aria-labelledby="staff-accounts-heading">
+<div class="system-section-head">
+<h2 class="type-interface-heading-2" id="staff-accounts-heading">Staff accounts</h2>
+{{ button("Add account", href="/system/accounts/new") }}
+</div>
+{%- call data_table("staff-account-table", "Staff accounts",
+  [{"label": "Name", "width": 290, "sortable": False}, {"label": "Email", "width": 290, "sortable": False},
+   {"label": "Role", "width": 193, "sortable": False}, {"label": "Last login", "sortable": False},
+   {"label": "Actions", "width": 115, "sortable": False, "hidden": True}],
+  total=staff_accounts | length, noun="accounts") %}
+{%- for person in staff_accounts %}
+<tr class="staff-account-row">
+<td><span class="staff-account-name type-interface-heading-3">{{ person.full_name }}</span>
+<span class="staff-account-username type-data-data">{{ person.username }}</span></td>
+<td class="type-interface-body">{{ person.email }}</td>
+<td>{{ status_tag(person.role_label) }}</td>
+<td class="type-interface-body">{% if person.active %}{{ person.last_login }}{% else %}{{ status_tag("Deactivated", "warning") }}{% endif %}</td>
+<td class="staff-account-action">{{ button("Edit", "secondary", href="/system/accounts/" ~ person.username,
+  attrs={"aria-label": "Edit " ~ person.full_name}) }}</td>
+</tr>
+{%- endfor %}
+{%- endcall %}
+</section>
+{% endif %}
+{% endblock %}

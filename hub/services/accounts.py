@@ -300,8 +300,8 @@ def regenerate_username(
 
 def listed_accounts(db: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = db.execute(
-        "SELECT username, full_name, email, role, active, last_login_ms"
-        " FROM staff_account ORDER BY full_name COLLATE NOCASE, username"
+        "SELECT id, username, full_name, email, role, active, last_login_ms"
+        " FROM staff_account ORDER BY rowid"
     ).fetchall()
     return [dict(row) for row in rows]
 

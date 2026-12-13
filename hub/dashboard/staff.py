@@ -3,7 +3,9 @@ import secrets
 import shutil
 import sqlite3
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from flask import Flask, g, jsonify, redirect, render_template, request
 from werkzeug import Response
@@ -27,6 +29,9 @@ SESSION_COOKIE = "__Host-echotrace_staff_session"
 CSRF_COOKIE = "__Host-echotrace_staff_csrf"
 RETURNING_COOKIE = "__Host-echotrace_staff_returning"
 WELCOME_COOKIE = "__Host-echotrace_staff_welcome"
+ADMINISTRATOR_PATHS = ("/system/accounts",)
+ADMINISTRATORS_ONLY = "Only administrators can open that page."
+NOTICE_COOKIE = "__Host-echotrace_staff_notice"
 SETUP_PATHS = ("/setup", "/setup/restore", "/setup/restore/confirm")
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
 ROLE_LABEL = {"administrator": "Administrator", "staff": "Staff"}
@@ -174,6 +179,34 @@ def _forgery_refusal(row: sqlite3.Row | None) -> Response | None:
     return Response("CSRF token missing.", status=403)
 
 
+def _last_login(wall_ms: int | None, now_ms: int, timezone: str) -> str:
+    if wall_ms is None:
+        return "Not yet"
+    zone = ZoneInfo(timezone)
+    day = datetime.fromtimestamp(wall_ms / 1000, zone).date()
+    today = datetime.fromtimestamp(now_ms / 1000, zone).date()
+    if day == today:
+        return f"Today, {clock(wall_ms, timezone)}"
+    if day == today - timedelta(days=1):
+        return f"Yesterday, {clock(wall_ms, timezone)}"
+    return f"{day.strftime('%B')} {day.day}, {day.year}"
+
+
+def _staff_accounts(db: sqlite3.Connection, you: str) -> list[dict[str, object]]:
+    now = _clock().wall_ms
+    timezone = installation(db)["timezone"]
+    return [
+        {
+            **person,
+            "role_label": ROLE_LABEL[person["role"]],
+            "last_login": "Now (you)"
+            if person["id"] == you
+            else _last_login(person["last_login_ms"], now, timezone),
+        }
+        for person in accounts.listed_accounts(db)
+    ]
+
+
 def _local_path(target: str) -> str:
     if target.startswith("/") and not target.startswith(("//", "/\\")):
         return target
@@ -218,6 +251,12 @@ def application(state_root: Path) -> Flask:
             return response
         if row["temporary_password"] and path != "/choose-password":
             return redirect("/choose-password")
+        if row["role"] != "administrator" and path.startswith(ADMINISTRATOR_PATHS):
+            if request.method != "GET":
+                return Response(ADMINISTRATORS_ONLY, status=403)
+            response = redirect("/")
+            _set_cookie(response, NOTICE_COOKIE, "administrators-only", max_age=60)
+            return response
         refusal = _forgery_refusal(row)
         if refusal is not None:
             return refusal
@@ -241,6 +280,8 @@ def application(state_root: Path) -> Flask:
             toasts.append(
                 (f"Welcome, {row['full_name'].split()[0]}. Your account is ready.", "success")
             )
+        if row and request.path == "/" and request.cookies.get(NOTICE_COOKIE):
+            toasts.append((ADMINISTRATORS_ONLY, "success"))
         return {
             "account": row,
             "theme": theme,
@@ -263,9 +304,16 @@ def application(state_root: Path) -> Flask:
         response = Response(
             render_template("staff/dashboard.html", active="dashboard"), mimetype="text/html"
         )
-        if request.cookies.get(WELCOME_COOKIE):
-            _clear_cookie(response, WELCOME_COOKIE)
+        for name in (WELCOME_COOKIE, NOTICE_COOKIE):
+            if request.cookies.get(name):
+                _clear_cookie(response, name)
         return response
+
+    @app.get("/system")
+    def system_page() -> str:
+        row = g.account
+        listed = _staff_accounts(g.db, row["id"]) if row["role"] == "administrator" else None
+        return render_template("staff/system.html", active="system", staff_accounts=listed)
 
     @app.get("/issues")
     def issues_page() -> str:

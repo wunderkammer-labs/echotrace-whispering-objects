@@ -204,9 +204,11 @@
 </nav>
 {%- endmacro %}
 
-{% macro column_heading(label, sortable=True, sort=None, attrs={}) -%}
+{% macro column_heading(label, sortable=True, sort=None, hidden=False, attrs={}) -%}
 <th scope="col"{% if sort %} aria-sort="{{ sort }}"{% endif %}>
-{%- if sortable -%}
+{%- if hidden -%}
+<span class="visually-hidden">{{ label }}</span>
+{%- elif sortable -%}
 <button class="column-heading type-interface-label" type="button"{{ attrs | xmlattr }}>
 <span class="column-heading-label">{{ label }}</span>
 {%- include "staff/icons/table/sort-arrow.svg" -%}
@@ -263,7 +265,7 @@
 {%- for column in columns %}<col{% if column.width %} style="width: {{ column.width }}px"{% endif %}>{% endfor -%}
 </colgroup>
 <thead><tr>
-{%- for column in columns %}{{ column_heading(column.label, column.get("sortable", True)) }}{% endfor -%}
+{%- for column in columns %}{{ column_heading(column.label, column.get("sortable", True), hidden=column.get("hidden", False)) }}{% endfor -%}
 </tr></thead>
 <tbody>{{ caller() }}</tbody>
 </table>

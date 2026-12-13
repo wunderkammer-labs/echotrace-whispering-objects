@@ -443,3 +443,44 @@ body {
     flex: 1 1 0;
   }
 }
+
+.page-header:has(+ .section-tabs) {
+  margin-bottom: var(--space-24);
+}
+
+.system-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--space-40) 0 var(--space-10);
+}
+
+.system-section-head h2 {
+  margin: 0;
+}
+
+.table .staff-account-row td {
+  height: 68px;
+  padding-top: 0;
+  padding-bottom: 0;
+  vertical-align: middle;
+}
+
+.staff-account-name,
+.staff-account-username {
+  display: block;
+}
+
+.staff-account-username {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.staff-account-action {
+  text-align: right;
+}
+
+.table .staff-account-row td:first-child {
+  padding-top: var(--space-12);
+  vertical-align: top;
+}

@@ -931,6 +931,10 @@ button.column-heading {
   cursor: pointer;
 }
 
+span.column-heading {
+  vertical-align: top;
+}
+
 .column-heading-label {
   min-width: 0;
 }

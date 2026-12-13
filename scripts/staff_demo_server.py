@@ -1,6 +1,8 @@
 import argparse
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from flask import Blueprint, Flask, abort, render_template
 
@@ -47,6 +49,12 @@ ISSUES: dict[str, tuple[tuple[str, str, str, str, str | None], ...]] = {
     "fix-now": (SILENT, BATTERY),
     "check-today": (BATTERY,),
 }
+
+
+def yesterday_at(now_ms: int, hour: int, minute: int) -> int:
+    zone = ZoneInfo("America/Detroit")
+    day = datetime.fromtimestamp(now_ms / 1000, zone).date() - timedelta(days=1)
+    return int(datetime(day.year, day.month, day.day, hour, minute, tzinfo=zone).timestamp() * 1000)
 
 
 def seed(root: Path, scenario: str, theme: str = "default") -> None:
@@ -105,6 +113,10 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
                         ),
                     ),
                 )
+            db.execute(
+                "UPDATE staff_account SET last_login_ms=? WHERE id='account-2'",
+                (yesterday_at(now, 16, 12),),
+            )
             db.execute(
                 "INSERT INTO staff_session (digest, account_id, revision, last_activity_ms,"
                 " expires_ms, persistent, csrf) VALUES (?, 'account-1', 0, ?, ?, 0, 'demo-csrf')",

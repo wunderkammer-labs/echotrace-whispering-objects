@@ -18,6 +18,7 @@ import {
 const PORT = Number(process.env.PORT ?? 8932);
 const MANIFEST = readManifest();
 
+const SYSTEM_TOP = { x: 0, y: 0, width: 1440, height: 790 };
 const MENU_STRIP = { x: 1168, y: 0, width: 272, height: 245 };
 const LIGHT_BEFORE_SIGN_IN = "The pages before sign-in always show the light theme (decided December 13, 2026), so this high contrast board is compared against the light page and differs everywhere.";
 const SETUP_ROUNDING = "The board places the card at y 118 for a centre of 118.5 (the log in board rounds 238.5 up), so the page card sits 1 px lower (accepted by the project lead, December 13, 2026).";
@@ -94,6 +95,8 @@ const BOARDS = [
   { id: 602534, scenario: "fresh", path: "/setup", signed_in: false, area: "auth", steps: RESTORE_CHOSEN, note: LIGHT_BEFORE_SIGN_IN },
   { id: 601472, scenario: "fresh", path: "/setup", signed_in: false, area: "welcome", steps: SETUP_CREATED },
   { id: 602281, scenario: "fresh", path: "/setup", signed_in: false, area: "welcome", steps: [...SETUP_CREATED, ["click", ".user-menu"], ["submit", "form[action='/account/theme'] button"]], note: WELCOME_DARK },
+  { id: 120631, scenario: "ready", path: "/system", area: "system", region: SYSTEM_TOP },
+  { id: 257944, scenario: "ready", path: "/system", area: "system", region: SYSTEM_TOP },
   { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
   { id: 254153, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
 ];
@@ -103,6 +106,7 @@ const NOTES = {
   issues: "Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent.",
   auth: "The boards show the placeholder story name; the demo shows the real story name.",
   welcome: "The Open Exhibit button, stats and quick actions are phase 8; the demo shows the placeholder there, so the Start with your story note sits 248 px higher than on the board. Cropped and lined up, the note differs from the board only in letter smoothing (4,123 pixels).",
+  system: "Only the top of the page down to the Staff accounts table is compared (y 0-790). Museum settings, Hub settings and Logs are phase 11, so their tabs are not shown yet. The board's sidebar shows the placeholder story name.",
   menu: "Only the menu strip (x 1168-1440, y 0-245, the button and the open panel) is compared; the body below is the phase 8 placeholder. The remaining pixels are letter edges and corner pixels, which the design renderer and Chromium draw differently.",
 };
 
