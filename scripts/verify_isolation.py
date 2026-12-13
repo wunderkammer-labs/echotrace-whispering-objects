@@ -44,6 +44,7 @@ COMMAND_FILES = {
     "scripts/tokens.mjs",
     "scripts/staff_demo_server.py",
     "scripts/verify_isolation.py",
+    "scripts/visual-components.mjs",
     "scripts/visual-diff.mjs",
     "scripts/visual-lib.mjs",
     "scripts/visual-seed.mjs",
@@ -86,6 +87,8 @@ def allowed(path: Path) -> bool:
         return path.suffix == ".html"
     if path.is_relative_to("tests/visual/differences"):
         return path.suffix == ".md"
+    if path_name == "tests/visual/components.json":
+        return True
     if path.is_relative_to("sim/traces"):
         return path.suffix == ".trace"
     if path.parts[0] in RUNTIME:

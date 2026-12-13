@@ -27,6 +27,7 @@ slow: browser
 browser:
 	node_modules/.bin/playwright test
 	node scripts/visual-diff.mjs
+	node scripts/visual-components.mjs
 
 isolation:
 	"$(PYTHON)" -I scripts/verify_isolation.py
