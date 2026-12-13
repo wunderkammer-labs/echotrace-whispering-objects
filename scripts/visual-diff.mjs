@@ -44,6 +44,7 @@ const BOARDS = [
   { id: 490689, scenario: "ready", path: "/components/tables/token-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
   { id: 490736, scenario: "ready", path: "/components/tables/visitor-card-row", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
   { id: 490751, scenario: "ready", path: "/components/tables/visitor-card-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
+  { id: 423782, scenario: "ready", path: "/components/fields", area: "components", crop: [60, 528, 1540, 250], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
 ];
 
 const NOTES = {

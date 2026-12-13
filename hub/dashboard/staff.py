@@ -190,6 +190,13 @@ def application(state_root: Path) -> Flask:
             theme=THEME_BY_ACCOUNT[g.account[1]],
         )
 
+    @app.get("/components/fields")
+    def components_fields() -> str:
+        return render_template(
+            "staff/components_fields.html",
+            theme=THEME_BY_ACCOUNT[g.account[1]],
+        )
+
     @app.get("/api/status")
     def status() -> Response:
         return jsonify(

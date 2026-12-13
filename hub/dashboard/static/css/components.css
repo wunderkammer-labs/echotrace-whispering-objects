@@ -137,7 +137,7 @@
 
 .components-demo {
   margin: 0;
-  background: var(--color-bg-canvas);
+  background: var(--color-bg-surface);
 }
 
 .components-board {
@@ -403,4 +403,82 @@
 .ts-fixchip,
 .ts-role {
   font-family: var(--font-family-sans);
+}
+
+.sample-box {
+  position: absolute;
+  border: 1px dashed rgb(229, 229, 226);
+}
+
+.field {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 290px;
+}
+
+.field-label {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-text-primary);
+}
+
+.field-input {
+  height: 40px;
+  box-sizing: border-box;
+  margin-top: 1px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 8px;
+  background: var(--color-bg-surface);
+  font-family: var(--font-family-sans);
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+.field-input.is-focus {
+  border-color: var(--color-border-focus);
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.field-input:disabled {
+  border-color: transparent;
+  background: var(--color-bg-muted);
+  color: var(--color-text-disabled);
+}
+
+.field-helper {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 14px;
+  color: var(--color-text-secondary);
+}
+
+.field-helper .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background-color: currentcolor;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.field.is-error .field-input {
+  border-color: var(--color-status-danger);
+}
+
+.field.is-error .field-helper {
+  color: var(--color-status-danger);
+}
+
+.field.is-warning .field-helper {
+  color: var(--color-status-warning);
+}
+
+.field.is-disabled .field-label {
+  color: var(--color-text-secondary);
 }

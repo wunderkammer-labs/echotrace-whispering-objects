@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-staff-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body class="components-demo">
+<main style="position: relative; width: 1600px; height: 1050px;">
+<h1 class="visually-hidden">Field</h1>
+<span class="sample-box" style="left: 64px; top: 540px; width: 1256px; height: 278px;"></span>
+<div class="field" style="left: 88px; top: 597px;">
+<label class="field-label" for="field-default">Object name</label>
+<input class="field-input" id="field-default" value="Lantern Case">
+<span class="field-helper">Shown to staff only. Visitors never see it.</span>
+</div>
+<div class="field" style="left: 402px; top: 597px;">
+<label class="field-label" for="field-focus">Object name</label>
+<input class="field-input is-focus" id="field-focus" value="Lantern Case">
+<span class="field-helper">Shown to staff only. Visitors never see it.</span>
+</div>
+<div class="field is-error" style="left: 716px; top: 597px;">
+<label class="field-label" for="field-error">Object name</label>
+<input class="field-input" id="field-error" placeholder="e.g. Lantern Case">
+<span class="field-helper"><span class="icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>Give this object a name so staff can find it.</span>
+</div>
+<div class="field is-disabled" style="left: 1030px; top: 597px;">
+<label class="field-label" for="field-disabled">Username</label>
+<input class="field-input" id="field-disabled" value="priya.nair" disabled>
+<span class="field-helper">Made from the full name.</span>
+</div>
+<div class="field is-warning" style="left: 1344px; top: 597px;">
+<label class="field-label" for="field-warning">Object name</label>
+<input class="field-input" id="field-warning" value="Lantern Case">
+<span class="field-helper"><span class="icon" style="--icon: url({{ url_for('static', filename='icons/triangle-alert.svg') }})" aria-hidden="true"></span>Printed cards still show the old name until you print new ones.</span>
+</div>
+</main>
+</body>
+</html>
