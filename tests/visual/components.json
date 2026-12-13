@@ -29,7 +29,7 @@
         "secondary-large": [1039, 2920, 131, 48]
       },
       "notes": {
-        "secondary-hover": "A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners."
+        "secondary-hover": "A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Accepted by the project lead on December 13, 2026."
       }
     },
     {
@@ -227,7 +227,7 @@
         "action-focus": [1112, 31166, 296, 64]
       },
       "notes": {
-        "action-focus": "The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Open question for the project lead."
+        "action-focus": "The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Design file mistake: the project lead decided on December 13, 2026 that the build keeps the ring without the edge under it."
       }
     },
     {
@@ -241,7 +241,7 @@
         "action-focus": [1064, 7835, 296, 64]
       },
       "notes": {
-        "action-focus": "The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Open question for the project lead."
+        "action-focus": "The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Design file mistake: the project lead decided on December 13, 2026 that the build keeps the ring without the edge under it."
       }
     },
     {
@@ -281,7 +281,7 @@
         "select-closed": [128, 35718, 272, 70]
       },
       "notes": {
-        "select-closed": "A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners."
+        "select-closed": "A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Accepted by the project lead on December 13, 2026."
       }
     },
     {
@@ -433,7 +433,7 @@
         "table-plain": [15160, 21921, 1136, 100]
       },
       "notes": {
-        "table-plain": "A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners."
+        "table-plain": "A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Accepted by the project lead on December 13, 2026."
       }
     },
     {
@@ -447,7 +447,7 @@
         "page-footer": [352, 56885, 1136, 64]
       },
       "notes": {
-        "toolbar": "The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches."
+        "toolbar": "The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches. Accepted by the project lead on December 13, 2026."
       }
     },
     {
@@ -461,7 +461,7 @@
         "page-footer": [352, 56885, 1136, 64]
       },
       "notes": {
-        "toolbar": "The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches."
+        "toolbar": "The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches. Accepted by the project lead on December 13, 2026."
       }
     }
   ]

@@ -26,7 +26,7 @@ the same size, nothing elsewhere and nothing moved.
 | 420107 Button / Button | default | primary-disabled | 0.77 px narrower: text measured differently | 277 | 0 | 39 | 0 | none |  |
 | 420107 Button / Button | default | primary-loading | 0.27 px narrower: text measured differently | 317 | 49 | 33 | 0 | none |  |
 | 420107 Button / Button | default | secondary-default | 0.44 px narrower: text measured differently | 335 | 0 | 12 | 0 | none |  |
-| 420107 Button / Button | default | secondary-hover | 0.44 px narrower: text measured differently | 333 | 0 | 42 | 1 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners. |
+| 420107 Button / Button | default | secondary-hover | 0.44 px narrower: text measured differently | 333 | 0 | 42 | 1 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Accepted by the project lead on December 13, 2026. |
 | 420107 Button / Button | default | secondary-focus | 0.44 px narrower: text measured differently | 335 | 0 | 109 | 0 | none |  |
 | 420107 Button / Button | default | secondary-disabled | 0.44 px narrower: text measured differently | 240 | 0 | 0 | 0 | none |  |
 | 420107 Button / Button | default | secondary-loading | 0.27 px narrower: text measured differently | 242 | 33 | 12 | 0 | none |  |
@@ -67,13 +67,13 @@ the same size, nothing elsewhere and nothing moved.
 | 420767 Form controls / Action card | default | action-default | same | 550 | 58 | 6 | 0 | none |  |
 | 420767 Form controls / Action card | default | action-hover | same | 550 | 64 | 6 | 0 | none |  |
 | 420767 Form controls / Action card | default | action-pressed | same | 549 | 62 | 12 | 0 | none |  |
-| 420767 Form controls / Action card | default | action-focus | same | 550 | 64 | 137 | 1168 | none | The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Open question for the project lead. |
+| 420767 Form controls / Action card | default | action-focus | same | 550 | 64 | 137 | 1168 | none | The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Design file mistake: the project lead decided on December 13, 2026 that the build keeps the ring without the edge under it. |
 | 423782 Form controls / Field | default | field-default | same | 1942 | 0 | 0 | 0 | none |  |
 | 423782 Form controls / Field | default | field-focus | same | 1976 | 0 | 67 | 0 | none |  |
 | 423782 Form controls / Field | default | field-error | same | 2239 | 110 | 0 | 0 | none |  |
 | 423782 Form controls / Field | default | field-disabled | same | 1130 | 0 | 0 | 0 | none |  |
 | 423782 Form controls / Field | default | field-warning | same | 2637 | 103 | 19 | 48 | none | Design file mistake: the Warning variant sits partly outside its component set's frame, so the board cuts off the field's right border and the helper line's last word; the build shows the whole field. |
-| 424207 Form controls / Select | default | select-closed | same | 743 | 40 | 53 | 2 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners. |
+| 424207 Form controls / Select | default | select-closed | same | 743 | 40 | 53 | 2 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Accepted by the project lead on December 13, 2026. |
 | 612139 Dashboard / Test an object / Finding an object | default | select-finding | same | 2667 | 0 | 16 | 24 | none | The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow. |
 | 538098 Story / Add language / Dropdown open | default | select-groups | same | 4679 | 0 | 16 | 24 | none | The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow. |
 | 420709 Feedback / Dialog | default | dialog | same | 3622 | 0 | 33 | 0 | none |  |
@@ -85,8 +85,8 @@ the same size, nothing elsewhere and nothing moved.
 | 490182 Tables / Column heading | default | heading-descending | 0.56 px narrower: text measured differently | 217 | 39 | 0 | 0 | 1,0 | The arrow follows the label, which the browser measures 0.56 px narrower than the design file, so the arrow sits 1 px to the left. |
 | 490192 Tables / Filter chip | default | chip-default | 0.56 px narrower: text measured differently | 187 | 0 | 104 | 0 | none |  |
 | 490205 Tables / Filter chip · Selected | default | chip-selected | 1.08 px narrower (board 71x34) | 214 | 0 | 48 | 6 | none | The chip's two words are each measured about half a pixel narrower than the design file's whole-pixel text boxes, so the pill's right end sits 1.08 px further left. |
-| 55007 16 Tables | default | table-plain | same | 2118 | 0 | 41 | 4 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners. |
-| 143872 Tokens / Overview / Default | default | toolbar | 4.52 px narrower (board 826x70) | 3242 | 0 | 518 | 576 | none | The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches. |
+| 55007 16 Tables | default | table-plain | same | 2118 | 0 | 41 | 4 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Accepted by the project lead on December 13, 2026. |
+| 143872 Tokens / Overview / Default | default | toolbar | 4.52 px narrower (board 826x70) | 3242 | 0 | 518 | 576 | none | The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches. Accepted by the project lead on December 13, 2026. |
 | 143872 Tokens / Overview / Default | default | find-field | same | 855 | 0 | 0 | 0 | none |  |
 | 143872 Tokens / Overview / Default | default | page-footer | same | 968 | 0 | 33 | 0 | none |  |
 | 242105 01 Button | high-contrast | primary-default | 0.77 px narrower: text measured differently | 377 | 0 | 76 | 0 | none |  |
@@ -136,7 +136,7 @@ the same size, nothing elsewhere and nothing moved.
 | 245316 04 Cards and metrics | high-contrast | action-default | same | 548 | 53 | 45 | 0 | none |  |
 | 245316 04 Cards and metrics | high-contrast | action-hover | same | 548 | 59 | 45 | 0 | none |  |
 | 245316 04 Cards and metrics | high-contrast | action-pressed | same | 547 | 57 | 49 | 0 | none |  |
-| 245316 04 Cards and metrics | high-contrast | action-focus | same | 548 | 59 | 160 | 895 | none | The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Open question for the project lead. |
+| 245316 04 Cards and metrics | high-contrast | action-focus | same | 548 | 59 | 160 | 895 | none | The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Design file mistake: the project lead decided on December 13, 2026 that the build keeps the ring without the edge under it. |
 | 243694 02 Form controls | high-contrast | field-default | same | 2725 | 0 | 0 | 0 | none |  |
 | 243694 02 Form controls | high-contrast | field-focus | same | 2128 | 0 | 42 | 0 | none |  |
 | 243694 02 Form controls | high-contrast | field-error | same | 2284 | 108 | 0 | 0 | none |  |
@@ -151,6 +151,6 @@ the same size, nothing elsewhere and nothing moved.
 | 246141 16 Tables | high-contrast | chip-default | 0.56 px narrower: text measured differently | 197 | 0 | 174 | 0 | none |  |
 | 246141 16 Tables | high-contrast | chip-selected | 1.08 px narrower (board 71x34) | 231 | 0 | 35 | 4 | none | The chip's two words are each measured about half a pixel narrower than the design file's whole-pixel text boxes, so the pill's right end sits 1.08 px further left. |
 | 246141 16 Tables | high-contrast | table-plain | same | 2211 | 0 | 80 | 0 | none |  |
-| 299697 Tokens / Overview / Default | high-contrast | toolbar | 4.52 px narrower (board 826x70) | 3976 | 0 | 815 | 954 | none | The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches. |
+| 299697 Tokens / Overview / Default | high-contrast | toolbar | 4.52 px narrower (board 826x70) | 3976 | 0 | 815 | 954 | none | The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches. Accepted by the project lead on December 13, 2026. |
 | 299697 Tokens / Overview / Default | high-contrast | find-field | same | 1538 | 0 | 0 | 0 | none |  |
 | 299697 Tokens / Overview / Default | high-contrast | page-footer | same | 1038 | 0 | 82 | 0 | none |  |
