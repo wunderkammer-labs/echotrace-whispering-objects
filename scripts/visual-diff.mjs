@@ -101,7 +101,7 @@ const BOARDS = [
 const NOTES = {
   dashboard: "Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder.",
   issues: "Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent.",
-  auth: "The boards show the placeholder story name; the demo shows the real story name. The rest is letter smoothing.",
+  auth: "The boards show the placeholder story name; the demo shows the real story name.",
   welcome: "The Open Exhibit button, stats and quick actions are phase 8; the demo shows the placeholder there, so the Start with your story note sits 248 px higher than on the board. Cropped and lined up, the note differs from the board only in letter smoothing (4,123 pixels).",
   menu: "Only the menu strip (x 1168-1440, y 0-245, the button and the open panel) is compared; the body below is the phase 8 placeholder. The remaining pixels are letter edges and corner pixels, which the design renderer and Chromium draw differently.",
 };
