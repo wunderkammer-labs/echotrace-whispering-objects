@@ -285,7 +285,6 @@ body {
 .nav-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(28 28 27 / 40%);
   z-index: 10;
 }
 

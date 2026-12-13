@@ -176,6 +176,30 @@ test("the tablet drawer opens from the menu button and closes on Escape", async 
   await expect(page.locator(".nav-backdrop")).toBeHidden();
 });
 
+for (const [theme, scrim] of [["default", "color(srgb 0.109804 0.109804 0.105882 / 0.4)"], ["high_contrast", "color(srgb 0 0 0 / 0.6)"]]) {
+  test(`the drawer dims the page with the dialog's scrim in ${theme}`, async ({ page }) => {
+    const target = start("ready", theme);
+    await waitReady(target);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await open(page, target, "/", theme === "high_contrast" ? "high-contrast" : "default");
+    await page.click(".menu-button");
+    const [drawer, dialog] = await page.evaluate(() => {
+      const probe = document.createElement("dialog");
+      probe.className = "dialog";
+      document.body.append(probe);
+      probe.showModal();
+      const colours = [
+        getComputedStyle(document.querySelector(".nav-backdrop")).backgroundColor,
+        getComputedStyle(probe, "::backdrop").backgroundColor,
+      ];
+      probe.remove();
+      return colours;
+    });
+    expect(drawer).toBe(dialog);
+    expect(drawer).toBe(scrim);
+  });
+}
+
 test("a hung status request is abandoned and polling carries on", async ({ page }) => {
   const target = start("ready", "default");
   await waitReady(target);
