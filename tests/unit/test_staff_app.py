@@ -29,7 +29,7 @@ def signed(client: FlaskClient) -> FlaskClient:
 
 
 def test_pages_need_a_session(client: FlaskClient) -> None:
-    for path in ("/", "/issues", "/api/status"):
+    for path in ("/", "/issues", "/api/status", "/components/buttons"):
         assert client.get(path).status_code == 401, path
 
 
@@ -139,3 +139,10 @@ def test_open_issues_are_listed_with_their_level(tmp_path: Path) -> None:
     assert "Two open issues. The most serious comes first." in body
     assert body.index("Lantern Case has gone silent.") < body.index("Token 07’s battery is low.")
     assert "Fix now: 2 issues" in body
+
+
+def test_only_listed_component_demos_are_served(client: FlaskClient) -> None:
+    signed(client)
+    assert client.get("/components/buttons").status_code == 200
+    assert client.get("/components/base").status_code == 404
+    assert client.get("/components/missing").status_code == 404

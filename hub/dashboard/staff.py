@@ -5,7 +5,7 @@ import time
 from hashlib import sha256
 from pathlib import Path
 
-from flask import Flask, Response, g, jsonify, render_template, request
+from flask import Flask, Response, abort, g, jsonify, render_template, request
 
 from hub.db.store import connect
 from hub.services.generation import Generations
@@ -16,6 +16,7 @@ from hub.services.visits import installation
 
 SESSION_COOKIE = "echotrace_staff_session"
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
+COMPONENT_DEMOS = ("buttons",)
 ICON_BY_LEVEL = {
     "ready": "circle-check",
     "check_today": "triangle-alert",
@@ -159,6 +160,12 @@ def application(state_root: Path) -> Flask:
     @app.get("/issues")
     def issues_page() -> str:
         return render_template("staff/issues.html", active="issues")
+
+    @app.get("/components/<name>")
+    def component_demo(name: str) -> str:
+        if name not in COMPONENT_DEMOS:
+            abort(404)
+        return render_template(f"staff/components/{name}.html", active=None)
 
     @app.get("/api/status")
     def status() -> Response:
