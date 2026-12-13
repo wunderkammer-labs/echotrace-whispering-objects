@@ -1,0 +1,27 @@
+{% extends "staff/components/base.html" %}
+{% from "staff/macros.html" import button, dialog, field %}
+{% block title %}Dialogs{% endblock %}
+{% block demo %}
+<section class="demo-section">
+<h2 class="type-interface-heading-2">Confirm dialog</h2>
+<div class="demo-dialog-stage">
+{{ dialog("sample", "Delete this object?", "This removes Gallery Clock and its whisper from the story. It can’t be undone.", "Delete object", "danger", focus="content", attrs={"open": "", "data-compare": "dialog"}) }}
+</div>
+</section>
+<section class="demo-section">
+<h2 class="type-interface-heading-2">Opened from a button</h2>
+<div class="demo-row">
+{{ button("Delete object", "danger", attrs={"data-dialog": "delete-object"}) }}
+{{ button("Close for the day", attrs={"data-dialog": "close-day"}) }}
+{{ button("Reset password", "secondary", attrs={"data-dialog": "reset-password"}) }}
+</div>
+{{ dialog("delete-object", "Delete this object?", "This removes Gallery Clock and its whisper from the story. It can’t be undone.", "Delete object", "danger") }}
+{{ dialog("close-day", "Close the exhibit for the day?", "Objects stop whispering until you open the exhibit again.", "Close Exhibit") }}
+{% call dialog("reset-password", "Reset Priya Nair’s password?", "Give Priya the temporary password. They choose a new one when they next sign in.", "Reset password", focus="content") %}
+{{ field("Temporary password", "temporary-password", attrs={"autofocus": ""}) }}
+{% endcall %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dialog.js') }}"></script>
+{% endblock %}

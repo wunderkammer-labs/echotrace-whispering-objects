@@ -18,6 +18,21 @@
 {%- endif -%}
 {%- endmacro %}
 
+{% macro dialog(id, title, body, action, kind="primary", cancel="Cancel", focus=None, attrs={}) -%}
+{%- set focus = focus or ("cancel" if kind == "danger" else "action") -%}
+<dialog class="dialog" id="{{ id }}" aria-labelledby="{{ id }}-title" aria-describedby="{{ id }}-body"{{ attrs | xmlattr }}>
+<form class="dialog-form" method="dialog">
+<h2 class="dialog-title type-interface-heading-2" id="{{ id }}-title">{{ title }}</h2>
+<p class="dialog-body type-interface-body" id="{{ id }}-body">{{ body }}</p>
+{%- if caller %}{{ caller() }}{% endif %}
+<div class="dialog-actions">
+{{- button(cancel, "ghost", type="submit", attrs=dict({"value": "cancel"}, **({"autofocus": ""} if focus == "cancel" else {}))) -}}
+{{- button(action, kind, type="submit", attrs=dict({"value": "confirm"}, **({"autofocus": ""} if focus == "action" else {}))) -}}
+</div>
+</form>
+</dialog>
+{%- endmacro %}
+
 {% macro field(label, name, value="", helper=None, state=None, placeholder=None, disabled=False, type="text", attrs={}) -%}
 {%- set field_id = "field-" ~ name -%}
 {%- set icons = {"error": "circle-x", "warning": "triangle-alert"} -%}

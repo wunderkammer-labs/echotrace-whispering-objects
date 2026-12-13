@@ -101,6 +101,59 @@
   --chip-edge-width: var(--border-width-focus);
 }
 
+body:has(.dialog:modal) {
+  overflow: hidden;
+}
+
+.dialog {
+  --dialog-border: 0px;
+  width: 480px;
+  max-width: calc(100vw - 2 * var(--space-24));
+  margin: auto;
+  padding: calc(var(--space-24) - var(--dialog-border));
+  box-sizing: border-box;
+  border: var(--dialog-border) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-offsetx-0_0) var(--shadow-offsety-2_0) var(--shadow-radius-4_0) var(--shadow-spread-0_0) var(--shadow-color-1c1c1b0f), var(--shadow-offsetx-0_0) var(--shadow-offsety-12_0) var(--shadow-radius-32_0) var(--shadow-spread-minus4_0) var(--shadow-color-1c1c1b24);
+  color: var(--color-text-primary);
+}
+
+[data-staff-theme="high-contrast"] .dialog {
+  --dialog-border: var(--border-width-focus);
+}
+
+.dialog::backdrop {
+  --scrim: var(--color-text-primary);
+  background: color-mix(in srgb, var(--scrim) var(--opacity-scrim), transparent);
+}
+
+[data-staff-theme="high-contrast"] .dialog::backdrop {
+  --scrim: var(--color-bg-sidebar);
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.dialog-title,
+.dialog-body {
+  margin: 0;
+}
+
+.dialog-body {
+  color: var(--color-text-secondary);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-12);
+  padding-top: var(--space-12);
+}
+
 .field {
   display: flex;
   flex-direction: column;

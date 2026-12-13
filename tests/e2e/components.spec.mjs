@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { THEMES, demoServers } from "./demo-server.mjs";
 
-const PAGES = ["buttons", "chips", "fields", "navigation", "quick-actions", "selects", "tabs"];
+const PAGES = ["buttons", "chips", "dialogs", "fields", "navigation", "quick-actions", "selects", "tabs"];
 const WIDTHS = [1440, 1024, 820];
 
 const open = demoServers(9411);

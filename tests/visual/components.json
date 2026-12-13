@@ -333,6 +333,25 @@
       "notes": {
         "select-groups": "The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow."
       }
+    },
+    {
+      "id": 420709,
+      "page": "/components/dialogs",
+      "origin": [64, 24820],
+      "targets": {
+        "dialog": [148, 25380, 480, 196]
+      }
+    },
+    {
+      "id": 242945,
+      "page": "/components/dialogs",
+      "origin": [0, 23584],
+      "targets": {
+        "dialog": [480, 25559, 480, 196]
+      },
+      "notes": {
+        "dialog": "Design file mistake: the sample's scrim applies the 60 percent scrim opacity twice (to its fill and to the layer), so it shows about 36 percent; the screens show 60 percent and the build follows them."
+      }
     }
   ]
 }
