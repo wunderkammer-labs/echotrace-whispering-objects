@@ -641,6 +641,7 @@ body:has(.dialog:modal) {
 }
 
 .tab {
+  --tab-underline: 2px;
   display: inline-flex;
   flex-direction: column;
   gap: var(--space-10);
@@ -651,7 +652,7 @@ body:has(.dialog:modal) {
 
 .tab::after {
   content: "";
-  height: 2px;
+  height: var(--tab-underline);
 }
 
 .tab:hover,
@@ -680,7 +681,8 @@ body:has(.dialog:modal) {
 }
 
 .tab-section {
-  scroll-margin-top: calc(35px + var(--space-24));
+  --tab-row-height: 35px;
+  scroll-margin-top: calc(var(--tab-row-height) + var(--space-24));
 }
 
 .sidebar .logo-contrast {
@@ -697,19 +699,19 @@ body:has(.dialog:modal) {
 
 .sidebar {
   background: var(--color-bg-sidebar);
-  padding: 24px 12px;
+  padding: var(--space-24) var(--space-12);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   box-sizing: border-box;
 }
 
 .brand {
   height: 76px;
-  padding-left: 12px;
+  padding-left: var(--space-12);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   box-sizing: border-box;
 }
 
@@ -725,18 +727,18 @@ body:has(.dialog:modal) {
 .nav-heading {
   height: 51px;
   margin: 0;
-  padding: 24px 0 0 12px;
+  padding: var(--space-24) 0 0 var(--space-12);
   box-sizing: border-box;
   color: var(--color-text-primary);
 }
 
 .nav-item {
-  height: 40px;
-  border-radius: 8px;
+  height: var(--size-control-md);
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 12px;
+  gap: var(--space-12);
+  padding: 0 var(--space-12);
   text-decoration: none;
   color: var(--color-text-primary);
 }
@@ -764,14 +766,14 @@ body:has(.dialog:modal) {
 }
 
 .nav-item[aria-current="page"] .nav-label {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .nav-count {
   margin-left: auto;
   width: 20px;
   height: 20px;
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
   background: var(--color-action-primary);
   color: var(--color-text-on-brand);
   display: flex;
