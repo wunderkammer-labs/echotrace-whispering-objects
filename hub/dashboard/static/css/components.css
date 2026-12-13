@@ -178,6 +178,7 @@
 
 body:has(.dialog:modal) {
   overflow: hidden;
+  padding-right: var(--scrollbar-width, 0px);
 }
 
 .dialog {

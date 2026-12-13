@@ -1,3 +1,7 @@
 for (const opener of document.querySelectorAll("[data-dialog]")) {
-  opener.addEventListener("click", () => document.getElementById(opener.dataset.dialog).showModal());
+  opener.addEventListener("click", () => {
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.setProperty("--scrollbar-width", `${scrollbar}px`);
+    document.getElementById(opener.dataset.dialog).showModal();
+  });
 }

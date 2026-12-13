@@ -45,3 +45,16 @@ test("focus never reaches the page behind, which stops scrolling and dims", asyn
   await expect(dialog).toBeHidden();
   expect(await dialog.evaluate((element) => element.returnValue)).toBe("cancel");
 });
+
+test("an open dialog keeps the room the page's scrollbar took, so the page does not shift", async ({ page }) => {
+  await open(page, "/components/dialogs");
+  await page.evaluate(() => {
+    const width = document.documentElement.clientWidth - 15;
+    Object.defineProperty(document.documentElement, "clientWidth", { get: () => width });
+  });
+  await page.locator('[data-dialog="delete-object"]').click();
+  await expect(page.locator("#delete-object")).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.body).paddingRight)).toBe("15px");
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => getComputedStyle(document.body).paddingRight)).toBe("0px");
+});
