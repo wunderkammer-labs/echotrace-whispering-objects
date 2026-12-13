@@ -87,7 +87,7 @@
 <div class="select-group" role="group"{% if heading %} aria-label="{{ heading }}"{% endif %}>
 {%- if heading %}<div class="select-heading" aria-hidden="true">{{ heading }}</div>{% endif %}
 {%- for option in options %}
-<div class="select-option" role="option" id="{{ select_id }}-{{ group_index }}-{{ loop.index }}" data-value="{{ option.value }}" data-find="{{ option.find or option.label }}" aria-selected="{{ 'true' if option.value == value else 'false' }}"{% if option.disabled %} aria-disabled="true"{% endif %}>
+<div class="select-option type-interface-body" role="option" id="{{ select_id }}-{{ group_index }}-{{ loop.index }}" data-value="{{ option.value }}" data-find="{{ option.find or option.label }}" aria-selected="{{ 'true' if option.value == value else 'false' }}"{% if option.disabled %} aria-disabled="true"{% endif %}>
 <span class="select-option-label">{{ option.label }}</span>
 {%- if option.detail %}<span class="select-option-detail">{{ option.detail }}</span>{% endif -%}
 </div>
@@ -95,7 +95,7 @@
 </div>
 {%- endfor %}
 </div>
-<p class="select-empty" role="status" hidden></p>
+<p class="select-empty type-interface-body" role="status" hidden></p>
 <p class="select-note" role="status" hidden></p>
 </div>
 </div>

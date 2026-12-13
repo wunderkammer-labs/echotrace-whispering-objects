@@ -412,8 +412,6 @@ body:has(.dialog:modal) {
   padding: 0 var(--space-12);
   border-radius: var(--radius-sm);
   color: var(--color-text-primary);
-  font-size: var(--font-size-body);
-  line-height: 157.1%;
   cursor: pointer;
 }
 
@@ -439,8 +437,6 @@ body:has(.dialog:modal) {
   margin: 0;
   padding: var(--space-10) var(--space-12);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-body);
-  line-height: 157.1%;
 }
 
 .select-note {
