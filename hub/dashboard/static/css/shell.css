@@ -484,3 +484,37 @@ body {
   padding-top: var(--space-12);
   vertical-align: top;
 }
+
+.account-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-24);
+}
+
+.account-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.account-column-heading {
+  margin: 0;
+  color: var(--color-text-primary);
+}
+
+.account-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-20);
+  padding: calc(var(--space-24) - var(--border-width-default));
+  border: var(--border-width-default) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+@media (max-width: 820px) {
+  .account-columns {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,8 +1,10 @@
+import re
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from flask.testing import FlaskClient
+from werkzeug.test import TestResponse
 
 from hub.dashboard.staff import SESSION_COOKIE, _last_login, application, current_database
 from hub.db.store import connect
@@ -63,3 +65,43 @@ def test_last_login_reads_like_the_board() -> None:
     assert _last_login(at(2026, 11, 12, 9, 2), now, DETROIT) == "Today, 9:02 am"
     assert _last_login(at(2026, 11, 11, 16, 12), now, DETROIT) == "Yesterday, 4:12 pm"
     assert _last_login(at(2026, 10, 1, 8, 0), now, DETROIT) == "October 1, 2026"
+
+
+def add(client: FlaskClient, **fields: str) -> TestResponse:
+    form = {"csrf": "demo-csrf", "role": "staff", **fields}
+    return client.post("/system/accounts/new", data=form)
+
+
+def test_adding_an_account_returns_to_system_with_a_toast(tmp_path: Path) -> None:
+    client = signed_in(tmp_path)
+    response = add(
+        client, full_name="Leo Martins", email="leo2@museum.org", password="museum-temp-4821"
+    )
+    assert response.headers["Location"] == "/system#staff-accounts"
+    page = client.get("/system").get_data(as_text=True)
+    assert "Account added for Leo Martins." in page
+    assert "leo.martins2" in page
+    db = connect(current_database(tmp_path / "state"))
+    row = db.execute(
+        "SELECT role, temporary_password FROM staff_account WHERE username='leo.martins2'"
+    ).fetchone()
+    assert tuple(row) == ("staff", 1)
+    assert db.execute("SELECT kind FROM activity_log ORDER BY rowid DESC").fetchone()[0] == (
+        "account_added"
+    )
+
+
+def test_an_add_mistake_keeps_what_was_typed(tmp_path: Path) -> None:
+    client = signed_in(tmp_path)
+    page = add(
+        client,
+        full_name="Ana María O'Neil",
+        email="not-an-email",
+        password="short",
+        role="administrator",
+    ).get_data(as_text=True)
+    assert "Enter an email address, like name@yourmuseum.org." in page
+    assert "Use at least 10 characters." in page
+    assert 'value="ana.maria.oneil"' in page
+    assert 'value="Ana María O&#39;Neil"' in page
+    assert re.search(r'id="role-administrator"[^>]*checked', page)

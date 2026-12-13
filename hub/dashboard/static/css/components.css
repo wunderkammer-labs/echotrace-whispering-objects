@@ -260,6 +260,7 @@ body:has(.dialog:modal) {
 }
 
 .field-toggle-wrap .field-input {
+  width: 100%;
   padding-right: var(--space-40);
 }
 
@@ -1046,4 +1047,87 @@ span.column-heading {
 
 .callout-text p {
   margin: 0;
+}
+
+.back-link {
+  display: flex;
+  width: fit-content;
+  margin: calc(-1 * var(--space-16)) 0 var(--space-8) calc(-1 * var(--button-inset));
+}
+
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.radio-group-label {
+  margin-bottom: var(--space-20);
+  padding: 0;
+  color: var(--color-text-primary);
+}
+
+.radio-option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: fit-content;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.radio-input {
+  display: grid;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: var(--border-width-default) solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  appearance: none;
+  cursor: pointer;
+}
+
+.radio-input:checked {
+  border: var(--border-width-focus) solid var(--color-action-primary);
+}
+
+.radio-input:checked::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-action-primary);
+}
+
+.radio:has(.radio-input:disabled) {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.radio-input:disabled {
+  border-color: var(--color-border-default);
+  cursor: default;
+}
+
+.radio-line {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-12);
+  margin-top: var(--space-24);
 }

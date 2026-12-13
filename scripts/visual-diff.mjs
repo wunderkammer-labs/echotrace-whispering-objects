@@ -60,6 +60,11 @@ const SETUP_CREATED = [
 ];
 const WELCOME_DARK = "A new account starts in the light theme, so the capture switches to high contrast from the user menu first; that second page load has already shown the welcome toast once, so the toast is absent. Stats and quick actions are phase 8.";
 const LOGGED_OUT_ROUNDING = "The card's centre falls on a half pixel; the board rounds it up and the browser rounds it down, so the page card sits 1 px lower (accepted by the project lead, December 13, 2026). The board shows the placeholder story name.";
+const TYPED_ADD = [
+  ["fill", "#field-full_name", "Leo Martins"],
+  ["fill", "#field-email", "leo.martins@museum.org"],
+  ["fill", "#field-password", "museum-temp-4821"],
+];
 const RESTORE_NOTE = "The board shows software version 2.1.0, drawn when the hub was 2.1.0; this hub is 2.0.0, so the fixture backup reads 2.0.0. Choosing a file sends it at once, so the setup fields behind the dialog are empty where the board shows them typed. The board places the dialog 11 px below the window's centre; the page centres it, as every other dialog does (accepted by the project lead, December 13, 2026).";
 
 const BOARDS = [
@@ -97,6 +102,8 @@ const BOARDS = [
   { id: 602281, scenario: "fresh", path: "/setup", signed_in: false, area: "welcome", steps: [...SETUP_CREATED, ["click", ".user-menu"], ["submit", "form[action='/account/theme'] button"]], note: WELCOME_DARK },
   { id: 120631, scenario: "ready", path: "/system", area: "system", region: SYSTEM_TOP },
   { id: 257944, scenario: "ready", path: "/system", area: "system", region: SYSTEM_TOP },
+  { id: 101465, scenario: "ready", path: "/system/accounts/new", area: "account", steps: TYPED_ADD },
+  { id: 286772, scenario: "ready", path: "/system/accounts/new", area: "account", steps: TYPED_ADD },
   { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
   { id: 254153, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
 ];
@@ -107,6 +114,7 @@ const NOTES = {
   auth: "The boards show the placeholder story name; the demo shows the real story name.",
   welcome: "The Open Exhibit button, stats and quick actions are phase 8; the demo shows the placeholder there, so the Start with your story note sits 248 px higher than on the board. Cropped and lined up, the note differs from the board only in letter smoothing (4,123 pixels).",
   system: "Only the top of the page down to the Staff accounts table is compared (y 0-790). Museum settings, Hub settings and Logs are phase 11, so their tabs are not shown yet. The board's sidebar shows the placeholder story name.",
+  account: "The board's sidebar shows the placeholder story name.",
   menu: "Only the menu strip (x 1168-1440, y 0-245, the button and the open panel) is compared; the body below is the phase 8 placeholder. The remaining pixels are letter edges and corner pixels, which the design renderer and Chromium draw differently.",
 };
 

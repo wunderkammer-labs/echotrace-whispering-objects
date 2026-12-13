@@ -5,6 +5,7 @@ import sqlite3
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import quote, unquote
 from zoneinfo import ZoneInfo
 
 from flask import Flask, g, jsonify, redirect, render_template, request
@@ -28,10 +29,10 @@ from hub.services.visits import installation
 SESSION_COOKIE = "__Host-echotrace_staff_session"
 CSRF_COOKIE = "__Host-echotrace_staff_csrf"
 RETURNING_COOKIE = "__Host-echotrace_staff_returning"
-WELCOME_COOKIE = "__Host-echotrace_staff_welcome"
+TOAST_COOKIE = "__Host-echotrace_staff_toast"
+ACCOUNT_FIELDS = ("full_name", "email", "role", "password")
 ADMINISTRATOR_PATHS = ("/system/accounts",)
 ADMINISTRATORS_ONLY = "Only administrators can open that page."
-NOTICE_COOKIE = "__Host-echotrace_staff_notice"
 SETUP_PATHS = ("/setup", "/setup/restore", "/setup/restore/confirm")
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
 ROLE_LABEL = {"administrator": "Administrator", "staff": "Staff"}
@@ -207,6 +208,12 @@ def _staff_accounts(db: sqlite3.Connection, you: str) -> list[dict[str, object]]
     ]
 
 
+def _redirect_with_toast(location: str, message: str) -> Response:
+    response = redirect(location)
+    _set_cookie(response, TOAST_COOKIE, quote(message), max_age=60)
+    return response
+
+
 def _local_path(target: str) -> str:
     if target.startswith("/") and not target.startswith(("//", "/\\")):
         return target
@@ -254,9 +261,7 @@ def application(state_root: Path) -> Flask:
         if row["role"] != "administrator" and path.startswith(ADMINISTRATOR_PATHS):
             if request.method != "GET":
                 return Response(ADMINISTRATORS_ONLY, status=403)
-            response = redirect("/")
-            _set_cookie(response, NOTICE_COOKIE, "administrators-only", max_age=60)
-            return response
+            return _redirect_with_toast("/", ADMINISTRATORS_ONLY)
         refusal = _forgery_refusal(row)
         if refusal is not None:
             return refusal
@@ -276,12 +281,10 @@ def application(state_root: Path) -> Flask:
         row = g.get("account")
         theme = THEME_BY_ACCOUNT[row["theme"]] if row else "default"
         toasts: list[tuple[str, str]] = []
-        if row and request.path == "/" and request.cookies.get(WELCOME_COOKIE):
-            toasts.append(
-                (f"Welcome, {row['full_name'].split()[0]}. Your account is ready.", "success")
-            )
-        if row and request.path == "/" and request.cookies.get(NOTICE_COOKIE):
-            toasts.append((ADMINISTRATORS_ONLY, "success"))
+        waiting = request.cookies.get(TOAST_COOKIE)
+        if row and waiting:
+            toasts.append((unquote(waiting), "success"))
+            g.toast_shown = True
         return {
             "account": row,
             "theme": theme,
@@ -299,15 +302,52 @@ def application(state_root: Path) -> Flask:
             **(g.get("state") or {}),
         }
 
-    @app.get("/")
-    def dashboard() -> Response:
-        response = Response(
-            render_template("staff/dashboard.html", active="dashboard"), mimetype="text/html"
-        )
-        for name in (WELCOME_COOKIE, NOTICE_COOKIE):
-            if request.cookies.get(name):
-                _clear_cookie(response, name)
+    @app.after_request
+    def forget_shown_toast(response: Response) -> Response:
+        if g.get("toast_shown"):
+            _clear_cookie(response, TOAST_COOKIE)
         return response
+
+    @app.get("/")
+    def dashboard() -> str:
+        return render_template("staff/dashboard.html", active="dashboard")
+
+    @app.get("/system/accounts/new")
+    def account_add_page() -> str:
+        return _account_add_page({}, {})
+
+    @app.post("/system/accounts/new")
+    def account_add() -> Response | str:
+        form = {key: request.form.get(key, "") for key in ACCOUNT_FIELDS}
+        errors = {
+            "full_name": accounts.check_full_name(form["full_name"]),
+            "email": accounts.check_email(form["email"]),
+            "password": accounts.check_password(form["password"]),
+        }
+        if any(errors.values()) or form["role"] not in accounts.ROLES:
+            return _account_add_page(form, errors)
+        with mutation(g.db):
+            accounts.create_account(
+                g.db,
+                wall_ms=_clock().wall_ms,
+                full_name=form["full_name"],
+                email=form["email"],
+                role=form["role"],
+                password=form["password"],
+                temporary_password=True,
+                actor_id=g.account["id"],
+            )
+        full_name = form["full_name"].strip()
+        return _redirect_with_toast("/system#staff-accounts", f"Account added for {full_name}.")
+
+    def _account_add_page(form: dict[str, str], errors: dict[str, list[str]]) -> str:
+        return render_template(
+            "staff/account_add.html",
+            active="system",
+            form=form,
+            errors=errors,
+            username=accounts.generate_username(form.get("full_name", "")),
+        )
 
     @app.get("/system")
     def system_page() -> str:
@@ -473,9 +513,9 @@ def application(state_root: Path) -> Flask:
                 revision=0,
                 persistent=False,
             )
-        response = redirect("/")
+        first_name = full_name.split()[0]
+        response = _redirect_with_toast("/", f"Welcome, {first_name}. Your account is ready.")
         _session_cookie(response, cookie)
-        _set_cookie(response, WELCOME_COOKIE, "1", max_age=60)
         _clear_cookie(response, CSRF_COOKIE)
         return response
 

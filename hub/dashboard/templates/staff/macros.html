@@ -27,6 +27,22 @@
 </div>
 {%- endmacro %}
 
+{% macro back_link(label, href) -%}
+<a class="button button-ghost back-link" href="{{ href }}">{{ icon("arrow-left") }}<span class="type-interface-body-strong">{{ label }}</span></a>
+{%- endmacro %}
+
+{% macro radio_option(name, value, label, line, checked=False, disabled=False) -%}
+{%- set option_id = name ~ "-" ~ value -%}
+<div class="radio-option">
+<label class="radio" for="{{ option_id }}">
+<input class="radio-input" type="radio" id="{{ option_id }}" name="{{ name }}" value="{{ value }}" aria-describedby="{{ option_id }}-line"
+  {%- if checked %} checked{% endif %}{% if disabled %} disabled{% endif %}>
+<span class="type-interface-body">{{ label }}</span>
+</label>
+<p class="radio-line type-interface-body" id="{{ option_id }}-line">{{ line }}</p>
+</div>
+{%- endmacro %}
+
 {% macro callout(title, body, action=None, href=None, class="", attrs={}) -%}
 {%- set classes = ["callout"] + (["callout-with-action"] if action else []) + ([class] if class else []) %}
 <div class="{{ classes | join(' ') }}"{{ attrs | xmlattr }}>
@@ -82,8 +98,8 @@
   {%- if state == "error" %} aria-invalid="true"{% endif %}
   {%- if disabled %} disabled{% endif %}{{ attrs | xmlattr }}>
 {%- if toggle %}
-<button class="field-toggle" type="button" data-password-toggle aria-pressed="false"
-  aria-controls="{{ field_id }}" aria-label="Show password">
+<button class="field-toggle" type="button" data-password-toggle aria-pressed="{{ 'true' if type == 'text' else 'false' }}"
+  aria-controls="{{ field_id }}" aria-label="{{ 'Hide password' if type == 'text' else 'Show password' }}">
 {{ icon("eye", "icon field-toggle-icon") }}{{ icon("eye-off", "icon field-toggle-icon") }}
 </button>
 </div>

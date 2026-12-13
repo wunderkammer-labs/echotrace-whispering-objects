@@ -1,0 +1,45 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import back_link, button, field, radio_option %}
+{% block title %}Add staff account{% endblock %}
+{% block page %}
+{{ back_link("Back to System", "/system#staff-accounts") }}
+<div class="page-header">
+<h1 class="page-title type-interface-display">Add staff account</h1>
+<p class="page-description type-interface-body-large">They choose their own password the first time they log in.</p>
+</div>
+<form class="account-form" method="post" action="/system/accounts/new" data-unsaved>
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<div class="account-columns">
+<section class="account-column" aria-labelledby="details-heading">
+<h2 class="account-column-heading type-interface-heading-2" id="details-heading">Details</h2>
+<div class="account-panel">
+{{ field("Full name", "full_name", value=form.full_name, state="error" if errors.full_name else None,
+  helper=errors.full_name | first if errors.full_name else None, hint="Shown to colleagues and on the login page.",
+  attrs={"autocomplete": "off"}) }}
+{{ field("Username", "username", value=username, disabled=True, hint="Made from the full name.",
+  attrs={"data-username-from": "field-full_name"}) }}
+{{ field("Email", "email", value=form.email, type="email", state="error" if errors.email else None,
+  helper=errors.email | first if errors.email else None, hint="For contact only. The dashboard sends no email.",
+  attrs={"autocomplete": "off"}) }}
+</div>
+</section>
+<section class="account-column" aria-labelledby="access-heading">
+<h2 class="account-column-heading type-interface-heading-2" id="access-heading">Access</h2>
+<div class="account-panel">
+<fieldset class="radio-group">
+<legend class="radio-group-label type-interface-body-strong">Role</legend>
+{{ radio_option("role", "staff", "Staff", "Everything except retiring tokens and what only administrators can do.", checked=form.role != "administrator") }}
+{{ radio_option("role", "administrator", "Administrator", "Everything, including accounts, settings, updates, backup and Activity.", checked=form.role == "administrator") }}
+</fieldset>
+{{ field("Temporary password", "password", value=form.password, type="text", toggle=True,
+  state="error" if errors.password else None, helper=errors.password | first if errors.password else None,
+  hint="Give it to them in person.", attrs={"autocomplete": "new-password"}) }}
+</div>
+</section>
+</div>
+<div class="form-actions">
+{{ button("Cancel", "secondary", href="/system#staff-accounts") }}
+{{ button("Add account", type="submit") }}
+</div>
+</form>
+{% endblock %}
