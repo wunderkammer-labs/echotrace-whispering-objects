@@ -27,6 +27,9 @@
         "primary-large": [698, 2920, 146, 48],
         "secondary-small": [923, 2928, 92, 32],
         "secondary-large": [1039, 2920, 131, 48]
+      },
+      "notes": {
+        "secondary-hover": "A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners."
       }
     },
     {
@@ -276,6 +279,9 @@
       "origin": [64, 35178],
       "targets": {
         "select-closed": [128, 35718, 272, 70]
+      },
+      "notes": {
+        "select-closed": "A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners."
       }
     },
     {
@@ -401,6 +407,9 @@
       "origin": [64, 93718],
       "targets": {
         "chip-selected": [128, 94258, 71, 34]
+      },
+      "notes": {
+        "chip-selected": "The chip's two words are each measured about half a pixel narrower than the design file's whole-pixel text boxes, so the pill's right end sits 1.08 px further left."
       }
     },
     {
@@ -411,6 +420,9 @@
         "chip-default": [104, 34206, 74, 34],
         "chip-selected": [194, 34206, 71, 34],
         "table-plain": [80, 32904, 1136, 100]
+      },
+      "notes": {
+        "chip-selected": "The chip's two words are each measured about half a pixel narrower than the design file's whole-pixel text boxes, so the pill's right end sits 1.08 px further left."
       }
     },
     {
@@ -419,6 +431,9 @@
       "origin": [15080, 19105],
       "targets": {
         "table-plain": [15160, 21921, 1136, 100]
+      },
+      "notes": {
+        "table-plain": "A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners."
       }
     },
     {

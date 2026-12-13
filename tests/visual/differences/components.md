@@ -26,7 +26,7 @@ the same size, nothing elsewhere and nothing moved.
 | 420107 Button / Button | default | primary-disabled | 0.77 px narrower: text measured differently | 277 | 0 | 39 | 0 | none |  |
 | 420107 Button / Button | default | primary-loading | 0.27 px narrower: text measured differently | 317 | 49 | 33 | 0 | none |  |
 | 420107 Button / Button | default | secondary-default | 0.44 px narrower: text measured differently | 335 | 0 | 12 | 0 | none |  |
-| 420107 Button / Button | default | secondary-hover | 0.44 px narrower: text measured differently | 333 | 0 | 42 | 1 | none |  |
+| 420107 Button / Button | default | secondary-hover | 0.44 px narrower: text measured differently | 333 | 0 | 42 | 1 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners. |
 | 420107 Button / Button | default | secondary-focus | 0.44 px narrower: text measured differently | 335 | 0 | 109 | 0 | none |  |
 | 420107 Button / Button | default | secondary-disabled | 0.44 px narrower: text measured differently | 240 | 0 | 0 | 0 | none |  |
 | 420107 Button / Button | default | secondary-loading | 0.27 px narrower: text measured differently | 242 | 33 | 12 | 0 | none |  |
@@ -57,13 +57,38 @@ the same size, nothing elsewhere and nothing moved.
 | 479015 Navigation / Tab | default | tab-selected | 0.55 px narrower: text measured differently | 518 | 0 | 2 | 0 | none |  |
 | 456656 Navigation / Section tabs | default | section-administrator | same | 1981 | 0 | 0 | 2 | none | The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter. |
 | 456656 Navigation / Section tabs | default | section-staff | same | 1263 | 0 | 0 | 2 | none | The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter. |
-| 424373 Navigation / Nav item | default | nav-default | same | 206 | 153 | 0 | 0 | none | Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens. |
-| 424373 Navigation / Nav item | default | nav-default-count | same | 251 | 154 | 44 | 0 | none | Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens. |
-| 424373 Navigation / Nav item | default | nav-hover | same | 203 | 151 | 0 | 0 | none | Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens. |
-| 424373 Navigation / Nav item | default | nav-hover-count | same | 248 | 150 | 51 | 0 | none | Open question for the project lead: this board draws the resting and hover icon in the brand colour, while the Sidebar board and every screen draw it in the secondary colour; the build follows the screens. |
-| 424373 Navigation / Nav item | default | nav-active | same | 186 | 41 | 0 | 0 | none |  |
-| 424373 Navigation / Nav item | default | nav-active-count | same | 231 | 44 | 51 | 0 | none |  |
-| 456666 Navigation / Sidebar | default | sidebar | same | 3642 | 1841 | 54 | 0 | none | Open question for the project lead: the board's icons are drawn smaller than the icon files (about 15 of 20 px) and some strokes are in the primary colour, the rest secondary; the build draws each icon file in one colour. |
+| 424373 Navigation / Nav item | default | nav-default | same | 206 | 169 | 0 | 0 | none | Design file mistake: this board draws the full 20 px icon from the icon set, in the brand colour when resting and hovered, while the Sidebar board and every screen draw the smaller two-colour nav icon in grey. The build follows the screens, as the project lead decided on December 13, 2026. |
+| 424373 Navigation / Nav item | default | nav-default-count | same | 251 | 169 | 44 | 0 | none | Design file mistake: this board draws the full 20 px icon from the icon set, in the brand colour when resting and hovered, while the Sidebar board and every screen draw the smaller two-colour nav icon in grey. The build follows the screens, as the project lead decided on December 13, 2026. |
+| 424373 Navigation / Nav item | default | nav-hover | same | 203 | 169 | 0 | 0 | none | Design file mistake: this board draws the full 20 px icon from the icon set, in the brand colour when resting and hovered, while the Sidebar board and every screen draw the smaller two-colour nav icon in grey. The build follows the screens, as the project lead decided on December 13, 2026. |
+| 424373 Navigation / Nav item | default | nav-hover-count | same | 248 | 169 | 51 | 0 | none | Design file mistake: this board draws the full 20 px icon from the icon set, in the brand colour when resting and hovered, while the Sidebar board and every screen draw the smaller two-colour nav icon in grey. The build follows the screens, as the project lead decided on December 13, 2026. |
+| 424373 Navigation / Nav item | default | nav-active | same | 186 | 160 | 0 | 0 | none | Design file mistake: this board draws the full 20 px icon from the icon set, while the Sidebar board and every screen draw the smaller two-colour nav icon. The build follows the screens. |
+| 424373 Navigation / Nav item | default | nav-active-count | same | 231 | 160 | 51 | 0 | none | Design file mistake: this board draws the full 20 px icon from the icon set, while the Sidebar board and every screen draw the smaller two-colour nav icon. The build follows the screens. |
+| 456666 Navigation / Sidebar | default | sidebar | same | 3642 | 1056 | 54 | 0 | none | The nav icons are the board's own two-colour drawings at the board's positions; the icon pixels left are the two renderers smoothing the strokes differently. |
+| 420767 Form controls / Action card | default | action-default | same | 550 | 58 | 6 | 0 | none |  |
+| 420767 Form controls / Action card | default | action-hover | same | 550 | 64 | 6 | 0 | none |  |
+| 420767 Form controls / Action card | default | action-pressed | same | 549 | 62 | 12 | 0 | none |  |
+| 420767 Form controls / Action card | default | action-focus | same | 550 | 64 | 137 | 1168 | none | The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Open question for the project lead. |
+| 423782 Form controls / Field | default | field-default | same | 1942 | 0 | 0 | 0 | none |  |
+| 423782 Form controls / Field | default | field-focus | same | 1976 | 0 | 67 | 0 | none |  |
+| 423782 Form controls / Field | default | field-error | same | 2239 | 110 | 0 | 0 | none |  |
+| 423782 Form controls / Field | default | field-disabled | same | 1130 | 0 | 0 | 0 | none |  |
+| 423782 Form controls / Field | default | field-warning | same | 2637 | 103 | 19 | 48 | none | Design file mistake: the Warning variant sits partly outside its component set's frame, so the board cuts off the field's right border and the helper line's last word; the build shows the whole field. |
+| 424207 Form controls / Select | default | select-closed | same | 743 | 40 | 53 | 2 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners. |
+| 612139 Dashboard / Test an object / Finding an object | default | select-finding | same | 2667 | 0 | 16 | 24 | none | The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow. |
+| 538098 Story / Add language / Dropdown open | default | select-groups | same | 4679 | 0 | 16 | 24 | none | The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow. |
+| 420709 Feedback / Dialog | default | dialog | same | 3622 | 0 | 33 | 0 | none |  |
+| 420755 Feedback / Toast | default | toast-success | same | 1458 | 140 | 0 | 0 | none |  |
+| 420755 Feedback / Toast | default | toast-info | same | 925 | 138 | 0 | 0 | none |  |
+| 420755 Feedback / Toast | default | toast-error | same | 2093 | 137 | 0 | 0 | none |  |
+| 490182 Tables / Column heading | default | heading-none | 0.56 px narrower: text measured differently | 222 | 0 | 0 | 0 | none |  |
+| 490182 Tables / Column heading | default | heading-ascending | 0.56 px narrower: text measured differently | 217 | 39 | 0 | 0 | 1,0 | The arrow follows the label, which the browser measures 0.56 px narrower than the design file, so the arrow sits 1 px to the left. |
+| 490182 Tables / Column heading | default | heading-descending | 0.56 px narrower: text measured differently | 217 | 39 | 0 | 0 | 1,0 | The arrow follows the label, which the browser measures 0.56 px narrower than the design file, so the arrow sits 1 px to the left. |
+| 490192 Tables / Filter chip | default | chip-default | 0.56 px narrower: text measured differently | 187 | 0 | 104 | 0 | none |  |
+| 490205 Tables / Filter chip · Selected | default | chip-selected | 1.08 px narrower (board 71x34) | 214 | 0 | 48 | 6 | none | The chip's two words are each measured about half a pixel narrower than the design file's whole-pixel text boxes, so the pill's right end sits 1.08 px further left. |
+| 55007 16 Tables | default | table-plain | same | 2118 | 0 | 41 | 4 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Raised with the project lead alongside the accepted focus ring corners. |
+| 143872 Tokens / Overview / Default | default | toolbar | 4.52 px narrower (board 826x70) | 3242 | 0 | 518 | 576 | none | The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches. |
+| 143872 Tokens / Overview / Default | default | find-field | same | 855 | 0 | 0 | 0 | none |  |
+| 143872 Tokens / Overview / Default | default | page-footer | same | 968 | 0 | 33 | 0 | none |  |
 | 242105 01 Button | high-contrast | primary-default | 0.77 px narrower: text measured differently | 377 | 0 | 76 | 0 | none |  |
 | 242105 01 Button | high-contrast | primary-hover | 0.77 px narrower: text measured differently | 377 | 0 | 76 | 0 | none |  |
 | 242105 01 Button | high-contrast | primary-focus | 0.77 px narrower: text measured differently | 377 | 0 | 251 | 12 | none | The ring's rounded corners: the browser's outline traces the corner curve a fraction of a pixel differently from the design tool. |
@@ -101,10 +126,31 @@ the same size, nothing elsewhere and nothing moved.
 | 243846 06 Navigation | high-contrast | tab-selected | 0.55 px narrower: text measured differently | 564 | 0 | 2 | 0 | none |  |
 | 243846 06 Navigation | high-contrast | section-administrator | same | 2001 | 0 | 1 | 1 | none | The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter. |
 | 243846 06 Navigation | high-contrast | section-staff | same | 1301 | 0 | 1 | 1 | none | The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter. |
-| 243846 06 Navigation | high-contrast | nav-default | same | 216 | 31 | 0 | 0 | none |  |
-| 243846 06 Navigation | high-contrast | nav-default-count | same | 269 | 35 | 44 | 0 | none |  |
-| 243846 06 Navigation | high-contrast | nav-hover | same | 216 | 142 | 0 | 0 | none |  |
-| 243846 06 Navigation | high-contrast | nav-hover-count | same | 269 | 140 | 50 | 0 | none |  |
-| 243846 06 Navigation | high-contrast | nav-active | same | 193 | 42 | 0 | 0 | none |  |
-| 243846 06 Navigation | high-contrast | nav-active-count | same | 246 | 44 | 50 | 0 | none |  |
-| 243846 06 Navigation | high-contrast | sidebar | same | 4003 | 2180 | 58 | 14 | none | Open question for the project lead: the board's icons are drawn smaller than the icon files (about 15 of 20 px) and some strokes are in the primary colour, the rest secondary; the build draws each icon file in one colour. |
+| 243846 06 Navigation | high-contrast | nav-default | same | 216 | 159 | 0 | 0 | none |  |
+| 243846 06 Navigation | high-contrast | nav-default-count | same | 269 | 159 | 44 | 0 | none |  |
+| 243846 06 Navigation | high-contrast | nav-hover | same | 216 | 167 | 0 | 0 | none |  |
+| 243846 06 Navigation | high-contrast | nav-hover-count | same | 269 | 167 | 50 | 0 | none |  |
+| 243846 06 Navigation | high-contrast | nav-active | same | 193 | 160 | 0 | 0 | none |  |
+| 243846 06 Navigation | high-contrast | nav-active-count | same | 246 | 160 | 50 | 0 | none |  |
+| 243846 06 Navigation | high-contrast | sidebar | same | 4003 | 1422 | 58 | 14 | none | The nav icons are the board's own two-colour drawings at the board's positions; the icon pixels left are the two renderers smoothing the strokes differently. |
+| 245316 04 Cards and metrics | high-contrast | action-default | same | 548 | 53 | 45 | 0 | none |  |
+| 245316 04 Cards and metrics | high-contrast | action-hover | same | 548 | 59 | 45 | 0 | none |  |
+| 245316 04 Cards and metrics | high-contrast | action-pressed | same | 547 | 57 | 49 | 0 | none |  |
+| 245316 04 Cards and metrics | high-contrast | action-focus | same | 548 | 59 | 160 | 895 | none | The board draws the button's 2 px key edge under the focus ring as well, because the design file casts the button's shadow from every layer inside it; a browser focus ring casts no shadow. Open question for the project lead. |
+| 243694 02 Form controls | high-contrast | field-default | same | 2725 | 0 | 0 | 0 | none |  |
+| 243694 02 Form controls | high-contrast | field-focus | same | 2128 | 0 | 42 | 0 | none |  |
+| 243694 02 Form controls | high-contrast | field-error | same | 2284 | 108 | 0 | 0 | none |  |
+| 243694 02 Form controls | high-contrast | field-disabled | same | 1240 | 0 | 0 | 0 | none |  |
+| 243694 02 Form controls | high-contrast | select-closed | same | 838 | 44 | 51 | 0 | none |  |
+| 613729 Dashboard / Test an object / Finding an object | high-contrast | select-finding | same | 2837 | 0 | 45 | 13 | none | The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow. |
+| 543762 Story / Add language / Dropdown open | high-contrast | select-groups | same | 4954 | 0 | 36 | 2 | none | The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow. |
+| 242945 12 Feedback | high-contrast | dialog | same | 4018 | 0 | 72 | 0 | none | Design file mistake: the sample's scrim applies the 60 percent scrim opacity twice (to its fill and to the layer), so it shows about 36 percent; the screens show 60 percent and the build follows them. |
+| 242945 12 Feedback | high-contrast | toast-success | same | 1594 | 134 | 43 | 0 | none |  |
+| 242945 12 Feedback | high-contrast | toast-info | same | 993 | 139 | 43 | 0 | none |  |
+| 242945 12 Feedback | high-contrast | toast-error | same | 2331 | 139 | 42 | 0 | none |  |
+| 246141 16 Tables | high-contrast | chip-default | 0.56 px narrower: text measured differently | 197 | 0 | 174 | 0 | none |  |
+| 246141 16 Tables | high-contrast | chip-selected | 1.08 px narrower (board 71x34) | 231 | 0 | 35 | 4 | none | The chip's two words are each measured about half a pixel narrower than the design file's whole-pixel text boxes, so the pill's right end sits 1.08 px further left. |
+| 246141 16 Tables | high-contrast | table-plain | same | 2211 | 0 | 80 | 0 | none |  |
+| 299697 Tokens / Overview / Default | high-contrast | toolbar | 4.52 px narrower (board 826x70) | 3976 | 0 | 815 | 954 | none | The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches. |
+| 299697 Tokens / Overview / Default | high-contrast | find-field | same | 1538 | 0 | 0 | 0 | none |  |
+| 299697 Tokens / Overview / Default | high-contrast | page-footer | same | 1038 | 0 | 82 | 0 | none |  |
