@@ -1,0 +1,220 @@
+.auth-body {
+  margin: 0;
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+}
+
+.auth-main {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-24);
+  box-sizing: border-box;
+}
+
+.auth-card {
+  width: 440px;
+  box-sizing: border-box;
+  padding: 39px 40px;
+  background: var(--color-bg-surface);
+  border: var(--border-width-default) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+[data-staff-theme="high-contrast"] .auth-card {
+  border-width: 2px;
+}
+
+.auth-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.auth-logo {
+  width: 192px;
+  height: 26px;
+}
+
+.auth-logo-contrast {
+  display: none;
+}
+
+[data-staff-theme="high-contrast"] .auth-logo-light {
+  display: none;
+}
+
+[data-staff-theme="high-contrast"] .auth-logo-contrast {
+  display: block;
+}
+
+.auth-story {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.auth-title {
+  margin: 21px 0 0;
+}
+
+.auth-lede {
+  margin: var(--space-20) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.auth-lede-tight {
+  margin-top: 6px;
+}
+
+.auth-form {
+  margin-top: var(--space-20);
+}
+
+.auth-form .field {
+  position: relative;
+  margin-bottom: var(--space-20);
+}
+
+.auth-form .field-input {
+  width: 100%;
+}
+
+.auth-form .button {
+  width: 100%;
+  margin-top: 0;
+}
+
+.auth-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-20);
+  cursor: pointer;
+}
+
+.auth-check input {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  box-sizing: border-box;
+  background: var(--color-bg-surface);
+  border: var(--border-width-default) solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+}
+
+[data-staff-theme="high-contrast"] .auth-check input {
+  border-width: 2px;
+}
+
+.auth-check input:checked {
+  background: var(--color-action-primary);
+  border-color: var(--color-action-primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3.5 3.5L11 1' fill='none' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 10px;
+}
+
+.auth-divider {
+  margin: 20px 0 0;
+  border: 0;
+  height: 1px;
+  background: var(--color-border-default);
+}
+
+[data-staff-theme="high-contrast"] .auth-divider {
+  height: 2px;
+}
+
+.auth-note,
+.auth-forgot {
+  margin: 20px 0 0;
+  color: var(--color-text-secondary);
+}
+
+.auth-restore {
+  margin: 20px 0 0;
+}
+
+.auth-restore-label {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.auth-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin: var(--space-16) 0 0;
+  color: var(--color-status-danger);
+}
+
+.auth-message-icon {
+  flex: none;
+}
+
+.auth-notice {
+  margin: var(--space-16) 0 0;
+  padding: var(--space-12) var(--space-16);
+  background: var(--color-bg-warning-subtle);
+  border-radius: var(--radius-md);
+}
+
+.auth-notice-title {
+  margin: 0;
+}
+
+.auth-notice-body {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.field-toggle-wrap {
+  position: relative;
+}
+
+.field-toggle-wrap .field-input {
+  padding-right: var(--space-40);
+}
+
+.field-toggle {
+  position: absolute;
+  top: 50%;
+  right: var(--space-12);
+  transform: translateY(-50%);
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.field-toggle .field-toggle-icon:last-child {
+  display: none;
+}
+
+.field-toggle[aria-pressed="true"] .field-toggle-icon:last-child {
+  display: block;
+}
+
+.field-toggle[aria-pressed="true"] .field-toggle-icon:first-child {
+  display: none;
+}
+
+.restore-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-8) var(--space-16);
+  margin: var(--space-16) 0 0;
+}
+
+.restore-facts dt {
+  margin: 0;
+}
+
+.restore-facts dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
