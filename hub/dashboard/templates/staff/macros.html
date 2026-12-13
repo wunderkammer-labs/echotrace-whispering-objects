@@ -39,3 +39,14 @@
 {% macro role_chip(text) -%}
 <span class="ts-role"><span class="ts-role-dot" aria-hidden="true"></span>{{ text }}</span>
 {%- endmacro %}
+
+{% macro dialog(title, body, confirm, cancel="Cancel", confirm_kind="danger", id_prefix="dialog") -%}
+<div class="ts-dialog" id="{{ id_prefix }}" role="dialog" aria-modal="true" aria-labelledby="{{ id_prefix }}-title">
+<h2 class="ts-dialog-title" id="{{ id_prefix }}-title">{{ title }}</h2>
+<p class="ts-dialog-body">{{ body }}</p>
+<div class="ts-dialog-actions">
+{{ button(cancel, "ghost") }}
+{{ button(confirm, confirm_kind) }}
+</div>
+</div>
+{%- endmacro %}

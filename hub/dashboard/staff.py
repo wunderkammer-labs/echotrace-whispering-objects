@@ -205,6 +205,13 @@ def application(state_root: Path) -> Flask:
             config=LIVE_TABLE,
         )
 
+    @app.get("/components/dialogs")
+    def components_dialogs() -> str:
+        return render_template(
+            "staff/components_dialogs.html",
+            theme=THEME_BY_ACCOUNT[g.account[1]],
+        )
+
     @app.get("/api/status")
     def status() -> Response:
         return jsonify(

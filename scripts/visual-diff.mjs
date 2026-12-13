@@ -45,6 +45,7 @@ const BOARDS = [
   { id: 490736, scenario: "ready", path: "/components/tables/visitor-card-row", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
   { id: 490751, scenario: "ready", path: "/components/tables/visitor-card-table-header", area: "components", crop: [40, 528, 1260, 84], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
   { id: 423782, scenario: "ready", path: "/components/fields", area: "components", crop: [60, 528, 1540, 250], note: "Sample box only; the rest of the sheet is documentation text. Left over: how the two renderers draw glyphs." },
+  { id: 420709, scenario: "ready", path: "/components/dialogs", area: "components", crop: [84, 560, 480, 196], note: "Sample box only; the board stacks three identical contexts and the first is compared. The high-contrast sheet is missing from the design file, so the high-contrast demo is not compared. Left over: how the two renderers draw glyphs and card shadows." },
 ];
 
 const NOTES = {
