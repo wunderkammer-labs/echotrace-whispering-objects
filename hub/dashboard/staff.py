@@ -5,7 +5,7 @@ import time
 from hashlib import sha256
 from pathlib import Path
 
-from flask import Flask, Response, abort, g, jsonify, render_template, request
+from flask import Flask, Response, g, jsonify, render_template, request
 
 from hub.db.store import connect
 from hub.services.generation import Generations
@@ -159,53 +159,6 @@ def application(state_root: Path) -> Flask:
     @app.get("/issues")
     def issues_page() -> str:
         return render_template("staff/issues.html", active="issues")
-
-    @app.get("/components/buttons")
-    def components_buttons() -> str:
-        theme = THEME_BY_ACCOUNT[g.account[1]]
-        board_x, board_y = (80, 426) if theme == "high-contrast" else (64, 540)
-        return render_template(
-            "staff/components_buttons.html",
-            theme=theme,
-            board_x=board_x,
-            board_y=board_y,
-        )
-
-    @app.get("/components/quick-actions")
-    def components_quick_actions() -> str:
-        return render_template(
-            "staff/components_quick_actions.html",
-            theme=THEME_BY_ACCOUNT[g.account[1]],
-        )
-
-    @app.get("/components/fields")
-    def components_fields() -> str:
-        return render_template(
-            "staff/components_fields.html",
-            theme=THEME_BY_ACCOUNT[g.account[1]],
-        )
-
-    @app.get("/components/chips/<slug>")
-    def components_chips(slug: str) -> str:
-        if slug not in ("language", "role", "status"):
-            abort(404)
-        return render_template("staff/components_chips.html", page_name="Chips and tags", slug=slug)
-
-    @app.get("/components/tabs")
-    def components_tabs() -> str:
-        return render_template(
-            "staff/components_tabs.html",
-            page_name="Section tabs",
-            theme=THEME_BY_ACCOUNT[g.account[1]],
-        )
-
-    @app.get("/components/tabs-states")
-    def components_tab_states() -> str:
-        return render_template(
-            "staff/components_tab_states.html",
-            page_name="Tab",
-            theme=THEME_BY_ACCOUNT[g.account[1]],
-        )
 
     @app.get("/api/status")
     def status() -> Response:
