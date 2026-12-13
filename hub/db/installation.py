@@ -89,6 +89,7 @@ CREATE TABLE staff_account (
     role TEXT NOT NULL CHECK(role IN ('administrator','staff')),
     active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
     credential_hash TEXT NOT NULL,
+    temporary_password INTEGER NOT NULL DEFAULT 0 CHECK(temporary_password IN (0,1)),
     revision INTEGER NOT NULL DEFAULT 0,
     theme TEXT NOT NULL DEFAULT 'default' CHECK(theme IN ('default','high_contrast')),
     last_login_ms INTEGER
@@ -99,7 +100,8 @@ CREATE TABLE staff_session (
     revision INTEGER NOT NULL,
     last_activity_ms INTEGER NOT NULL,
     expires_ms INTEGER NOT NULL,
-    persistent INTEGER NOT NULL CHECK(persistent IN (0,1))
+    persistent INTEGER NOT NULL CHECK(persistent IN (0,1)),
+    csrf TEXT NOT NULL
 ) STRICT;
 CREATE TABLE staff_operation (
     id TEXT PRIMARY KEY,

@@ -74,7 +74,7 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
         )
         db.execute(
             "INSERT INTO staff_session (digest, account_id, revision, last_activity_ms,"
-            " expires_ms, persistent) VALUES (?, 'account-1', 0, ?, ?, 0)",
+            " expires_ms, persistent, csrf) VALUES (?, 'account-1', 0, ?, ?, 0, 'demo-csrf')",
             (session_digest(DEMO_SESSION), now, now + 86_400_000),
         )
         for position, name in enumerate(OBJECTS):

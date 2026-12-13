@@ -1,7 +1,9 @@
 from pathlib import Path
 
 import pytest
+import tomllib  # type: ignore[import-not-found]
 
+from hub import __version__
 from scripts.verify_isolation import allowed, inspect_imports
 
 
@@ -28,3 +30,8 @@ def test_runtime_rejects_undeclared_or_dynamic_imports(
     path.write_text(source)
     with pytest.raises(ValueError, match="undeclared or dynamic import|dynamic code loading"):
         inspect_imports(path)
+
+
+def test_the_package_version_matches_pyproject() -> None:
+    pyproject = tomllib.loads(Path("pyproject.toml").read_text())
+    assert pyproject["project"]["version"].split(".dev")[0] == __version__
