@@ -225,6 +225,7 @@
 {%- endif %}
 </div>
 {%- endif %}
+<div class="table-scroll">
 <div class="table-card">
 <table class="table">
 <caption class="visually-hidden">{{ label }}</caption>
@@ -239,5 +240,7 @@
 <p class="table-empty type-interface-body" hidden>No {{ noun }} match</p>
 {%- if paged %}{{ page_footer(total) }}{% endif %}
 </div>
+</div>
+<p class="table-hint" hidden>Swipe the table sideways for every column.</p>
 </div>
 {%- endmacro %}

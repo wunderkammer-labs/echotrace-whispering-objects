@@ -110,3 +110,24 @@ test("a wrapped heading keeps its line breaks when sorted and the arrow sits by 
   expect(arrow.y - after.y).toBe(1);
   expect(arrow.x - (after.x + after.width)).toBeCloseTo(4, 0);
 });
+
+test("at tablet width the toolbar stacks and the table scrolls sideways with a line saying so", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1024 });
+  const table = await tokens(page);
+  const box = async (selector) => table.locator(selector).first().boundingBox();
+  const [input, chips, scroll, hint] = [
+    await box(".field-input"),
+    await box(".filter-chips"),
+    await box(".table-scroll"),
+    await box(".table-hint"),
+  ];
+  expect(chips.y - (input.y + input.height)).toBe(16);
+  expect(scroll.y - (chips.y + chips.height)).toBe(16);
+  expect(hint.y - (scroll.y + scroll.height)).toBe(8);
+  await expect(table.locator(".table-hint")).toHaveText("Swipe the table sideways for every column.");
+  const widths = await table.locator(".table-scroll").evaluate((element) => [element.scrollWidth, element.clientWidth]);
+  expect(widths[0]).toBeGreaterThan(widths[1]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(820);
+  await page.setViewportSize({ width: 1440, height: 1024 });
+  await expect(table.locator(".table-hint")).toBeHidden();
+});

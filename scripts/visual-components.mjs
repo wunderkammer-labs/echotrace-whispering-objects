@@ -249,7 +249,7 @@ async function compareTarget(page, reference, board, key, design) {
 
 async function compareBoard(browser, board) {
   const context = await browser.newContext({
-    viewport: { width: 1440, height: 1024 },
+    viewport: { width: board.viewport?.[0] ?? 1440, height: board.viewport?.[1] ?? 1024 },
     deviceScaleFactor: 1,
   });
   await context.addCookies([SESSION_COOKIE]);

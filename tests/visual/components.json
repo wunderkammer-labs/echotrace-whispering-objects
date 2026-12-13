@@ -463,6 +463,40 @@
       "notes": {
         "toolbar": "The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches. Accepted by the project lead on December 13, 2026."
       }
+    },
+    {
+      "id": 652262,
+      "page": "/components/tables",
+      "origin": [14120, 55518],
+      "viewport": [820, 1024],
+      "pad": [0, 0],
+      "targets": {
+        "toolbar": [14144, 56356, 522, 120],
+        "find-field": [14144, 56356, 280, 70],
+        "chips": [14144, 56442, 522, 34],
+        "hint": [14144, 57287, 239, 19]
+      },
+      "notes": {
+        "toolbar": "The same chip drift as the desktop toolbar: each chip's words measure up to 1 px narrower than the design file, so each later chip starts a little further left (4.5 px by Lost). Accepted by the project lead on December 13, 2026, for the desktop row; the tablet row stacks the same chips under the find field.",
+        "chips": "The same chip drift as the desktop toolbar: each chip's words measure up to 1 px narrower than the design file, so each later chip starts a little further left (4.5 px by Lost). Accepted by the project lead on December 13, 2026, for the desktop row; the tablet row stacks the same chips under the find field."
+      }
+    },
+    {
+      "id": 653183,
+      "page": "/components/tables",
+      "origin": [14120, 55518],
+      "viewport": [820, 1024],
+      "pad": [0, 0],
+      "targets": {
+        "toolbar": [14144, 56356, 522, 120],
+        "find-field": [14144, 56356, 280, 70],
+        "chips": [14144, 56442, 522, 34],
+        "hint": [14144, 57287, 239, 19]
+      },
+      "notes": {
+        "toolbar": "The same chip drift as the desktop toolbar: each chip's words measure up to 1 px narrower than the design file, so each later chip starts a little further left (4.5 px by Lost). Accepted by the project lead on December 13, 2026, for the desktop row; the tablet row stacks the same chips under the find field.",
+        "chips": "The same chip drift as the desktop toolbar: each chip's words measure up to 1 px narrower than the design file, so each later chip starts a little further left (4.5 px by Lost). Accepted by the project lead on December 13, 2026, for the desktop row; the tablet row stacks the same chips under the find field."
+      }
     }
   ]
 }

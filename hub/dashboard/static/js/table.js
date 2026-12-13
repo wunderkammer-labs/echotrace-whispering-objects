@@ -99,4 +99,17 @@ function setUp(table) {
   render();
 }
 
-for (const table of document.querySelectorAll("[data-table]")) setUp(table);
+function hintWhenWide(table) {
+  const scroll = table.querySelector(".table-scroll");
+  const hint = table.querySelector(".table-hint");
+  const observer = new ResizeObserver(() => {
+    hint.hidden = scroll.scrollWidth <= scroll.clientWidth;
+  });
+  observer.observe(scroll);
+  observer.observe(scroll.firstElementChild);
+}
+
+for (const table of document.querySelectorAll("[data-table]")) {
+  setUp(table);
+  hintWhenWide(table);
+}
