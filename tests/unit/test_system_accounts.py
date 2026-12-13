@@ -193,3 +193,42 @@ def test_the_only_active_administrator_keeps_the_role(tmp_path: Path) -> None:
 
 def test_an_unknown_account_is_not_found(tmp_path: Path) -> None:
     assert signed_in(tmp_path).get("/system/accounts/nobody").status_code == 404
+
+
+def administrator_rules(client: FlaskClient) -> list[tuple[str, str]]:
+    app = client.application
+    return sorted(
+        (rule.rule.replace("<username>", "priya.nair"), method)
+        for rule in app.url_map.iter_rules()
+        if rule.rule.startswith("/system/accounts")
+        for method in (rule.methods or set()) & {"GET", "POST"}
+    )
+
+
+def every_account(tmp_path: Path) -> list[tuple[object, ...]]:
+    db = connect(current_database(tmp_path / "state"))
+    return [tuple(row) for row in db.execute("SELECT * FROM staff_account ORDER BY id")]
+
+
+def test_staff_are_refused_every_account_address_and_nothing_changes(tmp_path: Path) -> None:
+    client = signed_in(tmp_path, "staff")
+    rules = administrator_rules(client)
+    assert len(rules) == 7
+    before = every_account(tmp_path)
+    for path, method in rules:
+        if method == "GET":
+            assert client.get(path).headers["Location"] == "/", path
+        else:
+            form = {"csrf": "demo-csrf", "full_name": "Someone", "email": "a@b.org",
+                    "role": "administrator", "password": "museum-temp-0001"}
+            assert client.post(path, data=form).status_code == 403, path
+    assert every_account(tmp_path) == before
+
+
+def test_a_role_change_applies_on_the_next_request(tmp_path: Path) -> None:
+    client = signed_in(tmp_path)
+    assert client.get("/system/accounts/new").status_code == 200
+    db = connect(current_database(tmp_path / "state"))
+    db.execute("UPDATE staff_account SET role='staff' WHERE id='account-1'")
+    db.commit()
+    assert client.get("/system/accounts/new").headers["Location"] == "/"
