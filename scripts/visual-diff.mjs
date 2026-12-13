@@ -20,7 +20,7 @@ const MANIFEST = readManifest();
 
 const MENU_STRIP = { x: 1168, y: 0, width: 272, height: 245 };
 const LIGHT_BEFORE_SIGN_IN = "The pages before sign-in always show the light theme (decided December 13, 2026), so this high contrast board is compared against the light page and differs everywhere.";
-const SETUP_ROUNDING = "The board places the card at y 118 for a centre of 118.5 (the log in board rounds 238.5 up), so the page card sits 1 px lower. The boards also show example typed text; the demo shows empty fields.";
+const SETUP_ROUNDING = "The board places the card at y 118 for a centre of 118.5 (the log in board rounds 238.5 up), so the page card sits 1 px lower (accepted by the project lead, December 13, 2026).";
 
 const TEN_DOTS = "lantern-de";
 const typedLogin = (username) => [
@@ -58,8 +58,8 @@ const SETUP_CREATED = [
   ["submit", "form[action='/setup'] button[type=submit]"],
 ];
 const WELCOME_DARK = "A new account starts in the light theme, so the capture switches to high contrast from the user menu first; that second page load has already shown the welcome toast once, so the toast is absent. Stats and quick actions are phase 8.";
-const LOGGED_OUT_ROUNDING = "The card's centre falls on a half pixel; the board rounds it up and the browser rounds it down, so the page card sits 1 px lower. The board shows the placeholder story name.";
-const RESTORE_NOTE = "The board shows software version 2.1.0, drawn when the hub was 2.1.0; this hub is 2.0.0, so the fixture backup reads 2.0.0. Choosing a file sends it at once, so the setup fields behind the dialog are empty where the board shows them typed. The board places the dialog 11 px below the window's centre; the page centres it, as every other dialog does.";
+const LOGGED_OUT_ROUNDING = "The card's centre falls on a half pixel; the board rounds it up and the browser rounds it down, so the page card sits 1 px lower (accepted by the project lead, December 13, 2026). The board shows the placeholder story name.";
+const RESTORE_NOTE = "The board shows software version 2.1.0, drawn when the hub was 2.1.0; this hub is 2.0.0, so the fixture backup reads 2.0.0. Choosing a file sends it at once, so the setup fields behind the dialog are empty where the board shows them typed. The board places the dialog 11 px below the window's centre; the page centres it, as every other dialog does (accepted by the project lead, December 13, 2026).";
 
 const BOARDS = [
   { id: 98545, scenario: "ready", path: "/" },
@@ -101,7 +101,7 @@ const BOARDS = [
 const NOTES = {
   dashboard: "Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder.",
   issues: "Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent.",
-  auth: "The boards show the placeholder story name and example typed text (a username and password dots); the demo shows the real story name and empty fields.",
+  auth: "The boards show the placeholder story name; the demo shows the real story name. The rest is letter smoothing.",
   welcome: "The Open Exhibit button, stats and quick actions are phase 8; the demo shows the placeholder there, so the Start with your story note sits 248 px higher than on the board. Cropped and lined up, the note differs from the board only in letter smoothing (4,123 pixels).",
   menu: "Only the menu strip (x 1168-1440, y 0-245, the button and the open panel) is compared; the body below is the phase 8 placeholder. The remaining pixels are letter edges and corner pixels, which the design renderer and Chromium draw differently.",
 };
