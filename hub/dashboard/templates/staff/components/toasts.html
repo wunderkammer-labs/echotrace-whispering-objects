@@ -1,5 +1,5 @@
 {% extends "staff/components/base.html" %}
-{% from "staff/macros.html" import toast, toast_region %}
+{% from "staff/macros.html" import button, toast, toast_region %}
 {% block title %}Toasts{% endblock %}
 {% block demo %}
 <section class="demo-section demo-muted-panel">
@@ -10,5 +10,15 @@
 {{ toast("Gallery Clock is not responding. Move closer or check that it is powered on.", "error", attrs={"data-compare": "toast-error"}) }}
 </div>
 </section>
+<section class="demo-section">
+<h2 class="type-interface-heading-2">Shown after an action</h2>
+<div class="demo-row">
+{{ button("Check in token 17", "secondary", attrs={"data-demo-toast": "success", "data-message": "Token 17 checked in and is ready for the next visitor."}) }}
+{{ button("Test sound", "secondary", attrs={"data-demo-toast": "error", "data-message": "Gallery Clock is not responding. Move closer or check that it is powered on."}) }}
+</div>
+</section>
 {{ toast_region([("Token 17 checked in and is ready for the next visitor.", "success"), ("Gallery Clock is not responding. Move closer or check that it is powered on.", "error")]) }}
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/demo-toast.js') }}"></script>
 {% endblock %}

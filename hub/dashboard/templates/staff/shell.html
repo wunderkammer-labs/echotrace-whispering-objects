@@ -1,4 +1,4 @@
-{% from "staff/macros.html" import sidebar %}
+{% from "staff/macros.html" import sidebar, toast_region %}
 <!doctype html>
 <html lang="en" data-staff-theme="{{ theme }}">
 <head>
@@ -55,6 +55,7 @@
 <main class="main" id="main">
 {% block page %}{% endblock %}
 </main>
+{{ toast_region() }}
 </div>
 </div>
 <script src="{{ url_for('static', filename='js/poll.js') }}"></script>

@@ -51,3 +51,20 @@ test("a toast stays while the pointer or keyboard is on it and closes six second
   await page.clock.runFor(6100);
   await expect(error).toHaveCount(0);
 });
+
+test("a page can show a toast after an action, and an error is announced at once", async ({ page }) => {
+  await page.clock.install();
+  await open(page, "/components/toasts");
+  const region = page.locator(".toast-region");
+  await region.locator(".toast").getByRole("button", { name: "Dismiss" }).first().click();
+  await region.locator(".toast").getByRole("button", { name: "Dismiss" }).first().click();
+  await page.getByRole("button", { name: "Check in token 17" }).click();
+  await page.getByRole("button", { name: "Test sound" }).click();
+  const success = region.locator(".toast-success");
+  await expect(success.locator(".toast-message")).toHaveText("Token 17 checked in and is ready for the next visitor.");
+  await expect(success).not.toHaveAttribute("role");
+  await expect(region.getByRole("alert")).toHaveText(/Gallery Clock is not responding/);
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(6100);
+  await expect(region.locator(".toast")).toHaveCount(0);
+});

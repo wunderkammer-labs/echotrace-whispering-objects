@@ -21,4 +21,13 @@ function watch(toast) {
   start();
 }
 
+function show({ message, tone = "success" }) {
+  const region = document.querySelector(".toast-region");
+  const toast = region.querySelector(`template[data-toast="${tone}"]`).content.firstElementChild.cloneNode(true);
+  toast.querySelector(".toast-message").textContent = message;
+  region.append(toast);
+  watch(toast);
+}
+
 for (const toast of document.querySelectorAll(".toast-region .toast")) watch(toast);
+document.addEventListener("toast", (event) => show(event.detail));

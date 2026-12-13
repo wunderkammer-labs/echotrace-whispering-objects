@@ -20,7 +20,7 @@
 
 {% macro toast(message, tone="success", attrs={}) -%}
 {%- set icons = {"success": "circle-check", "info": "info", "error": "circle-x"} -%}
-<div class="toast toast-{{ tone }}"{{ attrs | xmlattr }}>
+<div class="toast toast-{{ tone }}"{% if tone == "error" %} role="alert"{% endif %}{{ attrs | xmlattr }}>
 {{- icon(icons[tone], "icon toast-icon") -}}
 <p class="toast-message type-interface-body">{{ message }}</p>
 <button class="toast-close" type="button" aria-label="Dismiss">{{ icon("x", "icon toast-close-icon") }}</button>
@@ -29,6 +29,7 @@
 
 {% macro toast_region(toasts=[]) -%}
 <div class="toast-region" aria-live="polite">
+{%- for tone in ["success", "info", "error"] %}<template data-toast="{{ tone }}">{{ toast("", tone) }}</template>{% endfor -%}
 {%- for message, tone in toasts %}{{ toast(message, tone) }}{% endfor -%}
 </div>
 {%- endmacro %}
