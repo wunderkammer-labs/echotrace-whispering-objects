@@ -17,3 +17,20 @@
 <span class="{{ text }}">{{ label }}</span></button>
 {%- endif -%}
 {%- endmacro %}
+
+{% macro status_tag(label, status="neutral", attrs={}) -%}
+{%- set icons = {"success": "circle-check", "warning": "triangle-alert", "danger": "circle-x", "info": "circle-dashed"} -%}
+<span class="status-tag status-tag-{{ status }}"{{ attrs | xmlattr }}>
+{%- if status in icons %}{{ icon(icons[status], "icon status-tag-icon") }}{% else %}<span class="status-tag-dot" aria-hidden="true"></span>{% endif -%}
+{{ label }}</span>
+{%- endmacro %}
+
+{% macro language_chip(code, state="available", attrs={}) -%}
+<span class="language-chip language-chip-{{ state }}"{{ attrs | xmlattr }}>
+<svg class="language-chip-edge" aria-hidden="true"><rect></rect></svg>
+{{ code }}<span class="visually-hidden">, {{ state }}</span></span>
+{%- endmacro %}
+
+{% macro role_tag(role, attrs={}) -%}
+<span class="role-tag role-tag-{{ role | lower }} type-interface-label"{{ attrs | xmlattr }}>{{ role }}</span>
+{%- endmacro %}

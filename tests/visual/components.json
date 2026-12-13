@@ -62,6 +62,62 @@
         "secondary-focus": "The ring's rounded corners: the browser's outline traces the corner curve a fraction of a pixel differently from the design tool.",
         "danger-focus": "The ring's rounded corners: the browser's outline traces the corner curve a fraction of a pixel differently from the design tool."
       }
+    },
+    {
+      "id": 483902,
+      "page": "/components/chips",
+      "origin": [64, 89674],
+      "targets": {
+        "status-success": [128, 90214, 76, 24],
+        "status-warning": [374.4, 90214, 169, 24],
+        "status-danger": [620.8, 90214, 129, 24],
+        "status-neutral": [867.2, 90214, 179, 24],
+        "status-info": [1113.6, 90214, 105, 24]
+      }
+    },
+    {
+      "id": 483750,
+      "page": "/components/chips",
+      "origin": [64, 88574],
+      "targets": {
+        "language-available": [128, 89114, 31, 24],
+        "language-missing": [169, 89114, 31, 24],
+        "language-draft": [210, 89114, 31, 24]
+      },
+      "notes": {
+        "language-missing": "The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier.",
+        "language-draft": "The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier."
+      }
+    },
+    {
+      "id": 483760,
+      "page": "/components/chips",
+      "origin": [1784, 88574],
+      "targets": {
+        "role-whisper": [1848, 89114, 75, 22],
+        "role-mystery": [1934, 89114, 77, 22]
+      }
+    },
+    {
+      "id": 243116,
+      "page": "/components/chips",
+      "origin": [0, 4714],
+      "targets": {
+        "status-success": [104, 5160, 76, 24],
+        "status-warning": [350.4, 5160, 169, 24],
+        "status-danger": [596.8, 5160, 129, 24],
+        "status-neutral": [843.2, 5160, 179, 24],
+        "status-info": [1089.6, 5160, 105, 24],
+        "language-available": [720, 6064, 31, 24],
+        "language-missing": [761, 6064, 31, 24],
+        "language-draft": [802, 6064, 31, 24],
+        "role-whisper": [412, 6064, 75, 22],
+        "role-mystery": [498, 6064, 77, 22]
+      },
+      "notes": {
+        "language-missing": "The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier.",
+        "language-draft": "The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier."
+      }
     }
   ]
 }

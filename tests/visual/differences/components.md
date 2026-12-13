@@ -9,56 +9,78 @@ Letters: differences inside the box of a line of text. Icons: inside an icon's b
 Edges: outside letters and icons, where one picture has a smoothed blend colour and each
 picture's colour is found right beside the same spot in the other: the two renderers
 smoothing a curve, or an edge that lands between two pixels. A border, ring or fill
-that is a whole pixel out, or the wrong colour, is not an edge. The design tool rounds
-each text box up to a whole pixel; when a component is narrower by exactly that
-rounding, the strip from 3 px inside its right edge outward is counted as edges too.
+that is a whole pixel out, or the wrong colour, is not an edge. The design file fixes
+each text box at a whole-pixel width measured by its own text engine, and the browser
+measures the same words up to 1 px differently; when a component that wraps text is
+within 1 px of the board's width, the size column says so and the strip from 3 px
+inside its right edge outward is counted as edges.
 Elsewhere: every other difference (backgrounds, borders, rings, shadows, spacing).
 Moved: text or icons that match better when shifted, by x,y pixels. A match needs
 the same size, nothing elsewhere and nothing moved.
 
 | Board | Theme | Component | Size | Letters px | Icons px | Edges px | Elsewhere px | Moved | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 420107 Button / Button | default | primary-default | same, 0.77 px narrower from text rounding | 408 | 0 | 77 | 0 | none |  |
-| 420107 Button / Button | default | primary-hover | same, 0.77 px narrower from text rounding | 412 | 0 | 79 | 0 | none |  |
-| 420107 Button / Button | default | primary-focus | same, 0.77 px narrower from text rounding | 408 | 0 | 284 | 0 | none |  |
-| 420107 Button / Button | default | primary-disabled | same, 0.77 px narrower from text rounding | 277 | 0 | 39 | 0 | none |  |
-| 420107 Button / Button | default | primary-loading | same, 0.27 px narrower from text rounding | 317 | 49 | 33 | 0 | none |  |
-| 420107 Button / Button | default | secondary-default | same, 0.44 px narrower from text rounding | 335 | 0 | 12 | 0 | none |  |
-| 420107 Button / Button | default | secondary-hover | same, 0.44 px narrower from text rounding | 333 | 0 | 42 | 1 | none |  |
-| 420107 Button / Button | default | secondary-focus | same, 0.44 px narrower from text rounding | 335 | 0 | 109 | 0 | none |  |
-| 420107 Button / Button | default | secondary-disabled | same, 0.44 px narrower from text rounding | 240 | 0 | 0 | 0 | none |  |
-| 420107 Button / Button | default | secondary-loading | same, 0.27 px narrower from text rounding | 242 | 33 | 12 | 0 | none |  |
-| 420107 Button / Button | default | danger-default | same, 0.22 px narrower from text rounding | 430 | 0 | 33 | 0 | none |  |
-| 420107 Button / Button | default | danger-hover | same, 0.22 px narrower from text rounding | 432 | 0 | 30 | 0 | none |  |
-| 420107 Button / Button | default | danger-focus | same, 0.22 px narrower from text rounding | 430 | 0 | 130 | 0 | none |  |
-| 420107 Button / Button | default | danger-disabled | same, 0.22 px narrower from text rounding | 299 | 0 | 0 | 0 | none |  |
-| 420107 Button / Button | default | ghost-default | same, 0.45 px narrower from text rounding | 213 | 0 | 0 | 0 | none |  |
-| 420107 Button / Button | default | ghost-hover | same, 0.45 px narrower from text rounding | 199 | 0 | 0 | 0 | none |  |
-| 420107 Button / Button | default | ghost-focus | same, 0.45 px narrower from text rounding | 213 | 0 | 97 | 0 | none |  |
-| 420107 Button / Button | default | ghost-disabled | same, 0.45 px narrower from text rounding | 162 | 0 | 0 | 0 | none |  |
-| 420107 Button / Button | default | primary-small | same, 0.84 px narrower from text rounding | 472 | 0 | 69 | 0 | none |  |
-| 420107 Button / Button | default | primary-large | same, 0.59 px narrower from text rounding | 610 | 0 | 85 | 0 | none |  |
-| 420107 Button / Button | default | secondary-small | same, 0.63 px narrower from text rounding | 390 | 0 | 84 | 0 | none |  |
-| 420107 Button / Button | default | secondary-large | same, 0.08 px narrower from text rounding | 515 | 0 | 12 | 0 | none |  |
-| 242105 01 Button | high-contrast | primary-default | same, 0.77 px narrower from text rounding | 377 | 0 | 76 | 0 | none |  |
-| 242105 01 Button | high-contrast | primary-hover | same, 0.77 px narrower from text rounding | 377 | 0 | 76 | 0 | none |  |
-| 242105 01 Button | high-contrast | primary-focus | same, 0.77 px narrower from text rounding | 377 | 0 | 251 | 12 | none | The ring's rounded corners: the browser's outline traces the corner curve a fraction of a pixel differently from the design tool. |
-| 242105 01 Button | high-contrast | primary-disabled | same, 0.77 px narrower from text rounding | 288 | 0 | 43 | 0 | none |  |
-| 242105 01 Button | high-contrast | primary-loading | same, 0.27 px narrower from text rounding | 282 | 47 | 27 | 0 | none |  |
-| 242105 01 Button | high-contrast | secondary-default | same, 0.44 px narrower from text rounding | 339 | 0 | 43 | 0 | none |  |
-| 242105 01 Button | high-contrast | secondary-hover | same, 0.44 px narrower from text rounding | 341 | 0 | 38 | 0 | none |  |
-| 242105 01 Button | high-contrast | secondary-focus | same, 0.44 px narrower from text rounding | 339 | 0 | 129 | 9 | none | The ring's rounded corners: the browser's outline traces the corner curve a fraction of a pixel differently from the design tool. |
-| 242105 01 Button | high-contrast | secondary-disabled | same, 0.44 px narrower from text rounding | 251 | 0 | 0 | 0 | none |  |
-| 242105 01 Button | high-contrast | secondary-loading | same, 0.27 px narrower from text rounding | 312 | 36 | 43 | 0 | none |  |
-| 242105 01 Button | high-contrast | danger-default | same, 0.22 px narrower from text rounding | 403 | 0 | 27 | 0 | none |  |
-| 242105 01 Button | high-contrast | danger-hover | same, 0.22 px narrower from text rounding | 403 | 0 | 27 | 0 | none |  |
-| 242105 01 Button | high-contrast | danger-focus | same, 0.22 px narrower from text rounding | 403 | 0 | 111 | 10 | none | The ring's rounded corners: the browser's outline traces the corner curve a fraction of a pixel differently from the design tool. |
-| 242105 01 Button | high-contrast | danger-disabled | same, 0.22 px narrower from text rounding | 312 | 0 | 0 | 0 | none |  |
-| 242105 01 Button | high-contrast | ghost-default | same, 0.45 px narrower from text rounding | 204 | 0 | 0 | 0 | none |  |
-| 242105 01 Button | high-contrast | ghost-hover | same, 0.45 px narrower from text rounding | 202 | 0 | 0 | 0 | none |  |
-| 242105 01 Button | high-contrast | ghost-focus | same, 0.45 px narrower from text rounding | 204 | 0 | 95 | 0 | none |  |
-| 242105 01 Button | high-contrast | ghost-disabled | same, 0.45 px narrower from text rounding | 166 | 0 | 0 | 0 | none |  |
-| 242105 01 Button | high-contrast | primary-small | same, 0.84 px narrower from text rounding | 439 | 0 | 68 | 0 | none |  |
-| 242105 01 Button | high-contrast | primary-large | same, 0.59 px narrower from text rounding | 626 | 0 | 84 | 0 | none |  |
-| 242105 01 Button | high-contrast | secondary-small | same, 0.63 px narrower from text rounding | 390 | 0 | 119 | 0 | none |  |
-| 242105 01 Button | high-contrast | secondary-large | same, 0.08 px narrower from text rounding | 501 | 0 | 43 | 0 | none |  |
+| 420107 Button / Button | default | primary-default | 0.77 px narrower: text measured differently | 408 | 0 | 77 | 0 | none |  |
+| 420107 Button / Button | default | primary-hover | 0.77 px narrower: text measured differently | 412 | 0 | 79 | 0 | none |  |
+| 420107 Button / Button | default | primary-focus | 0.77 px narrower: text measured differently | 408 | 0 | 284 | 0 | none |  |
+| 420107 Button / Button | default | primary-disabled | 0.77 px narrower: text measured differently | 277 | 0 | 39 | 0 | none |  |
+| 420107 Button / Button | default | primary-loading | 0.27 px narrower: text measured differently | 317 | 49 | 33 | 0 | none |  |
+| 420107 Button / Button | default | secondary-default | 0.44 px narrower: text measured differently | 335 | 0 | 12 | 0 | none |  |
+| 420107 Button / Button | default | secondary-hover | 0.44 px narrower: text measured differently | 333 | 0 | 42 | 1 | none |  |
+| 420107 Button / Button | default | secondary-focus | 0.44 px narrower: text measured differently | 335 | 0 | 109 | 0 | none |  |
+| 420107 Button / Button | default | secondary-disabled | 0.44 px narrower: text measured differently | 240 | 0 | 0 | 0 | none |  |
+| 420107 Button / Button | default | secondary-loading | 0.27 px narrower: text measured differently | 242 | 33 | 12 | 0 | none |  |
+| 420107 Button / Button | default | danger-default | 0.22 px narrower: text measured differently | 430 | 0 | 33 | 0 | none |  |
+| 420107 Button / Button | default | danger-hover | 0.22 px narrower: text measured differently | 432 | 0 | 30 | 0 | none |  |
+| 420107 Button / Button | default | danger-focus | 0.22 px narrower: text measured differently | 430 | 0 | 130 | 0 | none |  |
+| 420107 Button / Button | default | danger-disabled | 0.22 px narrower: text measured differently | 299 | 0 | 0 | 0 | none |  |
+| 420107 Button / Button | default | ghost-default | 0.45 px narrower: text measured differently | 213 | 0 | 0 | 0 | none |  |
+| 420107 Button / Button | default | ghost-hover | 0.45 px narrower: text measured differently | 199 | 0 | 0 | 0 | none |  |
+| 420107 Button / Button | default | ghost-focus | 0.45 px narrower: text measured differently | 213 | 0 | 97 | 0 | none |  |
+| 420107 Button / Button | default | ghost-disabled | 0.45 px narrower: text measured differently | 162 | 0 | 0 | 0 | none |  |
+| 420107 Button / Button | default | primary-small | 0.84 px narrower: text measured differently | 472 | 0 | 69 | 0 | none |  |
+| 420107 Button / Button | default | primary-large | 0.59 px narrower: text measured differently | 610 | 0 | 85 | 0 | none |  |
+| 420107 Button / Button | default | secondary-small | 0.63 px narrower: text measured differently | 390 | 0 | 84 | 0 | none |  |
+| 420107 Button / Button | default | secondary-large | 0.08 px narrower: text measured differently | 515 | 0 | 12 | 0 | none |  |
+| 483902 Status / Status tag | default | status-success | 0.23 px narrower: text measured differently | 223 | 47 | 0 | 0 | none |  |
+| 483902 Status / Status tag | default | status-warning | 0.55 px narrower: text measured differently | 823 | 72 | 66 | 0 | none |  |
+| 483902 Status / Status tag | default | status-danger | 0.89 px narrower: text measured differently | 503 | 96 | 23 | 0 | none |  |
+| 483902 Status / Status tag | default | status-neutral | 0.22 px narrower: text measured differently | 757 | 0 | 33 | 0 | none |  |
+| 483902 Status / Status tag | default | status-info | 0.73 px narrower: text measured differently | 397 | 66 | 23 | 0 | none |  |
+| 483750 Status / Language chip | default | language-available | 0.59 px narrower: text measured differently | 120 | 0 | 28 | 0 | none |  |
+| 483750 Status / Language chip | default | language-missing | 0.59 px narrower: text measured differently | 132 | 0 | 27 | 12 | none | The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier. |
+| 483750 Status / Language chip | default | language-draft | 0.59 px narrower: text measured differently | 115 | 0 | 21 | 13 | none | The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier. |
+| 483760 Status / Role tag | default | role-whisper | 0.67 px wider: text measured differently | 193 | 0 | 22 | 0 | none |  |
+| 483760 Status / Role tag | default | role-mystery | 0.03 px narrower: text measured differently | 252 | 0 | 22 | 0 | none |  |
+| 242105 01 Button | high-contrast | primary-default | 0.77 px narrower: text measured differently | 377 | 0 | 76 | 0 | none |  |
+| 242105 01 Button | high-contrast | primary-hover | 0.77 px narrower: text measured differently | 377 | 0 | 76 | 0 | none |  |
+| 242105 01 Button | high-contrast | primary-focus | 0.77 px narrower: text measured differently | 377 | 0 | 251 | 12 | none | The ring's rounded corners: the browser's outline traces the corner curve a fraction of a pixel differently from the design tool. |
+| 242105 01 Button | high-contrast | primary-disabled | 0.77 px narrower: text measured differently | 288 | 0 | 43 | 0 | none |  |
+| 242105 01 Button | high-contrast | primary-loading | 0.27 px narrower: text measured differently | 282 | 47 | 27 | 0 | none |  |
+| 242105 01 Button | high-contrast | secondary-default | 0.44 px narrower: text measured differently | 339 | 0 | 43 | 0 | none |  |
+| 242105 01 Button | high-contrast | secondary-hover | 0.44 px narrower: text measured differently | 341 | 0 | 38 | 0 | none |  |
+| 242105 01 Button | high-contrast | secondary-focus | 0.44 px narrower: text measured differently | 339 | 0 | 129 | 9 | none | The ring's rounded corners: the browser's outline traces the corner curve a fraction of a pixel differently from the design tool. |
+| 242105 01 Button | high-contrast | secondary-disabled | 0.44 px narrower: text measured differently | 251 | 0 | 0 | 0 | none |  |
+| 242105 01 Button | high-contrast | secondary-loading | 0.27 px narrower: text measured differently | 312 | 36 | 43 | 0 | none |  |
+| 242105 01 Button | high-contrast | danger-default | 0.22 px narrower: text measured differently | 403 | 0 | 27 | 0 | none |  |
+| 242105 01 Button | high-contrast | danger-hover | 0.22 px narrower: text measured differently | 403 | 0 | 27 | 0 | none |  |
+| 242105 01 Button | high-contrast | danger-focus | 0.22 px narrower: text measured differently | 403 | 0 | 111 | 10 | none | The ring's rounded corners: the browser's outline traces the corner curve a fraction of a pixel differently from the design tool. |
+| 242105 01 Button | high-contrast | danger-disabled | 0.22 px narrower: text measured differently | 312 | 0 | 0 | 0 | none |  |
+| 242105 01 Button | high-contrast | ghost-default | 0.45 px narrower: text measured differently | 204 | 0 | 0 | 0 | none |  |
+| 242105 01 Button | high-contrast | ghost-hover | 0.45 px narrower: text measured differently | 202 | 0 | 0 | 0 | none |  |
+| 242105 01 Button | high-contrast | ghost-focus | 0.45 px narrower: text measured differently | 204 | 0 | 95 | 0 | none |  |
+| 242105 01 Button | high-contrast | ghost-disabled | 0.45 px narrower: text measured differently | 166 | 0 | 0 | 0 | none |  |
+| 242105 01 Button | high-contrast | primary-small | 0.84 px narrower: text measured differently | 439 | 0 | 68 | 0 | none |  |
+| 242105 01 Button | high-contrast | primary-large | 0.59 px narrower: text measured differently | 626 | 0 | 84 | 0 | none |  |
+| 242105 01 Button | high-contrast | secondary-small | 0.63 px narrower: text measured differently | 390 | 0 | 119 | 0 | none |  |
+| 242105 01 Button | high-contrast | secondary-large | 0.08 px narrower: text measured differently | 501 | 0 | 43 | 0 | none |  |
+| 243116 03 Status | high-contrast | status-success | 0.23 px narrower: text measured differently | 217 | 42 | 0 | 0 | none |  |
+| 243116 03 Status | high-contrast | status-warning | 0.55 px narrower: text measured differently | 813 | 70 | 66 | 0 | none |  |
+| 243116 03 Status | high-contrast | status-danger | 0.89 px narrower: text measured differently | 497 | 93 | 34 | 0 | none |  |
+| 243116 03 Status | high-contrast | status-neutral | 0.22 px narrower: text measured differently | 757 | 0 | 33 | 0 | none |  |
+| 243116 03 Status | high-contrast | status-info | 0.73 px narrower: text measured differently | 383 | 65 | 60 | 0 | none |  |
+| 243116 03 Status | high-contrast | language-available | 0.59 px narrower: text measured differently | 127 | 0 | 35 | 0 | none |  |
+| 243116 03 Status | high-contrast | language-missing | 0.59 px narrower: text measured differently | 133 | 0 | 22 | 14 | none | The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier. |
+| 243116 03 Status | high-contrast | language-draft | 0.59 px narrower: text measured differently | 133 | 0 | 16 | 16 | none | The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier. |
+| 243116 03 Status | high-contrast | role-whisper | 0.67 px wider: text measured differently | 260 | 0 | 33 | 0 | none |  |
+| 243116 03 Status | high-contrast | role-mystery | 0.03 px narrower: text measured differently | 203 | 0 | 22 | 0 | none |  |

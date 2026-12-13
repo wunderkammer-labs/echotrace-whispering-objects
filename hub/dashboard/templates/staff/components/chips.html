@@ -1,0 +1,30 @@
+{% extends "staff/components/base.html" %}
+{% from "staff/macros.html" import status_tag, language_chip, role_tag %}
+{% block title %}Chips and tags{% endblock %}
+{% block demo %}
+<section class="demo-section">
+<h2 class="type-interface-heading-2">Status tag</h2>
+<div class="demo-row">
+{{ status_tag("Ready", "success", attrs={"data-compare": "status-success"}) }}
+{{ status_tag("Needs settings update", "warning", attrs={"data-compare": "status-warning"}) }}
+{{ status_tag("Not responding", "danger", attrs={"data-compare": "status-danger"}) }}
+{{ status_tag("Waiting for first check-in", attrs={"data-compare": "status-neutral"}) }}
+{{ status_tag("In progress", "info", attrs={"data-compare": "status-info"}) }}
+</div>
+</section>
+<section class="demo-section">
+<h2 class="type-interface-heading-2">Language chip</h2>
+<div class="demo-row">
+{{ language_chip("EN", attrs={"data-compare": "language-available"}) }}
+{{ language_chip("EN", "missing", attrs={"data-compare": "language-missing"}) }}
+{{ language_chip("EN", "draft", attrs={"data-compare": "language-draft"}) }}
+</div>
+</section>
+<section class="demo-section">
+<h2 class="type-interface-heading-2">Role tag</h2>
+<div class="demo-row">
+{{ role_tag("Whisper", attrs={"data-compare": "role-whisper"}) }}
+{{ role_tag("Mystery", attrs={"data-compare": "role-mystery"}) }}
+</div>
+</section>
+{% endblock %}
