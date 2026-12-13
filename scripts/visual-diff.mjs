@@ -70,6 +70,10 @@ const RESET_OPEN = [
   ["fill", "#field-password", "museum-temp-7315"],
 ];
 const HIGH_CONTRAST_DIALOG_OFFSET = "The high-contrast dialog is 4 px taller for its border, yet the board keeps it at the default board's position, 2 px below the window's centre; the page centres it, as every other dialog does. The board shows the placeholder story name.";
+const LEAVE_ASKED = [
+  ["fill", "#field-full_name", "Priya Nair "],
+  ["click", ".back-link"],
+];
 const RESTORE_NOTE = "The board shows software version 2.1.0, drawn when the hub was 2.1.0; this hub is 2.0.0, so the fixture backup reads 2.0.0. Choosing a file sends it at once, so the setup fields behind the dialog are empty where the board shows them typed. The board places the dialog 11 px below the window's centre; the page centres it, as every other dialog does (accepted by the project lead, December 13, 2026).";
 
 const BOARDS = [
@@ -123,6 +127,8 @@ const BOARDS = [
   { id: 628437, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["click", "[data-dialog=deactivate-dialog]"]] },
   { id: 627740, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["click", "[data-dialog=deactivate-dialog]"], ["submit", "#deactivate-dialog button[value=confirm]"]] },
   { id: 628656, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["click", "[data-dialog=deactivate-dialog]"], ["submit", "#deactivate-dialog button[value=confirm]"]] },
+  { id: 101246, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: LEAVE_ASKED },
+  { id: 286553, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: LEAVE_ASKED },
   { id: 100363, scenario: "ready", path: "/system/accounts/priya.nair", area: "account", steps: [["submit", ".account-banner button"]] },
   { id: 285670, scenario: "ready", path: "/system/accounts/priya.nair", area: "account", steps: [["submit", ".account-banner button"]] },
   { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },

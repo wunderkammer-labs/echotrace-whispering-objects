@@ -1,6 +1,9 @@
 {% extends "staff/shell.html" %}
 {% from "staff/macros.html" import action_row, alert_banner, back_link, button, dialog, field, form_message, role_choice %}
-{% block title %}{{ person.full_name }}{% endblock %}
+{% block title %}{{ person.full_name }}{% call dialog("leave-dialog", "Leave without saving?",
+  "Your changes to " ~ person.full_name ~ "’s account have not been saved. If you leave now, they are lost.",
+  "Leave without saving", "danger", cancel="Keep editing") %}{% endcall %}
+{% endblock %}
 {% block page %}
 {% set address = "/system/accounts/" ~ person.username %}
 {{ back_link("Back to System", "/system#staff-accounts") }}
@@ -16,7 +19,7 @@
   action="Restore account") }}
 </form>
 {% endif %}
-<form class="account-form account-form-edit" method="post" action="{{ address }}" data-unsaved>
+<form class="account-form account-form-edit" method="post" action="{{ address }}" data-unsaved="leave-dialog">
 <input type="hidden" name="csrf" value="{{ account['csrf'] }}">
 <div class="account-columns">
 <section class="account-column" aria-labelledby="details-heading">
@@ -70,4 +73,7 @@
 {% call dialog("deactivate-dialog", "Deactivate " ~ person.full_name ~ "’s account?",
   "They won’t be able to log in until an administrator restores the account. Nothing they have done is removed.",
   "Deactivate", "danger", post_to=address ~ "/deactivate", csrf=account['csrf']) %}{% endcall %}
+{% call dialog("leave-dialog", "Leave without saving?",
+  "Your changes to " ~ person.full_name ~ "’s account have not been saved. If you leave now, they are lost.",
+  "Leave without saving", "danger", cancel="Keep editing") %}{% endcall %}
 {% endblock %}

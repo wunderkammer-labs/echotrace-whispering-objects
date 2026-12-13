@@ -1,3 +1,3 @@
-{%- for name in ["button", "dialog", "field", "select-filter", "section-tabs", "table", "toast", "user-menu", "username"] %}
+{%- for name in ["button", "dialog", "field", "select-filter", "section-tabs", "table", "toast", "unsaved", "user-menu", "username"] %}
 <script type="module" src="{{ url_for('static', filename='js/' ~ name ~ '.js') }}"></script>
 {%- endfor %}
