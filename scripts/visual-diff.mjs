@@ -27,11 +27,14 @@ const BOARDS = [
   { id: 254683, scenario: "fix-now", path: "/issues" },
   { id: 652950, scenario: "fix-now", path: "/issues" },
   { id: 653871, scenario: "fix-now", path: "/issues" },
+  { id: 420107, scenario: "ready", path: "/components/buttons", area: "components", crop: [66, 542, 1276, 348] },
+  { id: 242105, scenario: "ready", path: "/components/buttons", area: "components", crop: [82, 428, 1276, 492] },
 ];
 
 const NOTES = {
   dashboard: "Page content (stat cards, quick actions, issue rows) is phase 8; 3a shows a placeholder.",
   issues: "Live times differ from the board's 1:52 pm; no Reminder kind is raised until later phases, so the boards' visitor-card reminder row is absent.",
+  components: "The default board's sample box holds the state matrix only; the high-contrast sheet adds the Sizes row, its label and the caption. The demo page shows all of it in both themes; the default comparison covers the matrix, the high-contrast one the whole sample box.",
 };
 
 function boardOf(entry) {
@@ -40,26 +43,36 @@ function boardOf(entry) {
   return { ...entry, board };
 }
 
-function startServer(scenario, theme) {
+async function startServer(scenario, theme) {
   const root = join(RUN_ROOT, `${scenario}-${theme}`);
   rmSync(root, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
-  const child = spawn(
-    ".venv/bin/python",
-    [
-      "scripts/staff_demo_server.py",
-      "--root",
-      root,
-      "--port",
-      String(PORT),
-      "--scenario",
-      scenario,
-      "--theme",
-      theme,
-    ],
-    { env: { ...process.env, PYTHONPATH: "." }, stdio: "ignore" },
-  );
-  return child;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const child = spawn(
+      ".venv/bin/python",
+      [
+        "scripts/staff_demo_server.py",
+        "--root",
+        root,
+        "--port",
+        String(PORT),
+        "--scenario",
+        scenario,
+        "--theme",
+        theme,
+      ],
+      { env: { ...process.env, PYTHONPATH: "." }, stdio: "ignore" },
+    );
+    const alive = await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(true), 700);
+      child.once("exit", () => {
+        clearTimeout(timer);
+        resolve(false);
+      });
+    });
+    if (alive) return child;
+  }
+  throw new Error(`The demo server never started for ${scenario} ${theme}`);
 }
 
 async function waitReady() {
@@ -97,7 +110,7 @@ try {
   for (const entry of BOARDS.map(boardOf)) {
     const { board } = entry;
     const theme = board.theme === "high-contrast" ? "high_contrast" : "default";
-    const server = startServer(entry.scenario, theme);
+    const server = await startServer(entry.scenario, theme);
     try {
       await waitReady();
       const context = await browser.newContext({
@@ -127,17 +140,20 @@ try {
         rows.push({ board, full: null, chrome: null, note: "size mismatch" });
         continue;
       }
-      const full = diff(reference, capture, {
-        x: 0, y: 0, width: reference.width, height: reference.height,
-      });
+      const box = entry.crop
+        ? { x: entry.crop[0], y: entry.crop[1], width: entry.crop[2], height: entry.crop[3] }
+        : { x: 0, y: 0, width: reference.width, height: reference.height };
+      const full = diff(reference, capture, box);
       const tablet = board.width <= 820;
-      const chrome = tablet
-        ? diff(reference, capture, { x: 0, y: 0, width: reference.width, height: 64 })
-        : diff(reference, capture, { x: 0, y: 0, width: 240, height: reference.height })
-          + diff(reference, capture, {
-              x: 240, y: 0, width: reference.width - 240, height: 64,
-            });
-      const area = board.name.startsWith("Issues") ? "issues" : "dashboard";
+      const chrome = entry.crop
+        ? null
+        : tablet
+          ? diff(reference, capture, { x: 0, y: 0, width: reference.width, height: 64 })
+          : diff(reference, capture, { x: 0, y: 0, width: 240, height: reference.height })
+            + diff(reference, capture, {
+                x: 240, y: 0, width: reference.width - 240, height: 64,
+              });
+      const area = entry.area ?? (board.name.startsWith("Issues") ? "issues" : "dashboard");
       rows.push({ board, scenario: entry.scenario, full, chrome, note: NOTES[area] });
     } finally {
       server.kill();
@@ -154,7 +170,7 @@ const lines = [
   "Playwright chromium, deviceScaleFactor 1, viewport equals the board size.",
   `A pixel counts as different when any channel differs by more than ${TOLERANCE}.`,
   "Chrome means the sidebar column plus the top bar. The Dashboard body is a placeholder until",
-  "phase 8; the Issues body is built.",
+  "phase 8; the Issues body is built. Entries with a crop compare only that region of the board.",
   "",
   "| Board | Theme | Scenario | Viewport | Full px | Chrome px | Notes |",
   "| --- | --- | --- | --- | --- | --- | --- |",
@@ -162,7 +178,7 @@ const lines = [
 for (const row of rows) {
   lines.push(
     `| ${row.board.id} ${row.board.name} | ${row.board.theme} | ${row.scenario ?? ""} |`
-      + ` ${row.board.width}x${row.board.height} | ${row.full} | ${row.chrome} | ${row.note} |`,
+      + ` ${row.board.width}x${row.board.height} | ${row.full} | ${row.chrome ?? "—"} | ${row.note} |`,
   );
 }
 mkdirSync("tests/visual/differences", { recursive: true });

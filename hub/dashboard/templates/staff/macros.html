@@ -1,0 +1,16 @@
+{% macro button(label, kind="primary", size="medium", href=None, disabled=False, loading=False, focus=False, hover=False) -%}
+{%- set cls = "btn btn-" ~ kind
+  ~ ("" if size == "medium" else " btn-" ~ size)
+  ~ (" show-focus" if focus else "")
+  ~ (" demo-hover" if hover else "")
+  ~ (" is-loading" if loading else "") -%}
+{%- set inner -%}
+{%- if loading %}<span class="btn-spinner" style="--icon: url({{ url_for('static', filename='icons/spinner.svg') }})" aria-hidden="true"></span>{% endif -%}
+{{ label }}
+{%- endset -%}
+{%- if href and not disabled -%}
+<a class="{{ cls }}" href="{{ href }}">{{ inner }}</a>
+{%- else -%}
+<button class="{{ cls }}"{% if disabled %} disabled{% endif %}{% if loading %} aria-busy="true"{% endif %}>{{ inner }}</button>
+{%- endif -%}
+{%- endmacro %}

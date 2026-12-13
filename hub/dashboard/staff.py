@@ -160,6 +160,17 @@ def application(state_root: Path) -> Flask:
     def issues_page() -> str:
         return render_template("staff/issues.html", active="issues")
 
+    @app.get("/components/buttons")
+    def components_buttons() -> str:
+        theme = THEME_BY_ACCOUNT[g.account[1]]
+        board_x, board_y = (80, 426) if theme == "high-contrast" else (64, 540)
+        return render_template(
+            "staff/components_buttons.html",
+            theme=theme,
+            board_x=board_x,
+            board_y=board_y,
+        )
+
     @app.get("/api/status")
     def status() -> Response:
         return jsonify(
