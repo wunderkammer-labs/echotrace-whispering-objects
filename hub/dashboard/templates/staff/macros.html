@@ -34,3 +34,17 @@
 {% macro role_tag(role, attrs={}) -%}
 <span class="role-tag role-tag-{{ role | lower }} type-interface-label"{{ attrs | xmlattr }}>{{ role }}</span>
 {%- endmacro %}
+
+{% macro tab(label, href, current=False, attrs={}) -%}
+<a class="tab" href="{{ href }}"{% if current %} aria-current="true"{% endif %}{{ attrs | xmlattr }}><span class="type-interface-body-strong">{{ label }}</span></a>
+{%- endmacro %}
+
+{% macro section_tabs(sections, label="Sections", jump=True, attrs={}) -%}
+<nav class="section-tabs" aria-label="{{ label }}"{% if jump %} data-jump{% endif %}{{ attrs | xmlattr }}>
+<ul>
+{%- for id, name in sections %}
+<li>{{ tab(name, "#" ~ id, current=loop.first) }}</li>
+{%- endfor %}
+</ul>
+</nav>
+{%- endmacro %}

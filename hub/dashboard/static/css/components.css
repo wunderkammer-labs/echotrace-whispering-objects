@@ -231,3 +231,46 @@
   background: var(--color-status-info);
   color: var(--color-text-on-brand);
 }
+
+.tab {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tab::after {
+  content: "";
+  height: 2px;
+}
+
+.tab:hover,
+.tab[aria-current="true"] {
+  color: var(--color-text-primary);
+}
+
+.tab[aria-current="true"]::after {
+  background: var(--color-action-primary);
+}
+
+.section-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: inherit;
+  border-bottom: var(--border-width-default) solid var(--color-border-default);
+}
+
+.section-tabs ul {
+  display: flex;
+  gap: var(--space-32);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tab-section {
+  scroll-margin-top: calc(35px + var(--space-24));
+}

@@ -118,6 +118,45 @@
         "language-missing": "The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier.",
         "language-draft": "The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier."
       }
+    },
+    {
+      "id": 479015,
+      "page": "/components/tabs",
+      "origin": [1784, 51020],
+      "targets": {
+        "tab-default": [1878, 51590, 116, 34],
+        "tab-hover": [2078, 51590, 116, 34],
+        "tab-selected": [2278, 51590, 116, 34]
+      }
+    },
+    {
+      "id": 456656,
+      "page": "/components/tabs",
+      "origin": [64, 48242],
+      "targets": {
+        "section-administrator": [158, 48812, 1136, 35],
+        "section-staff": [158, 48907, 1136, 35]
+      },
+      "notes": {
+        "section-administrator": "The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter.",
+        "section-staff": "The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter."
+      }
+    },
+    {
+      "id": 243846,
+      "page": "/components/tabs",
+      "origin": [0, 12041],
+      "targets": {
+        "tab-default": [104, 15114, 116, 34],
+        "tab-hover": [304, 15114, 116, 34],
+        "tab-selected": [504, 15114, 116, 34],
+        "section-administrator": [104, 15208, 1136, 35],
+        "section-staff": [104, 15303, 1136, 35]
+      },
+      "notes": {
+        "section-administrator": "The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter.",
+        "section-staff": "The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter."
+      }
     }
   ]
 }

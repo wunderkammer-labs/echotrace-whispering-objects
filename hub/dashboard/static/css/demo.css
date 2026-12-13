@@ -36,3 +36,13 @@
 .demo-label {
   color: var(--color-text-secondary);
 }
+
+.demo-wide {
+  width: min(1136px, 100%);
+  background: inherit;
+}
+
+.demo-tall {
+  min-height: 640px;
+  padding-top: var(--space-24);
+}

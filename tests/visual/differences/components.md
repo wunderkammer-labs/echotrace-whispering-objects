@@ -26,7 +26,7 @@ the same size, nothing elsewhere and nothing moved.
 | 420107 Button / Button | default | primary-disabled | 0.77 px narrower: text measured differently | 277 | 0 | 39 | 0 | none |  |
 | 420107 Button / Button | default | primary-loading | 0.27 px narrower: text measured differently | 317 | 49 | 33 | 0 | none |  |
 | 420107 Button / Button | default | secondary-default | 0.44 px narrower: text measured differently | 335 | 0 | 12 | 0 | none |  |
-| 420107 Button / Button | default | secondary-hover | 0.44 px narrower: text measured differently | 333 | 0 | 42 | 1 | none |  |
+| 420107 Button / Button | default | secondary-hover | 0.44 px narrower: text measured differently | 333 | 0 | 43 | 1 | none |  |
 | 420107 Button / Button | default | secondary-focus | 0.44 px narrower: text measured differently | 335 | 0 | 109 | 0 | none |  |
 | 420107 Button / Button | default | secondary-disabled | 0.44 px narrower: text measured differently | 240 | 0 | 0 | 0 | none |  |
 | 420107 Button / Button | default | secondary-loading | 0.27 px narrower: text measured differently | 242 | 33 | 12 | 0 | none |  |
@@ -52,6 +52,11 @@ the same size, nothing elsewhere and nothing moved.
 | 483750 Status / Language chip | default | language-draft | 0.59 px narrower: text measured differently | 115 | 0 | 21 | 13 | none | The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier. |
 | 483760 Status / Role tag | default | role-whisper | 0.67 px wider: text measured differently | 193 | 0 | 22 | 0 | none |  |
 | 483760 Status / Role tag | default | role-mystery | 0.03 px narrower: text measured differently | 252 | 0 | 22 | 0 | none |  |
+| 479015 Navigation / Tab | default | tab-default | 0.55 px narrower: text measured differently | 491 | 0 | 0 | 0 | none |  |
+| 479015 Navigation / Tab | default | tab-hover | 0.55 px narrower: text measured differently | 518 | 0 | 0 | 0 | none |  |
+| 479015 Navigation / Tab | default | tab-selected | 0.55 px narrower: text measured differently | 518 | 0 | 2 | 0 | none |  |
+| 456656 Navigation / Section tabs | default | section-administrator | same | 1981 | 0 | 0 | 2 | none | The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter. |
+| 456656 Navigation / Section tabs | default | section-staff | same | 1263 | 0 | 0 | 2 | none | The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter. |
 | 242105 01 Button | high-contrast | primary-default | 0.77 px narrower: text measured differently | 377 | 0 | 76 | 0 | none |  |
 | 242105 01 Button | high-contrast | primary-hover | 0.77 px narrower: text measured differently | 377 | 0 | 76 | 0 | none |  |
 | 242105 01 Button | high-contrast | primary-focus | 0.77 px narrower: text measured differently | 377 | 0 | 251 | 12 | none | The ring's rounded corners: the browser's outline traces the corner curve a fraction of a pixel differently from the design tool. |
@@ -84,3 +89,8 @@ the same size, nothing elsewhere and nothing moved.
 | 243116 03 Status | high-contrast | language-draft | 0.59 px narrower: text measured differently | 133 | 0 | 16 | 16 | none | The dashes follow the chip's outline length, which follows the code's width: the browser measures the code 0.59 px narrower than the design file's fixed text box, so the dashes on the bottom and right edges land a fraction of a pixel earlier. |
 | 243116 03 Status | high-contrast | role-whisper | 0.67 px wider: text measured differently | 260 | 0 | 33 | 0 | none |  |
 | 243116 03 Status | high-contrast | role-mystery | 0.03 px narrower: text measured differently | 203 | 0 | 22 | 0 | none |  |
+| 243846 06 Navigation | high-contrast | tab-default | 0.55 px narrower: text measured differently | 552 | 0 | 0 | 0 | none |  |
+| 243846 06 Navigation | high-contrast | tab-hover | 0.55 px narrower: text measured differently | 564 | 0 | 0 | 0 | none |  |
+| 243846 06 Navigation | high-contrast | tab-selected | 0.55 px narrower: text measured differently | 564 | 0 | 2 | 0 | none |  |
+| 243846 06 Navigation | high-contrast | section-administrator | same | 2001 | 0 | 1 | 1 | none | The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter. |
+| 243846 06 Navigation | high-contrast | section-staff | same | 1301 | 0 | 1 | 1 | none | The selected tab's underline is as wide as its label, which the browser measures a fraction of a pixel narrower than the design file's fixed text box, so the underline's last pixel column is lighter. |
