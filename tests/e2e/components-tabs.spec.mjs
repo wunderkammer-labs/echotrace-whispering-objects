@@ -39,3 +39,9 @@ test("the keyboard reaches each tab and Enter jumps", async ({ page }) => {
   await expect(page).toHaveURL(/#logs$/);
   await expect(row(page).getByRole("link", { name: "Logs" })).toHaveAttribute("aria-current", "true");
 });
+
+test("a page opened at a section marks that section's tab", async ({ page }) => {
+  await open(page, "/components/tabs#logs");
+  await expect(row(page).getByRole("link", { name: "Logs" })).toHaveAttribute("aria-current", "true");
+  await expect(row(page).locator("[aria-current]")).toHaveCount(1);
+});

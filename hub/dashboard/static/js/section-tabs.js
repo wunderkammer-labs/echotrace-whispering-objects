@@ -43,7 +43,20 @@ function watch(row) {
       mark(tab);
     });
   }
-  window.addEventListener("scroll", () => requestAnimationFrame(follow), { passive: true });
+  let pending = false;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        follow();
+      });
+    },
+    { passive: true },
+  );
+  follow();
 }
 
 for (const row of document.querySelectorAll(".section-tabs[data-jump]")) watch(row);
