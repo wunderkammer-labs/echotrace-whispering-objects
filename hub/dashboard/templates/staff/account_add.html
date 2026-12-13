@@ -1,5 +1,5 @@
 {% extends "staff/shell.html" %}
-{% from "staff/macros.html" import back_link, button, field, radio_option %}
+{% from "staff/macros.html" import back_link, button, field, role_choice %}
 {% block title %}Add staff account{% endblock %}
 {% block page %}
 {{ back_link("Back to System", "/system#staff-accounts") }}
@@ -26,11 +26,7 @@
 <section class="account-column" aria-labelledby="access-heading">
 <h2 class="account-column-heading type-interface-heading-2" id="access-heading">Access</h2>
 <div class="account-panel">
-<fieldset class="radio-group">
-<legend class="radio-group-label type-interface-body-strong">Role</legend>
-{{ radio_option("role", "staff", "Staff", "Everything except retiring tokens and what only administrators can do.", checked=form.role != "administrator") }}
-{{ radio_option("role", "administrator", "Administrator", "Everything, including accounts, settings, updates, backup and Activity.", checked=form.role == "administrator") }}
-</fieldset>
+{{ role_choice(form.role) }}
 {{ field("Temporary password", "password", value=form.password, type="text", toggle=True,
   state="error" if errors.password else None, helper=errors.password | first if errors.password else None,
   hint="Give it to them in person.", attrs={"autocomplete": "new-password"}) }}

@@ -9,7 +9,7 @@ from flask import Blueprint, Flask, abort, render_template
 from hub.dashboard.staff import application, session_digest
 from hub.db.store import connect, mutation, open_current
 
-SCENARIOS = ("ready", "closed", "fix-now", "check-today", "fresh", "first-login")
+SCENARIOS = ("ready", "closed", "fix-now", "check-today", "fresh", "first-login", "all-active")
 COMPONENT_DEMOS = (
     "buttons",
     "chips",
@@ -51,9 +51,9 @@ ISSUES: dict[str, tuple[tuple[str, str, str, str, str | None], ...]] = {
 }
 
 
-def yesterday_at(now_ms: int, hour: int, minute: int) -> int:
+def day_at(now_ms: int, days: int, hour: int, minute: int) -> int:
     zone = ZoneInfo("America/Detroit")
-    day = datetime.fromtimestamp(now_ms / 1000, zone).date() - timedelta(days=1)
+    day = datetime.fromtimestamp(now_ms / 1000, zone).date() + timedelta(days=days)
     return int(datetime(day.year, day.month, day.day, hour, minute, tzinfo=zone).timestamp() * 1000)
 
 
@@ -104,7 +104,7 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
                         full_name,
                         f"{username}@museum.org",
                         role,
-                        active,
+                        1 if scenario == "all-active" else active,
                         DEMO_CREDENTIAL,
                         theme,
                         int(
@@ -115,7 +115,11 @@ def seed(root: Path, scenario: str, theme: str = "default") -> None:
                 )
             db.execute(
                 "UPDATE staff_account SET last_login_ms=? WHERE id='account-2'",
-                (yesterday_at(now, 16, 12),),
+                (day_at(now, -1, 16, 12),),
+            )
+            db.execute(
+                "UPDATE staff_account SET last_login_ms=? WHERE id='account-3'",
+                (day_at(now, 0, 9, 2),),
             )
             db.execute(
                 "INSERT INTO staff_session (digest, account_id, revision, last_activity_ms,"

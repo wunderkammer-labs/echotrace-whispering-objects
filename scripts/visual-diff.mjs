@@ -65,6 +65,11 @@ const TYPED_ADD = [
   ["fill", "#field-email", "leo.martins@museum.org"],
   ["fill", "#field-password", "museum-temp-4821"],
 ];
+const RESET_OPEN = [
+  ["click", "[data-dialog=reset-dialog]"],
+  ["fill", "#field-password", "museum-temp-7315"],
+];
+const HIGH_CONTRAST_DIALOG_OFFSET = "The high-contrast dialog is 4 px taller for its border, yet the board keeps it at the default board's position, 2 px below the window's centre; the page centres it, as every other dialog does. The board shows the placeholder story name.";
 const RESTORE_NOTE = "The board shows software version 2.1.0, drawn when the hub was 2.1.0; this hub is 2.0.0, so the fixture backup reads 2.0.0. Choosing a file sends it at once, so the setup fields behind the dialog are empty where the board shows them typed. The board places the dialog 11 px below the window's centre; the page centres it, as every other dialog does (accepted by the project lead, December 13, 2026).";
 
 const BOARDS = [
@@ -104,6 +109,22 @@ const BOARDS = [
   { id: 257944, scenario: "ready", path: "/system", area: "system", region: SYSTEM_TOP },
   { id: 101465, scenario: "ready", path: "/system/accounts/new", area: "account", steps: TYPED_ADD },
   { id: 286772, scenario: "ready", path: "/system/accounts/new", area: "account", steps: TYPED_ADD },
+  { id: 99263, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account" },
+  { id: 284570, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account" },
+  { id: 100153, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["fill", "#field-full_name", "Priya Shah"]] },
+  { id: 285460, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["fill", "#field-full_name", "Priya Shah"]] },
+  { id: 100586, scenario: "ready", path: "/system/accounts/priya.nair", area: "account" },
+  { id: 285893, scenario: "ready", path: "/system/accounts/priya.nair", area: "account" },
+  { id: 627067, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: RESET_OPEN },
+  { id: 627983, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: RESET_OPEN, note: HIGH_CONTRAST_DIALOG_OFFSET },
+  { id: 627298, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [...RESET_OPEN, ["submit", "#reset-dialog button[value=confirm]"]] },
+  { id: 628214, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [...RESET_OPEN, ["submit", "#reset-dialog button[value=confirm]"]] },
+  { id: 627521, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["click", "[data-dialog=deactivate-dialog]"]] },
+  { id: 628437, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["click", "[data-dialog=deactivate-dialog]"]] },
+  { id: 627740, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["click", "[data-dialog=deactivate-dialog]"], ["submit", "#deactivate-dialog button[value=confirm]"]] },
+  { id: 628656, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["click", "[data-dialog=deactivate-dialog]"], ["submit", "#deactivate-dialog button[value=confirm]"]] },
+  { id: 100363, scenario: "ready", path: "/system/accounts/priya.nair", area: "account", steps: [["submit", ".account-banner button"]] },
+  { id: 285670, scenario: "ready", path: "/system/accounts/priya.nair", area: "account", steps: [["submit", ".account-banner button"]] },
   { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
   { id: 254153, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
 ];

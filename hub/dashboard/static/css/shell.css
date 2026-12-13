@@ -508,6 +508,7 @@ body {
   flex-direction: column;
   gap: var(--space-20);
   padding: calc(var(--space-24) - var(--border-width-default));
+  box-sizing: border-box;
   border: var(--border-width-default) solid var(--color-border-default);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
@@ -517,4 +518,39 @@ body {
   .account-columns {
     grid-template-columns: 1fr;
   }
+}
+
+.page-header:has(+ .account-banner) {
+  margin-bottom: var(--space-16);
+}
+
+.account-banner {
+  margin-bottom: var(--space-40);
+}
+
+.account-divider {
+  width: 100%;
+  height: var(--border-width-default);
+  margin: 0;
+  border: 0;
+  background: var(--color-border-default);
+}
+
+.username-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+}
+
+.username-row .field {
+  flex: 1;
+}
+
+.username-row > .button {
+  --field-label-height: 22px;
+  margin-top: calc(var(--field-label-height) + var(--space-8));
+}
+
+.account-form-edit .account-panel {
+  min-height: 436px;
 }

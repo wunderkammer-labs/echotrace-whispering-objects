@@ -26,7 +26,7 @@ class AccountError(ValueError):
 def by_username(db: sqlite3.Connection, username: str) -> sqlite3.Row | None:
     row: sqlite3.Row | None = db.execute(
         "SELECT id, username, full_name, email, role, active, credential_hash,"
-        " temporary_password, revision FROM staff_account WHERE username=?",
+        " temporary_password, revision, last_login_ms FROM staff_account WHERE username=?",
         (username.strip().lower(),),
     ).fetchone()
     return row
@@ -228,6 +228,24 @@ def change_password(
         (hash_password(password), account_id),
     )
     log_activity(db, wall_ms, kind, {"account": account_id}, actor_id=actor_id)
+
+
+def reset_password(
+    db: sqlite3.Connection, *, wall_ms: int, account_id: str, password: str, actor_id: str
+) -> None:
+    errors = check_password(password)
+    if errors:
+        raise AccountError(" ".join(errors))
+    db.execute(
+        "UPDATE staff_account SET credential_hash=?, temporary_password=1,"
+        " revision=revision+1 WHERE id=?",
+        (hash_password(password), account_id),
+    )
+    log_activity(db, wall_ms, "password_reset", {"account": account_id}, actor_id=actor_id)
+
+
+def only_active_administrator(db: sqlite3.Connection, account_id: str) -> bool:
+    return active_administrator_ids(db) == [account_id]
 
 
 def set_role(

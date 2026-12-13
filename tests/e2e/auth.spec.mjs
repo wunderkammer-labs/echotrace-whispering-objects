@@ -52,7 +52,7 @@ for (const size of SIZES) {
         await page.goto(`${url}/login`);
         await expect(page.locator("html")).toHaveAttribute("data-staff-theme", "default");
         await logIn(page, "dana.reyes", "not-the-password");
-        await expect(page.locator(".auth-message")).toHaveText(
+        await expect(page.locator(".form-message")).toHaveText(
           "That username and password don’t match. Check them and try again.",
         );
         await expect(page.locator("#field-username")).toHaveValue("dana.reyes");
@@ -109,7 +109,7 @@ test("a deactivated account is refused with the drawn message", async ({ page })
   try {
     await page.goto(`${url}/login`);
     await logIn(page, "priya.nair", PASSWORD);
-    await expect(page.locator(".auth-message")).toHaveText(
+    await expect(page.locator(".form-message")).toHaveText(
       "This account is deactivated. Ask an administrator to restore it.",
     );
   } finally {

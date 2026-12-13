@@ -27,6 +27,11 @@
 </div>
 {%- endmacro %}
 
+{% macro form_message(text, tone="danger", role="alert") -%}
+{%- set icons = {"danger": "circle-x", "warning": "circle-alert"} -%}
+<p class="form-message form-message-{{ tone }} type-interface-body"{% if role %} role="{{ role }}"{% endif %}>{{ icon(icons[tone], "icon icon-16 form-message-icon") }}{{ text }}</p>
+{%- endmacro %}
+
 {% macro back_link(label, href) -%}
 <a class="button button-ghost back-link" href="{{ href }}">{{ icon("arrow-left") }}<span class="type-interface-body-strong">{{ label }}</span></a>
 {%- endmacro %}
@@ -40,6 +45,36 @@
 <span class="type-interface-body">{{ label }}</span>
 </label>
 <p class="radio-line type-interface-body" id="{{ option_id }}-line">{{ line }}</p>
+</div>
+{%- endmacro %}
+
+{% macro role_choice(role, staff_disabled=False) -%}
+<fieldset class="radio-group">
+<legend class="radio-group-label type-interface-body-strong">Role</legend>
+{{ radio_option("role", "staff", "Staff", "Everything except retiring tokens and what only administrators can do.", checked=role != "administrator", disabled=staff_disabled) }}
+{{ radio_option("role", "administrator", "Administrator", "Everything, including accounts, settings, updates, backup and Activity.", checked=role == "administrator") }}
+{{ caller() if caller else "" }}
+</fieldset>
+{%- endmacro %}
+
+{% macro action_row(title, line, action=None, kind="secondary", disabled=False, attrs={}) -%}
+<div class="action-row">
+<div class="action-row-text">
+<p class="type-interface-body-strong">{{ title }}</p>
+<p class="action-row-line type-interface-body">{{ line }}</p>
+</div>
+{%- if action %}{{ button(action, kind, disabled=disabled, attrs=attrs) }}{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro alert_banner(title, body, action=None, attrs={}) -%}
+<div class="alert-banner" role="status">
+{{ icon("circle-x", "icon alert-banner-icon") }}
+<div class="alert-banner-text">
+<p class="alert-banner-title type-interface-body-strong">{{ title }}</p>
+<p class="type-interface-body">{{ body }}</p>
+</div>
+{%- if action %}{{ button(action, "secondary", size="small", type="submit", attrs=attrs) }}{% endif %}
 </div>
 {%- endmacro %}
 

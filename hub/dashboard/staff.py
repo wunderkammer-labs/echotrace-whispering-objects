@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 from zoneinfo import ZoneInfo
 
-from flask import Flask, g, jsonify, redirect, render_template, request
+from flask import Flask, abort, g, jsonify, redirect, render_template, request
 from werkzeug import Response
 
 from hub.db.store import connect, mutation
@@ -180,17 +180,34 @@ def _forgery_refusal(row: sqlite3.Row | None) -> Response | None:
     return Response("CSRF token missing.", status=403)
 
 
-def _last_login(wall_ms: int | None, now_ms: int, timezone: str) -> str:
-    if wall_ms is None:
-        return "Not yet"
+def _login_day(wall_ms: int, now_ms: int, timezone: str) -> tuple[str, str]:
     zone = ZoneInfo(timezone)
     day = datetime.fromtimestamp(wall_ms / 1000, zone).date()
     today = datetime.fromtimestamp(now_ms / 1000, zone).date()
     if day == today:
-        return f"Today, {clock(wall_ms, timezone)}"
+        return "Today", clock(wall_ms, timezone)
     if day == today - timedelta(days=1):
-        return f"Yesterday, {clock(wall_ms, timezone)}"
-    return f"{day.strftime('%B')} {day.day}, {day.year}"
+        return "Yesterday", clock(wall_ms, timezone)
+    return "", f"{day.strftime('%B')} {day.day}, {day.year}"
+
+
+def _last_login(wall_ms: int | None, now_ms: int, timezone: str) -> str:
+    if wall_ms is None:
+        return "Not yet"
+    day, when = _login_day(wall_ms, now_ms, timezone)
+    return f"{day}, {when}" if day else when
+
+
+def _account_summary(person: sqlite3.Row, db: sqlite3.Connection) -> str:
+    role = f"{ROLE_LABEL[person['role']]} account."
+    if not person["active"]:
+        return f"{role} Deactivated."
+    if person["last_login_ms"] is None:
+        return f"{role} Not logged in yet."
+    day, when = _login_day(
+        person["last_login_ms"], _clock().wall_ms, installation(db)["timezone"]
+    )
+    return f"{role} Last login {day.lower()} at {when}." if day else f"{role} Last login {when}."
 
 
 def _staff_accounts(db: sqlite3.Connection, you: str) -> list[dict[str, object]]:
@@ -347,6 +364,118 @@ def application(state_root: Path) -> Flask:
             form=form,
             errors=errors,
             username=accounts.generate_username(form.get("full_name", "")),
+        )
+
+    @app.get("/system/accounts/<username>")
+    def account_edit_page(username: str) -> str:
+        return _account_edit_page(_person(username))
+
+    @app.post("/system/accounts/<username>")
+    def account_edit(username: str) -> Response | str:
+        person = _person(username)
+        form = {key: request.form.get(key, "") for key in ACCOUNT_FIELDS}
+        errors = {
+            "full_name": accounts.check_full_name(form["full_name"]),
+            "email": accounts.check_email(form["email"]),
+        }
+        if any(errors.values()) or form["role"] not in accounts.ROLES:
+            return _account_edit_page(person, form=form, errors=errors)
+        now = _clock().wall_ms
+        actor = g.account["id"]
+        try:
+            with mutation(g.db):
+                accounts.update_details(
+                    g.db,
+                    wall_ms=now,
+                    account_id=person["id"],
+                    full_name=form["full_name"],
+                    email=form["email"],
+                    actor_id=actor,
+                )
+                accounts.set_role(
+                    g.db, wall_ms=now, account_id=person["id"], role=form["role"], actor_id=actor
+                )
+                if request.form.get("regenerate"):
+                    accounts.regenerate_username(
+                        g.db, wall_ms=now, account_id=person["id"], actor_id=actor
+                    )
+        except accounts.AccountError:
+            return _account_edit_page(_person(username), form=form, errors=errors)
+        full_name = form["full_name"].strip()
+        return _redirect_with_toast("/system#staff-accounts", f"Changes saved for {full_name}.")
+
+    @app.post("/system/accounts/<username>/reset-password")
+    def account_reset_password(username: str) -> Response | str:
+        person = _person(username)
+        password = request.form.get("password", "")
+        problems = accounts.check_password(password)
+        if problems:
+            return _account_edit_page(person, reset_errors=problems)
+        with mutation(g.db):
+            accounts.reset_password(
+                g.db,
+                wall_ms=_clock().wall_ms,
+                account_id=person["id"],
+                password=password,
+                actor_id=g.account["id"],
+            )
+        return _redirect_with_toast(
+            f"/system/accounts/{username}", f"{person['full_name']}’s password is reset."
+        )
+
+    @app.post("/system/accounts/<username>/deactivate")
+    def account_deactivate(username: str) -> Response:
+        return _set_active(username, False, "{}’s account is deactivated.")
+
+    @app.post("/system/accounts/<username>/restore")
+    def account_restore(username: str) -> Response:
+        return _set_active(username, True, "Account restored for {}.")
+
+    def _set_active(username: str, active: bool, wording: str) -> Response:
+        person = _person(username)
+        try:
+            with mutation(g.db):
+                accounts.set_active(
+                    g.db,
+                    wall_ms=_clock().wall_ms,
+                    account_id=person["id"],
+                    active=active,
+                    actor_id=g.account["id"],
+                )
+        except accounts.AccountError:
+            return redirect(f"/system/accounts/{username}")
+        return _redirect_with_toast(
+            f"/system/accounts/{username}", wording.format(person["full_name"])
+        )
+
+    def _person(username: str) -> sqlite3.Row:
+        row = accounts.by_username(g.db, username)
+        if row is None:
+            abort(404)
+        return row
+
+    def _account_edit_page(
+        person: sqlite3.Row,
+        form: dict[str, str] | None = None,
+        errors: dict[str, list[str]] | None = None,
+        reset_errors: list[str] | None = None,
+    ) -> str:
+        shown = form or {
+            "full_name": person["full_name"],
+            "email": person["email"],
+            "role": person["role"],
+        }
+        return render_template(
+            "staff/account_edit.html",
+            active="system",
+            person=person,
+            form=shown,
+            errors=errors or {},
+            reset_errors=reset_errors or [],
+            summary=_account_summary(person, g.db),
+            only_administrator=accounts.only_active_administrator(g.db, person["id"]),
+            regenerated=accounts.generate_username(shown["full_name"]),
+            regenerate=bool(request.form.get("regenerate")),
         )
 
     @app.get("/system")

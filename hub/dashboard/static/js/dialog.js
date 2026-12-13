@@ -5,3 +5,5 @@ for (const opener of document.querySelectorAll("[data-dialog]")) {
     document.getElementById(opener.dataset.dialog).showModal();
   });
 }
+
+for (const dialog of document.querySelectorAll("dialog[data-open]")) dialog.showModal();

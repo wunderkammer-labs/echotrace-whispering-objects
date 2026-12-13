@@ -1,0 +1,73 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import action_row, alert_banner, back_link, button, dialog, field, form_message, role_choice %}
+{% block title %}{{ person.full_name }}{% endblock %}
+{% block page %}
+{% set address = "/system/accounts/" ~ person.username %}
+{{ back_link("Back to System", "/system#staff-accounts") }}
+<div class="page-header">
+<h1 class="page-title type-interface-display">{{ person.full_name }}</h1>
+<p class="page-description type-interface-body-large">{{ summary }}</p>
+</div>
+{% if not person.active %}
+<form class="account-banner" method="post" action="{{ address }}/restore">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+{{ alert_banner("This account is deactivated",
+  person.full_name ~ " can’t log in. Everything they did is kept. Restore the account to let them log in again with their own password.",
+  action="Restore account") }}
+</form>
+{% endif %}
+<form class="account-form account-form-edit" method="post" action="{{ address }}" data-unsaved>
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<div class="account-columns">
+<section class="account-column" aria-labelledby="details-heading">
+<h2 class="account-column-heading type-interface-heading-2" id="details-heading">Details</h2>
+<div class="account-panel">
+{{ field("Full name", "full_name", value=form.full_name, state="error" if errors.full_name else None,
+  helper=errors.full_name | first if errors.full_name else None, hint="Shown to colleagues and on the login page.",
+  attrs={"autocomplete": "off"}) }}
+<div class="username-row" data-regenerate="field-full_name" data-current="{{ person.username }}">
+<input type="hidden" name="regenerate" value="{{ '1' if regenerate else '' }}">
+{{ field("Username", "username", value=regenerated if regenerate else person.username, disabled=True,
+  hint="Made from the full name." if regenerate or regenerated == person.username else "Made from the full name. Regenerate to make it " ~ regenerated ~ "; they log in with the new username from then on.") }}
+{{ button("Regenerate username", "secondary", attrs={"data-regenerate-button": ""}) }}
+</div>
+{{ field("Email", "email", value=form.email, type="email", state="error" if errors.email else None,
+  helper=errors.email | first if errors.email else None, hint="For contact only. The dashboard sends no email.",
+  attrs={"autocomplete": "off"}) }}
+</div>
+</section>
+<section class="account-column" aria-labelledby="access-heading">
+<h2 class="account-column-heading type-interface-heading-2" id="access-heading">Access</h2>
+<div class="account-panel">
+{% call role_choice(form.role, staff_disabled=only_administrator) %}
+{%- if only_administrator %}{{ form_message(person.full_name ~ " is the only active administrator. Make someone else an administrator first.", "warning", role=None) }}{% endif %}
+{% endcall %}
+<hr class="account-divider">
+{{ action_row("Password", "Sets a new temporary password. They choose their own at their next login.", "Reset password",
+  attrs={"data-dialog": "reset-dialog"}) }}
+{% if person.active %}
+{{ action_row("Account", "Active. Deactivating stops them logging in; it can be undone.", "Deactivate",
+  disabled=only_administrator, attrs={"data-dialog": "deactivate-dialog"}) }}
+{% else %}
+{{ action_row("Account", "Deactivated. They can’t log in until the account is restored.") }}
+{% endif %}
+</div>
+</section>
+</div>
+<div class="form-actions">
+{{ button("Cancel", "secondary", href="/system#staff-accounts") }}
+{{ button("Save changes", type="submit") }}
+</div>
+</form>
+{% call dialog("reset-dialog", "Reset " ~ person.full_name ~ "’s password?",
+  "Set a temporary password. Their current password stops working, and they choose their own at their next login.",
+  "Reset password", post_to=address ~ "/reset-password", csrf=account['csrf'],
+  attrs={"data-open": ""} if reset_errors else {}) %}
+{{ field("Temporary password", "password", type="text", toggle=True,
+  state="error" if reset_errors else None, helper=reset_errors | first if reset_errors else None,
+  hint="Give it to them in person.", attrs={"autocomplete": "new-password"}) }}
+{% endcall %}
+{% call dialog("deactivate-dialog", "Deactivate " ~ person.full_name ~ "’s account?",
+  "They won’t be able to log in until an administrator restores the account. Nothing they have done is removed.",
+  "Deactivate", "danger", post_to=address ~ "/deactivate", csrf=account['csrf']) %}{% endcall %}
+{% endblock %}

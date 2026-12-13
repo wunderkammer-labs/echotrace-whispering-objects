@@ -1,5 +1,5 @@
 {% extends "staff/auth.html" %}
-{% from "staff/macros.html" import icon, field, button, dialog %}
+{% from "staff/macros.html" import icon, field, button, dialog, form_message %}
 {% block title %}Set up this hub{% endblock %}
 {% block card %}
 <h1 class="auth-title type-interface-heading-2">Set up this hub</h1>
@@ -27,7 +27,7 @@
 <input id="backup-file" type="file" name="backup" accept=".zip,application/zip" hidden>
 </form>
 {% if restore_error %}
-<p class="auth-message type-interface-body" role="alert">{{ icon("circle-x", "icon icon-16 auth-message-icon") }}{{ restore_error }}</p>
+{{ form_message(restore_error) }}
 {% endif %}
 {% if facts %}
 {% call dialog("restore-dialog", "Restore this backup?",

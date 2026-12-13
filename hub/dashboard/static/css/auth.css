@@ -120,17 +120,6 @@
   height: var(--border-width-focus);
 }
 
-.auth-message {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-6);
-  color: var(--color-status-danger);
-}
-
-.auth-message-icon {
-  margin-top: calc((1lh - 16px) / 2);
-}
-
 .restore-facts {
   display: grid;
   grid-template-columns: 140px 1fr;
