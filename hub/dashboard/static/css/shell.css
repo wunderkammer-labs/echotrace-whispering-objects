@@ -503,15 +503,21 @@ body {
 }
 
 .account-panel {
+  --panel-border: var(--border-width-default);
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-20);
-  padding: calc(var(--space-24) - var(--border-width-default));
+  margin: 0;
+  padding: calc(var(--space-24) - var(--panel-border));
   box-sizing: border-box;
-  border: var(--border-width-default) solid var(--color-border-default);
+  border: var(--panel-border) solid var(--color-border-default);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
+}
+
+[data-staff-theme="high-contrast"] .account-panel {
+  --panel-border: var(--border-width-focus);
 }
 
 @media (max-width: 820px) {
@@ -553,4 +559,23 @@ body {
 
 .account-form-edit .account-panel {
   min-height: 436px;
+}
+
+.your-account .account-columns {
+  row-gap: var(--space-40);
+}
+
+.your-account .account-column:nth-child(-n + 2) .account-panel {
+  min-height: 376px;
+}
+
+.account-column-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.account-column-line {
+  margin: 0;
+  color: var(--color-text-secondary);
 }

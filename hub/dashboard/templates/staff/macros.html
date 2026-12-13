@@ -57,6 +57,24 @@
 </fieldset>
 {%- endmacro %}
 
+{% macro setting_toggle(label, name, on=False) -%}
+<div class="setting-row">
+<label class="setting-row-label type-interface-body" for="field-{{ name }}">{{ label }}</label>
+<span class="toggle">
+<input class="toggle-input" type="checkbox" role="switch" id="field-{{ name }}" name="{{ name }}" value="on"{% if on %} checked{% endif %}>
+<span class="toggle-state toggle-state-off type-interface-body" aria-hidden="true">Off</span>
+<span class="toggle-state toggle-state-on type-interface-body" aria-hidden="true">On</span>
+</span>
+</div>
+{%- endmacro %}
+
+{% macro fact_row(label, value) -%}
+<div class="fact-row">
+<dt class="fact-row-label type-interface-body">{{ label }}</dt>
+<dd class="fact-row-value type-interface-body">{{ value }}</dd>
+</div>
+{%- endmacro %}
+
 {% macro action_row(title, line, action=None, kind="secondary", disabled=False, attrs={}) -%}
 <div class="action-row">
 <div class="action-row-text">

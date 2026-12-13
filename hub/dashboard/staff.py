@@ -43,6 +43,9 @@ ICON_BY_LEVEL = {
 }
 
 LOGIN_MISMATCH = "That username and password don’t match. Check them and try again."
+NOT_CURRENT_PASSWORD = "That isn’t your current password."
+SAME_PASSWORD_TWICE = "Type the same password twice."
+YOUR_CHANGES_SAVED = "Your changes are saved."
 LOGIN_DEACTIVATED = "This account is deactivated. Ask an administrator to restore it."
 LOGGED_OUT_TITLE = "You were logged out"
 LOGGED_OUT_BODY = (
@@ -558,6 +561,88 @@ def application(state_root: Path) -> Flask:
         _clear_cookie(response, SESSION_COOKIE)
         return response
 
+    @app.get("/account")
+    def your_account_page() -> str:
+        row = g.account
+        shown = {"full_name": row["full_name"], "email": row["email"], "theme": row["theme"]}
+        return _your_account_page(shown, {})
+
+    @app.post("/account")
+    def your_account_save() -> Response | str:
+        row = g.account
+        form = {key: request.form.get(key, "") for key in ("full_name", "email")}
+        form["theme"] = "high_contrast" if request.form.get("high_contrast") else "default"
+        errors = {
+            "full_name": accounts.check_full_name(form["full_name"]),
+            "email": accounts.check_email(form["email"]),
+            **_password_change_errors(row),
+        }
+        if any(errors.values()):
+            return _your_account_page(form, errors)
+        now = _clock().wall_ms
+        new_password = request.form.get("new_password", "")
+        with mutation(g.db):
+            accounts.update_details(
+                g.db,
+                wall_ms=now,
+                account_id=row["id"],
+                full_name=form["full_name"],
+                email=form["email"],
+                actor_id=row["id"],
+            )
+            accounts.set_theme(g.db, account_id=row["id"], theme=form["theme"])
+            if new_password:
+                accounts.change_password(
+                    g.db,
+                    wall_ms=now,
+                    account_id=row["id"],
+                    password=new_password,
+                    kind="password_changed",
+                    actor_id=row["id"],
+                )
+                cookie = sessions.new_session(
+                    g.db,
+                    wall_ms=now,
+                    account_id=row["id"],
+                    revision=row["revision"] + 1,
+                    persistent=bool(row["persistent"]),
+                )
+        response = _redirect_with_toast("/account", YOUR_CHANGES_SAVED)
+        if new_password:
+            _session_cookie(response, cookie, persistent=bool(row["persistent"]))
+        return response
+
+    def _password_change_errors(row: sqlite3.Row) -> dict[str, list[str]]:
+        current = request.form.get("current_password", "")
+        new_password = request.form.get("new_password", "")
+        confirm = request.form.get("confirm_password", "")
+        if not (current or new_password or confirm):
+            return {}
+        now = _clock().wall_ms
+        address = request.remote_addr or ""
+        person = accounts.by_username(g.db, row["username"])
+        matched = not sessions.throttled(row["username"], address, now) and (
+            accounts.password_matches_account(current, person)
+        )
+        if matched:
+            sessions.clear_failures(row["username"])
+        else:
+            sessions.record_failure(row["username"], address, now)
+        return {
+            "current_password": [] if matched else [NOT_CURRENT_PASSWORD],
+            "new_password": accounts.check_password(new_password),
+            "confirm_password": [] if new_password == confirm else [SAME_PASSWORD_TWICE],
+        }
+
+    def _your_account_page(form: dict[str, str], errors: dict[str, list[str]]) -> str:
+        return render_template(
+            "staff/your_account.html",
+            active=None,
+            form=form,
+            errors=errors,
+            role=ROLE_LABEL[g.account["role"]],
+        )
+
     @app.post("/account/theme")
     def toggle_theme() -> Response:
         row = g.account
@@ -582,7 +667,7 @@ def application(state_root: Path) -> Flask:
         password = request.form.get("password") or ""
         confirm = request.form.get("confirm") or ""
         password_errors = accounts.check_password(password)
-        confirm_errors = [] if password == confirm else ["Type the same password twice."]
+        confirm_errors = [] if password == confirm else [SAME_PASSWORD_TWICE]
         if password_errors or confirm_errors:
             return _choose_response(password_errors, confirm_errors)
         with mutation(db):

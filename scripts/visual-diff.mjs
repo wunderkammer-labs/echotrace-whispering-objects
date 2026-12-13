@@ -74,6 +74,11 @@ const LEAVE_ASKED = [
   ["fill", "#field-full_name", "Priya Nair "],
   ["click", ".back-link"],
 ];
+const EMPTY_CURRENT_PASSWORD = "The board draws dots in Current password; the page starts with it empty, since the hub never knows anyone's password (accepted by the project lead, December 13, 2026). The board shows the placeholder story name.";
+const YOUR_LEAVE_ASKED = [
+  ["fill", "#field-full_name", "Dana Reyes "],
+  ["click", ".sidebar a[href='/']"],
+];
 const RESTORE_NOTE = "The board shows software version 2.1.0, drawn when the hub was 2.1.0; this hub is 2.0.0, so the fixture backup reads 2.0.0. Choosing a file sends it at once, so the setup fields behind the dialog are empty where the board shows them typed. The board places the dialog 11 px below the window's centre; the page centres it, as every other dialog does (accepted by the project lead, December 13, 2026).";
 
 const BOARDS = [
@@ -129,6 +134,10 @@ const BOARDS = [
   { id: 628656, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: [["click", "[data-dialog=deactivate-dialog]"], ["submit", "#deactivate-dialog button[value=confirm]"]] },
   { id: 101246, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: LEAVE_ASKED },
   { id: 286553, scenario: "all-active", path: "/system/accounts/priya.nair", area: "account", steps: LEAVE_ASKED },
+  { id: 99042, scenario: "ready", path: "/account", area: "account", note: EMPTY_CURRENT_PASSWORD },
+  { id: 284349, scenario: "ready", path: "/account", area: "account", note: EMPTY_CURRENT_PASSWORD },
+  { id: 650648, scenario: "ready", path: "/account", area: "account", steps: YOUR_LEAVE_ASKED, note: EMPTY_CURRENT_PASSWORD },
+  { id: 651719, scenario: "ready", path: "/account", area: "account", steps: YOUR_LEAVE_ASKED, note: EMPTY_CURRENT_PASSWORD },
   { id: 100363, scenario: "ready", path: "/system/accounts/priya.nair", area: "account", steps: [["submit", ".account-banner button"]] },
   { id: 285670, scenario: "ready", path: "/system/accounts/priya.nair", area: "account", steps: [["submit", ".account-banner button"]] },
   { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },

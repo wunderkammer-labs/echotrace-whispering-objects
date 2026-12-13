@@ -1,0 +1,65 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import button, dialog, fact_row, field, setting_toggle %}
+{% block title %}Your account{% endblock %}
+{% block page %}
+<div class="page-header">
+<h1 class="page-title type-interface-display">Your account</h1>
+<p class="page-description type-interface-body-large">Your details, password and display. Changes apply wherever you log in.</p>
+</div>
+<form class="account-form your-account" method="post" action="/account" data-unsaved="leave-dialog">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<div class="account-columns">
+<section class="account-column" aria-labelledby="details-heading">
+<h2 class="account-column-heading type-interface-heading-2" id="details-heading">Details</h2>
+<div class="account-panel">
+{{ field("Full name", "full_name", value=form.full_name, state="error" if errors.full_name else None,
+  helper=errors.full_name | first if errors.full_name else None, hint="Shown to colleagues and on the login page.",
+  attrs={"autocomplete": "name"}) }}
+{{ field("Username", "username", value=account.username, disabled=True,
+  hint="Made from your full name. An administrator can update it if your name changes.") }}
+{{ field("Email", "email", value=form.email, type="email", state="error" if errors.email else None,
+  helper=errors.email | first if errors.email else None, hint="For contact only. The dashboard sends no email.",
+  attrs={"autocomplete": "email"}) }}
+</div>
+</section>
+<section class="account-column" aria-labelledby="password-heading">
+<h2 class="account-column-heading type-interface-heading-2" id="password-heading">Password</h2>
+<div class="account-panel">
+{{ field("Current password", "current_password", type="password", toggle=True,
+  state="error" if errors.current_password else None, helper=errors.current_password | first if errors.current_password else None,
+  attrs={"autocomplete": "current-password"}) }}
+{{ field("New password", "new_password", type="password", toggle=True,
+  state="error" if errors.new_password else None, helper=errors.new_password | first if errors.new_password else None,
+  hint="At least 10 characters.", attrs={"autocomplete": "new-password"}) }}
+{{ field("Type it again", "confirm_password", type="password", toggle=True,
+  state="error" if errors.confirm_password else None, helper=errors.confirm_password | first if errors.confirm_password else None,
+  attrs={"autocomplete": "new-password"}) }}
+</div>
+</section>
+<section class="account-column" aria-labelledby="display-heading">
+<div class="account-column-head">
+<h2 class="account-column-heading type-interface-heading-2" id="display-heading">Display</h2>
+<p class="account-column-line type-interface-body">The dark, higher-contrast theme. Also in your user menu.</p>
+</div>
+<div class="account-panel">
+{{ setting_toggle("High contrast", "high_contrast", on=form.theme == "high_contrast") }}
+</div>
+</section>
+<section class="account-column" aria-labelledby="role-heading">
+<div class="account-column-head">
+<h2 class="account-column-heading type-interface-heading-2" id="role-heading">Role</h2>
+<p class="account-column-line type-interface-body">Only another administrator can change your role.</p>
+</div>
+<dl class="account-panel">
+{{ fact_row("Your role", role) }}
+</dl>
+</section>
+</div>
+<div class="form-actions">
+{{ button("Save changes", type="submit") }}
+</div>
+</form>
+{% call dialog("leave-dialog", "Leave without saving?",
+  "Your changes to your account have not been saved. If you leave now, they are lost.",
+  "Leave without saving", "danger", cancel="Keep editing") %}{% endcall %}
+{% endblock %}
