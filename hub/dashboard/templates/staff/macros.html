@@ -164,13 +164,13 @@
 </div>
 {%- endmacro %}
 
-{% macro select(label, name, groups, value=None, placeholder="", find="", noun=("item", "items"), attrs={}) -%}
+{% macro select(label, name, groups, value=None, placeholder="", find="", noun=("item", "items"), disabled=False, attrs={}) -%}
 {%- set select_id = "select-" ~ name -%}
 {%- set chosen = namespace(label=None) -%}
 {%- for heading, options in groups %}{% for option in options %}{% if option.value == value %}{% set chosen.label = option.label %}{% endif %}{% endfor %}{% endfor -%}
 <div class="select" data-select data-noun="{{ noun[0] }}" data-nouns="{{ noun[1] }}"{{ attrs | xmlattr }}>
 <span class="select-label type-interface-body-strong" id="{{ select_id }}-label">{{ label }}</span>
-<button class="select-trigger type-interface-body" id="{{ select_id }}" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="{{ select_id }}-label {{ select_id }}">
+<button class="select-trigger type-interface-body" id="{{ select_id }}" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="{{ select_id }}-label {{ select_id }}"{% if disabled %} disabled{% endif %}>
 <span class="select-value"{% if not chosen.label %} data-placeholder{% endif %}>{{ chosen.label or placeholder }}</span>
 {{- icon("chevron-down", "icon select-chevron") -}}
 </button>

@@ -48,7 +48,7 @@ def test_the_tokens_page_lists_every_registered_token(tmp_path: Path) -> None:
     assert "Lost: 1" in page
     assert 'href="/tokens/register"' in page
     assert 'data-find="03"' in page
-    assert 'data-find="50"' in page
+    assert 'data-find="80"' in page
 
 
 def test_a_token_becomes_out_after_a_successful_check_out(tmp_path: Path) -> None:
@@ -200,7 +200,7 @@ def test_registering_waits_for_a_tag_read_and_then_pairs_the_token(
     assert early.get_json()["field"] == "tag"
     assert "Place the token in the Mystery Object" in early.get_json()["error"]
 
-    pairing.receive(db_for(tmp_path), attempt, "04:A2:2B:9A:1C:6B:80", now_moment(), "object-6")
+    pairing.receive(db_for(tmp_path), attempt, "04:A2:2B:9A:1C:6B:80", now_moment(), "object-5")
     done = client.post(
         "/tokens/register",
         data={
@@ -229,7 +229,7 @@ def test_a_number_or_beacon_already_in_use_is_refused_with_a_field(
         "/tokens/register/attempt",
         data={"csrf": csrf_of(client, "/tokens/register"), "beacon": "BC:2C:1A:9F:04:81"},
     ).get_json()["attempt"]
-    pairing.receive(db_for(tmp_path), attempt, "04:A2:2B:9A:1C:7D:14", now_moment(), "object-6")
+    pairing.receive(db_for(tmp_path), attempt, "04:A2:2B:9A:1C:7D:14", now_moment(), "object-5")
     refused = client.post(
         "/tokens/register",
         data={
@@ -328,3 +328,66 @@ def test_no_battery_report_hides_the_battery_column(tmp_path: Path) -> None:
     db.execute("UPDATE token SET battery=NULL")
     db.commit()
     assert "Battery" not in head_of_table(client.get("/tokens").get_data(as_text=True))
+
+
+def test_the_row_check_in_button_checks_the_token_in(tmp_path: Path) -> None:
+    client = signed_in_client(tmp_path)
+    page = client.get("/tokens").get_data(as_text=True)
+    assert '<input type="hidden" name="check-in-number" value="03">' in page
+    response = client.post(
+        "/tokens/check-in", data={"csrf": csrf_of(client), "check-in-number": "03"}
+    )
+    assert response.headers["Location"] == "/tokens"
+    assert db_for(tmp_path).execute(
+        "SELECT state FROM token WHERE id='token-03'"
+    ).fetchone()[0] == "desk"
+
+
+def test_checking_in_a_number_with_no_token_says_so(tmp_path: Path) -> None:
+    client = signed_in_client(tmp_path)
+    response = client.post(
+        "/tokens/check-in", data={"csrf": csrf_of(client), "check-in-number": "99"}
+    )
+    page = client.get(response.headers["Location"]).get_data(as_text=True)
+    assert "There&#39;s no token 99." in page
+    assert "disabled" in submit_button(page, "check-in", 'data-token-submit="check-in"')
+
+
+def test_a_refused_mark_lost_shows_as_an_error(tmp_path: Path) -> None:
+    client = signed_in_client(tmp_path)
+    response = client.post("/tokens/mark-lost", data={"csrf": csrf_of(client), "number": "15"})
+    page = client.get(response.headers["Location"]).get_data(as_text=True)
+    assert 'class="toast toast-error" role="alert"' in page
+    assert "Only a token that is out can be marked lost." in page
+
+
+def test_the_forms_start_empty_in_the_main_language(tmp_path: Path) -> None:
+    page = signed_in_client(tmp_path).get("/tokens").get_data(as_text=True)
+    assert 'id="field-check-out-number" name="check-out-number" type="text" value=""' in page
+    assert 'id="field-check-in-number" name="check-in-number" type="text" value=""' in page
+    assert '<input type="hidden" name="language" value="language-2">' in page
+
+
+def test_checking_in_after_the_catch_keeps_the_check_out_form(tmp_path: Path) -> None:
+    client = signed_in_client(tmp_path)
+    response = client.post(
+        "/tokens/check-in",
+        data={
+            "csrf": csrf_of(client),
+            "check-in-number": "07",
+            "keep": "07",
+            "language": "language-1",
+        },
+    )
+    assert response.headers["Location"] == "/tokens?keep=07&language=language-1"
+    page = client.get(response.headers["Location"]).get_data(as_text=True)
+    assert 'name="check-out-number" type="text" value="07"' in page
+    assert '<input type="hidden" name="language" value="language-1">' in page
+    assert "still checked out" not in page
+
+
+def test_a_journey_counts_every_whisper_in_the_story(tmp_path: Path) -> None:
+    page = signed_in_client(tmp_path).get("/tokens").get_data(as_text=True)
+    assert "4 of 4 whispers" in page
+    assert "Reached the conclusion" in page
+    assert "of 5 whispers" not in page

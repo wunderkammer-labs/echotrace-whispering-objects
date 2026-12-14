@@ -31,6 +31,7 @@ SESSION_COOKIE = "__Host-echotrace_staff_session"
 CSRF_COOKIE = "__Host-echotrace_staff_csrf"
 RETURNING_COOKIE = "__Host-echotrace_staff_returning"
 TOAST_COOKIE = "__Host-echotrace_staff_toast"
+TOAST_TONES = ("success", "info", "error")
 ACCOUNT_FIELDS = ("full_name", "email", "role", "password")
 ADMINISTRATOR_PATHS = ("/system/accounts",)
 ADMINISTRATORS_ONLY = "Only administrators can open that page."
@@ -238,9 +239,13 @@ def _staff_accounts(db: sqlite3.Connection, you: str) -> list[dict[str, object]]
     ]
 
 
-def _redirect_with_toast(location: str, message: str) -> Response:
+def _set_toast(response: Response, message: str, tone: str = "success") -> None:
+    _set_cookie(response, TOAST_COOKIE, quote(f"{tone}|{message}"), max_age=60)
+
+
+def _redirect_with_toast(location: str, message: str, tone: str = "success") -> Response:
     response = redirect(location)
-    _set_cookie(response, TOAST_COOKIE, quote(message), max_age=60)
+    _set_toast(response, message, tone)
     return response
 
 
@@ -313,7 +318,8 @@ def application(state_root: Path) -> Flask:
         toasts: list[tuple[str, str]] = []
         waiting = request.cookies.get(TOAST_COOKIE)
         if row and waiting:
-            toasts.append((unquote(waiting), "success"))
+            tone, _, message = unquote(waiting).partition("|")
+            toasts.append((message, tone if tone in TOAST_TONES else "success"))
             g.toast_shown = True
         return {
             "account": row,
@@ -494,11 +500,8 @@ def application(state_root: Path) -> Flask:
     @app.get("/tokens")
     def tokens_page() -> str:
         tokens = Tokens(g.db)
-        now = _clock()
-        rows = tokens.rows(now)
+        rows = tokens.rows(_clock())
         form = request.args.get("check-out") or request.args.get("check-in")
-        out_value = request.args.get("check-out", "") or tokens.next_number(now)
-        suggested = tokens.suggested_visit()
         languages = _published_languages(g.db)
         language_options = [{"value": row["id"], "label": row["name"]} for row in languages]
         return render_template(
@@ -512,9 +515,11 @@ def application(state_root: Path) -> Flask:
             can_retire=g.account["role"] == "administrator",
             closed=not installation(g.db)["is_open"],
             state=tokens.checks(form) if form else None,
-            suggested_out=out_value,
-            suggested_in=(suggested or {}).get("number", ""),
-            suggested_language=tokens.last_checkout_language() or "",
+            main_language=tokens.main_language(),
+            kept_language=next(
+                (row["id"] for row in languages if row["id"] == request.args.get("language")),
+                None,
+            ),
             open_lost=request.args.get("mark-lost", ""),
         )
 
@@ -569,15 +574,21 @@ def application(state_root: Path) -> Flask:
     def token_check_in() -> Response:
         number = request.form.get("check-in-number", "").strip()
         tokens = Tokens(g.db)
-        if tokens.check_in_note(number):
+        if tokens.at_desk(number):
             return redirect(f"/tokens?check-in={quote(number)}")
         try:
             with mutation(g.db):
                 tokens.check_in(number, str(uuid4()), _clock())
         except TokenError:
             return redirect(f"/tokens?check-in={quote(number)}")
+        kept = request.form.get("keep", "").strip()
+        location = (
+            f"/tokens?keep={quote(kept)}&language={quote(request.form.get('language', ''))}"
+            if kept
+            else "/tokens"
+        )
         return _redirect_with_toast(
-            "/tokens", f"Token {number} checked in and is ready for the next visitor."
+            location, f"Token {number} checked in and is ready for the next visitor."
         )
 
     @app.post("/tokens/mark-lost")
@@ -587,7 +598,7 @@ def application(state_root: Path) -> Flask:
             with mutation(g.db):
                 Tokens(g.db).mark_lost(number, str(uuid4()), _clock())
         except TokenError as refusal:
-            return _redirect_with_toast("/tokens", refusal.message)
+            return _redirect_with_toast("/tokens", refusal.message, "error")
         return _redirect_with_toast("/tokens", f"Token {number} marked lost.")
 
     @app.post("/tokens/retire")
@@ -599,7 +610,7 @@ def application(state_root: Path) -> Flask:
             with mutation(g.db):
                 Tokens(g.db).retire(number, str(uuid4()), _clock())
         except TokenError as refusal:
-            return _redirect_with_toast("/tokens", refusal.message)
+            return _redirect_with_toast("/tokens", refusal.message, "error")
         return _redirect_with_toast("/tokens", f"Token {number} retired.")
 
     @app.post("/tokens/register")
@@ -626,7 +637,7 @@ def application(state_root: Path) -> Flask:
         except TokenError as refusal:
             return jsonify({"ok": False, "field": refusal.code, "error": refusal.message}), 400
         response = jsonify({"ok": True})
-        _set_cookie(response, TOAST_COOKIE, quote(f"Token {number} registered."), max_age=60)
+        _set_toast(response, f"Token {number} registered.")
         return response
 
     def _published_languages(db: sqlite3.Connection) -> list[dict[str, str]]:

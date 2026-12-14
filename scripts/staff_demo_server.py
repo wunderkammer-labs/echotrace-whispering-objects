@@ -110,17 +110,13 @@ def seed_tokens(db: sqlite3.Connection, now: int, scenario: str) -> None:
                 opened,
             ),
         )
-    db.execute(
-        "INSERT INTO object (id, story_id, public_id, role, name, position, added_ms)"
-        " VALUES ('object-6', 'story-1', 'OBJECT-6', 'whisper', 'The Keeper''s Chest', 5, ?)",
-        (opened,),
-    )
     for language_id, tag, name in TOKEN_LANGUAGES:
         db.execute(
             "INSERT INTO language (id, story_id, tag, name, published)"
             " VALUES (?, 'story-1', ?, ?, 1)",
             (language_id, tag, name),
         )
+    db.execute("UPDATE story SET main_language_id='language-2' WHERE id='story-1'")
     zone = ZoneInfo("America/Detroit")
     local = datetime.fromtimestamp(now / 1000, zone)
     day = datetime(local.year, local.month, local.day, tzinfo=zone)
@@ -202,14 +198,14 @@ def seed_tokens(db: sqlite3.Connection, now: int, scenario: str) -> None:
                     hour_at(checkout_ms),
                 ),
             )
-    for extra in range(31, 51):
-        if closed or extra > 35:
+    for extra in range(61, 81):
+        if closed or extra > 65:
             state = "desk"
             extra_when: int | tuple[str, int, int] = ("clock", 17, 4) if closed else -180
-            battery = "low" if closed and extra == 41 else "ok"
+            battery = "low" if closed and extra == 71 else "ok"
         else:
             state = "out"
-            extra_when = -(190 + 5 * (extra - 31))
+            extra_when = -(190 + 5 * (extra - 61))
             battery = "ok"
         status_ms = (
             clock_at(now, *extra_when[1:])
@@ -259,7 +255,7 @@ TOKEN_HEARD = (
 )
 
 SIMULATED_DELAY_MS = 800
-SIMULATED_OBJECT = "object-6"
+SIMULATED_OBJECT = "object-5"
 SIMULATED_TAG = "04:A2:2B:9A:1C:6B:80"
 SIMULATED_TAGS = {
     "": "04:A2:2B:9A:1C:7D:14",
@@ -270,7 +266,7 @@ SIMULATED_TAGS = {
 # heard whisper positions, battery, last seen (object position and when), finished
 TOKEN_OPEN_ROWS = (
     ("03", "out", -65, "English", (0, 1, 2, 3), "ok", (4, -2), True),
-    ("05", "out", -55, "English", (0, 1, 2, 3), "ok", (4, -2), False),
+    ("05", "out", -55, "English", (0, 1, 2, 3), "ok", (4, -2), True),
     ("07", "out", -42, "English", (1, 3), "low", (1, -1), False),
     ("09", "out", -51, "Spanish", (0, 1, 3), "ok", (0, -0.5), False),
     ("12", "out", -38, "Spanish", (0, 1, 3), "ok", (0, -0.33), False),

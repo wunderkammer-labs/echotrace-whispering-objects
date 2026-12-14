@@ -6,7 +6,7 @@ from hub.services.exhibit import Exhibit
 from hub.services.pairing import ATTEMPT_MS, begin, expire, receive, tag_for
 from hub.services.sightings import HubRadio, Sighting, record
 from hub.services.time import Moment
-from hub.services.tokens import TokenError, Tokens
+from hub.services.tokens import TokenError, Tokens, journey_lines, unseen_line
 from hub.services.visits import classify_visit
 
 THEN = Moment(1_780_000_000_000, 10, "boot", True)
@@ -66,21 +66,26 @@ def ids_fr(gallery: sqlite3.Connection) -> str:
     return lang(gallery, "fr")
 
 
+def check_out_line(tokens: Tokens, number: str) -> str | None:
+    line = tokens.checks(number)["check-out"]
+    return None if line is None else line["message"]
+
+
 def test_check_out_refuses_a_closed_exhibit_and_a_stray_token(gallery: sqlite3.Connection) -> None:
     tokens = Tokens(gallery)
-    assert tokens.check_out_errors("07") == (
+    assert check_out_line(tokens, "07") == (
         "The exhibit is closed. Open the exhibit to check out tokens."
     )
-    assert tokens.check_out_errors("99") == (
+    assert check_out_line(tokens, "99") == (
         "There's no token 99. Check the number on the token. If it's new, register it first."
     )
     tokens.retire("08", "retire", THEN)
-    assert tokens.check_out_errors("08") == "Token 08 is retired and can't be checked out."
+    assert check_out_line(tokens, "08") == "Token 08 is retired and can't be checked out."
     with pytest.raises(TokenError, match="retired"):
         tokens.check_out("08", ids_fr(gallery), "take", THEN)
     Exhibit(gallery).open("open", THEN)
     tokens.check_out("07", ids_fr(gallery), "take", THEN)
-    assert tokens.check_out_errors("07") == (
+    assert check_out_line(tokens, "07") == (
         "Token 07 is still checked out. It needs to be checked in before it can be used"
         " by another visitor."
     )
@@ -145,7 +150,7 @@ def test_a_restored_token_must_be_settled_before_use(gallery: sqlite3.Connection
     tokens = Tokens(gallery)
     tokens.check_out("07", ids_fr(gallery), "take", THEN)
     gallery.execute("UPDATE token SET reconcile=1 WHERE number='07'")
-    assert tokens.check_out_errors("07") == (
+    assert check_out_line(tokens, "07") == (
         "Token 07 was restored from backup. Check it in, mark it lost or retire it"
         " before using it again."
     )
@@ -290,3 +295,45 @@ def test_a_finished_visit_keeps_its_result_and_duration_after_retirement(
     assert row[:] == ("finished", "conclusion", 30_000)
     totals = gallery.execute("SELECT finished,did_not_finish FROM daily_total").fetchone()
     assert totals[:] == (1, 0)
+
+
+def test_the_journey_line_follows_the_visit_not_the_whisper_count() -> None:
+    assert journey_lines("desk", 0, 4, [], False) == ["0 of 4 whispers", "Ready for a visitor"]
+    assert journey_lines("out", 4, 4, [], True) == ["4 of 4 whispers", "Reached the conclusion"]
+    assert journey_lines("out", 4, 4, [], False) == ["4 of 4 whispers"]
+    assert journey_lines("out", 0, 4, ["A", "B", "C", "D"], False) == [
+        "0 of 4 whispers",
+        "Missing 4 whispers",
+    ]
+    assert journey_lines("out", 2, 4, ["A", "B"], False) == ["2 of 4 whispers", "Missing A, B"]
+
+
+def test_the_unseen_chip_says_how_long() -> None:
+    assert unseen_line(None) is None
+    assert unseen_line(2 * 3_600_000 - 1) is None
+    assert unseen_line(2 * 3_600_000 + 12 * 60_000) == "Not seen for 2 h"
+    assert unseen_line(5 * 3_600_000) == "Not seen for 5 h"
+
+
+def test_a_number_without_its_leading_zero_finds_the_token(gallery: sqlite3.Connection) -> None:
+    tokens = Tokens(gallery)
+    assert check_out_line(tokens, "7") == (
+        "The exhibit is closed. Open the exhibit to check out tokens."
+    )
+    assert tokens.checks("7")["check-in"] == {
+        "tone": "note",
+        "code": "desk",
+        "message": "Token 07 is already at the desk and is ready for the next visitor.",
+    }
+    with pytest.raises(TokenError, match="Token 07 is already registered"):
+        tokens.register("7", "beacon-new", "nfc-new", THEN)
+
+
+def test_check_in_explains_a_number_with_no_token(gallery: sqlite3.Connection) -> None:
+    assert Tokens(gallery).checks("99")["check-in"] == {
+        "tone": "error",
+        "code": "no_token",
+        "message": (
+            "There's no token 99. Check the number on the token. If it's new, register it first."
+        ),
+    }

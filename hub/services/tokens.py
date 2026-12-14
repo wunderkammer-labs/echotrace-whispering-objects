@@ -66,7 +66,7 @@ def relative_line(age_ms: int) -> str:
 def unseen_line(age_ms: int | None) -> str | None:
     if age_ms is None or age_ms < TOKEN_UNSEEN_MS:
         return None
-    return "Not seen for 2 h"
+    return f"Not seen for {age_ms // HOUR_MS} h"
 
 
 def battery_word(level: str | None) -> str | None:
@@ -77,22 +77,64 @@ def signal_line(rssi: int) -> str:
     return "Strong signal." if rssi >= STRONG_RSSI else "Weak signal."
 
 
+def no_token_message(number: str) -> str:
+    return (
+        f"There's no token {number}. Check the number on the token."
+        " If it's new, register it first."
+    )
+
+
+def retired_out_message(number: str) -> str:
+    return f"Token {number} is retired and can't be checked out."
+
+
 def retired_in_message(number: str) -> str:
     return f"Token {number} is retired and can't be checked in."
 
 
-def check_out_retired_message(number: str) -> str:
-    return f"Token {number} is retired and can't be checked out."
+def reconcile_message(number: str) -> str:
+    return (
+        f"Token {number} was restored from backup. Check it in, mark it lost"
+        " or retire it before using it again."
+    )
 
 
-def journey_lines(heard: int, total: int, missing: list[str]) -> list[str]:
-    if heard >= total:
-        return [f"{heard} of {total} whispers", "Reached the conclusion"]
-    if heard == 0:
-        return [f"{heard} of {total} whispers", "Ready for a visitor"]
+def still_out_message(number: str) -> str:
+    return (
+        f"Token {number} is still checked out. It needs to be checked in"
+        " before it can be used by another visitor."
+    )
+
+
+def at_desk_message(number: str) -> str:
+    return f"Token {number} is already at the desk and is ready for the next visitor."
+
+
+def journey_lines(
+    state: str, heard: int, total: int, missing: list[str], finished: bool
+) -> list[str]:
+    count = f"{heard} of {total} whispers"
+    if state == "desk":
+        return [count, "Ready for a visitor"]
+    if finished:
+        return [count, "Reached the conclusion"]
+    if not missing:
+        return [count]
     if len(missing) <= 2:
-        return [f"{heard} of {total} whispers", "Missing " + ", ".join(missing)]
-    return [f"{heard} of {total} whispers", f"Missing {len(missing)} whispers"]
+        return [count, "Missing " + ", ".join(missing)]
+    return [count, f"Missing {len(missing)} whispers"]
+
+
+Hit = tuple[str, str, str]
+
+
+def refuse(hit: Hit | None) -> None:
+    if hit is not None:
+        raise TokenError(hit[1], hit[2])
+
+
+def shaped(hit: Hit | None) -> dict[str, str] | None:
+    return None if hit is None else {"tone": hit[0], "code": hit[1], "message": hit[2]}
 
 
 class Tokens:
@@ -101,175 +143,97 @@ class Tokens:
         self.exhibit = Exhibit(db)
 
     def find(self, number: str) -> sqlite3.Row | None:
-        row: sqlite3.Row | None = self.db.execute(
-            "SELECT * FROM token WHERE number=? AND state!='retired'", (number.strip(),)
-        ).fetchone()
-        return row
+        row = self._any(number)
+        return None if row is None or row["state"] == "retired" else row
 
     def _needed(self, number: str) -> sqlite3.Row:
         row = self.find(number)
         if row is None:
-            raise TokenError(
-                "no_token",
-                f"There's no token {number.strip()}. Check the number on the token."
-                " If it's new, register it first.",
-            )
+            raise TokenError("no_token", no_token_message(number.strip()))
+        return row
+
+    def _registered(self, number: str) -> sqlite3.Row:
+        row = self._any(number)
+        if row is None:
+            raise TokenError("no_token", no_token_message(number.strip()))
         return row
 
     def _any(self, number: str) -> sqlite3.Row | None:
         row: sqlite3.Row | None = self.db.execute(
-            "SELECT * FROM token WHERE number=?", (number.strip(),)
+            "SELECT * FROM token WHERE ltrim(number,'0')=ltrim(?,'0')"
+            " ORDER BY state='retired' LIMIT 1",
+            (number.strip(),),
         ).fetchone()
         return row
 
-    def check_out_errors(self, number: str) -> str | None:
-        row = self._any(number)
-        if row is None:
-            return (
-                f"There's no token {number.strip()}. Check the number on the token."
-                " If it's new, register it first."
-            )
+    def _check_out_refusal(self, row: sqlite3.Row) -> Hit | None:
         if row["state"] == "retired":
-            return check_out_retired_message(row["number"])
+            return "error", "retired", retired_out_message(row["number"])
         if row["reconcile"]:
-            return (
-                f"Token {row['number']} was restored from backup. Check it in, mark it lost"
-                " or retire it before using it again."
-            )
+            return "error", "reconcile", reconcile_message(row["number"])
         if row["state"] == "out":
-            return (
-                f"Token {row['number']} is still checked out. It needs to be checked in"
-                " before it can be used by another visitor."
-            )
+            return "warning", "out", still_out_message(row["number"])
         if not installation(self.db)["is_open"]:
-            return CLOSED_MESSAGE
+            return "error", "closed", CLOSED_MESSAGE
+        return None
+
+    def _check_in_refusal(self, row: sqlite3.Row) -> Hit | None:
+        if row["state"] == "retired":
+            return "error", "retired", retired_in_message(row["number"])
+        if row["state"] == "desk":
+            return "note", "desk", at_desk_message(row["number"])
         return None
 
     def check_out(self, number: str, language: str, operation: str, now: Moment) -> str:
-        row = self._any(number)
-        if row is None:
-            raise TokenError(
-                "no_token",
-                f"There's no token {number.strip()}. Check the number on the token."
-                " If it's new, register it first.",
-            )
-        if row["state"] == "retired":
-            raise TokenError("retired", check_out_retired_message(row["number"]))
-        if row["reconcile"]:
-            raise TokenError(
-                "reconcile",
-                f"Token {row['number']} was restored from backup. Check it in, mark it lost"
-                " or retire it before using it again.",
-            )
-        if row["state"] == "out":
-            raise TokenError(
-                "out",
-                f"Token {row['number']} is still checked out. It needs to be checked in"
-                " before it can be used by another visitor.",
-            )
-        if not installation(self.db)["is_open"]:
-            raise TokenError("closed", CLOSED_MESSAGE)
+        row = self._registered(number)
+        refuse(self._check_out_refusal(row))
         if row["state"] == "lost":
             self.exhibit.release(f"{operation}:lost-release", row["id"], "checkin", now)
         journey = self.exhibit.check_out(operation, row["id"], language, now)
         log_activity(self.db, now.wall_ms, "token_checked_out", {"number": row["number"]})
         return journey
 
-    def check_in_note(self, number: str) -> str | None:
+    def at_desk(self, number: str) -> bool:
         row = self.find(number)
-        if row is not None and row["state"] == "desk":
-            return (
-                f"Token {row['number']} is already at the desk and is ready for the next visitor."
-            )
-        return None
+        return row is not None and row["state"] == "desk"
 
     def check_in(self, number: str, operation: str, now: Moment) -> None:
-        row = self._any(number)
-        if row is None:
-            raise TokenError(
-                "no_token",
-                f"There's no token {number.strip()}. Check the number on the token."
-                " If it's new, register it first.",
-            )
-        if row["state"] == "retired":
-            raise TokenError("retired", retired_in_message(row["number"]))
+        row = self._registered(number)
         if row["state"] == "desk":
             return
+        refuse(self._check_in_refusal(row))
         self.exhibit.release(operation, row["id"], "checkin", now)
         log_activity(self.db, now.wall_ms, "token_checked_in", {"number": row["number"]})
 
     def checks(self, number: str) -> dict[str, dict[str, str] | None]:
         clean = number.strip()
         row = self._any(clean)
-        out = None
         if row is None:
-            out = (
-                "error",
-                "no_token",
-                f"There's no token {clean}. Check the number on the token."
-                " If it's new, register it first.",
-            )
-        elif row["state"] == "retired":
-            out = ("error", "retired", check_out_retired_message(row["number"]))
-        elif row["reconcile"]:
-            out = (
-                "error",
-                "reconcile",
-                f"Token {row['number']} was restored from backup. Check it in, mark it lost"
-                " or retire it before using it again.",
-            )
-        elif row["state"] == "out":
-            out = (
-                "warning",
-                "out",
-                f"Token {row['number']} is still checked out. It needs to be checked in"
-                " before it can be used by another visitor.",
-            )
-        elif not installation(self.db)["is_open"]:
-            out = ("error", "closed", CLOSED_MESSAGE)
-        note = None
-        if row is not None:
-            if row["state"] == "retired":
-                note = ("error", "retired", retired_in_message(row["number"]))
-            elif row["state"] == "desk":
-                note = (
-                    "note",
-                    "desk",
-                    f"Token {row['number']} is already at the desk and is ready"
-                    " for the next visitor.",
-                )
-
-        def shape(hit: tuple[str, str, str] | None) -> dict[str, str] | None:
-            return None if hit is None else {"tone": hit[0], "code": hit[1], "message": hit[2]}
-
-        return {"check-out": shape(out), "check-in": shape(note)}
+            missing: Hit = ("error", "no_token", no_token_message(clean))
+            return {"check-out": shaped(missing), "check-in": shaped(missing)}
+        return {
+            "check-out": shaped(self._check_out_refusal(row)),
+            "check-in": shaped(self._check_in_refusal(row)),
+        }
 
     def next_number(self, now: Moment) -> str:
-        numbers = [int(row["number"]) for row in self.registered_today(now)]
+        numbers = [
+            int(token["number"])
+            for token in self.registered_today(now)
+            if token["number"].isdigit()
+        ]
         highest = max(numbers, default=None)
         if highest is None:
             highest = self.db.execute(
-                "SELECT max(CAST(number AS INTEGER)) AS n FROM token"
+                "SELECT max(CAST(number AS INTEGER)) AS n FROM token WHERE number GLOB '[0-9]*'"
             ).fetchone()["n"]
         return str((highest or 0) + 1)
 
-    def suggested_visit(self) -> dict[str, str] | None:
+    def main_language(self) -> str | None:
         row = self.db.execute(
-            "SELECT t.number, j.checkout_language_id"
-            " FROM token t JOIN active_visit v ON v.token_id=t.id"
-            " JOIN journey j ON j.id=v.journey_id"
-            " WHERE j.checkout_confirmed=1 ORDER BY j.checkout_ms DESC LIMIT 1"
+            "SELECT main_language_id FROM story WHERE id=?", (installation(self.db)["story_id"],)
         ).fetchone()
-        return None if row is None else {
-            "number": row["number"],
-            "language": row["checkout_language_id"],
-        }
-
-    def last_checkout_language(self) -> str | None:
-        row = self.db.execute(
-            "SELECT checkout_language_id FROM journey ORDER BY checkout_ms DESC LIMIT 1"
-        ).fetchone()
-        return None if row is None else row["checkout_language_id"]
+        return None if row is None else row["main_language_id"]
 
     def mark_lost(self, number: str, operation: str, now: Moment) -> None:
         row = self._needed(number)
@@ -290,11 +254,9 @@ class Tokens:
         clean = number.strip()
         if not clean:
             return "number", "Enter the token's number."
-        used = self.db.execute(
-            "SELECT 1 FROM token WHERE number=? AND state!='retired'", (clean,)
-        ).fetchone()
-        if used:
-            return "number", f"Token {clean} is already registered."
+        used = self.find(clean)
+        if used is not None:
+            return "number", f"Token {used['number']} is already registered."
         if not beacon.strip():
             return "beacon", "Enter the beacon ID."
         paired = self.db.execute(
@@ -355,16 +317,13 @@ class Tokens:
             " AND removed_ms IS NULL",
             (story,),
         ).fetchone()[0]
-        published = self.db.execute(
-            "SELECT count(*) FROM language WHERE story_id=? AND published=1", (story,)
-        ).fetchone()[0]
         tokens = self.db.execute(
             "SELECT * FROM token WHERE state!='retired' ORDER BY number"
         ).fetchall()
         rows: list[dict[str, object]] = []
         for token in tokens:
             visit = self.db.execute(
-                "SELECT v.journey_id, j.checkout_language_name FROM active_visit v"
+                "SELECT v.journey_id, j.checkout_language_name, j.result FROM active_visit v"
                 " JOIN journey j ON j.id=v.journey_id WHERE v.token_id=?",
                 (token["id"],),
             ).fetchone()
@@ -372,18 +331,24 @@ class Tokens:
             missing: list[str] = []
             if visit is not None:
                 progress = self.db.execute(
-                    "SELECT jo.object_name AS name, jo.heard FROM journey_object jo"
-                    " JOIN object o ON o.id=jo.object_id"
-                    " WHERE jo.journey_id=? AND o.role='whisper' AND o.removed_ms IS NULL"
+                    "SELECT o.name, coalesce(jo.heard, 0) AS heard FROM object o"
+                    " LEFT JOIN journey_object jo ON jo.object_id=o.id AND jo.journey_id=?"
+                    " WHERE o.story_id=? AND o.role='whisper' AND o.removed_ms IS NULL"
                     " ORDER BY o.position",
-                    (visit["journey_id"],),
+                    (visit["journey_id"], story),
                 ).fetchall()
                 heard = sum(row["heard"] for row in progress)
                 missing = [row["name"] for row in progress if not row["heard"]]
             if token["state"] == "lost":
                 journey = ["Journey ended"]
             else:
-                journey = journey_lines(heard, total_whispers, missing)
+                journey = journey_lines(
+                    token["state"],
+                    heard,
+                    total_whispers,
+                    missing,
+                    visit is not None and visit["result"] == "finished",
+                )
             seen_age = (
                 None if token["last_seen_ms"] is None else now.wall_ms - token["last_seen_ms"]
             )
@@ -419,12 +384,14 @@ class Tokens:
                     "journey": journey,
                     "journey_sort": heard if visit is not None else 0,
                     "last_seen_name": last_name,
-                    "last_seen_sort": -seen_age if seen_age is not None else None,
+                    "last_seen_sort": token["last_seen_ms"],
                     "last_seen_sub": seen_sub,
                     "last_seen_chip": chip,
                     "battery": battery_word(token["battery"]),
+                    "battery_sort": (
+                        None if token["battery"] is None else BATTERY_RANK[token["battery"]]
+                    ),
                     "attention": attention,
-                    "languages": published > 1,
                 }
             )
         return rows
