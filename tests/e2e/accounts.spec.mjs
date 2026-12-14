@@ -160,3 +160,20 @@ for (const theme of ["default", "high_contrast"]) {
     }
   });
 }
+
+test("the staff accounts table sorts by name and by last login", async ({ page }) => {
+  const hub = await signedIn(page);
+  try {
+    await page.goto(`${hub.url}/system`);
+    const firstName = page.locator(".staff-account-row:not([hidden]) .staff-account-name").first();
+    const name = page.getByRole("button", { name: "Name" });
+    await name.click();
+    await expect(name.locator("xpath=..")).toHaveAttribute("aria-sort", "ascending");
+    await expect(firstName).toHaveText("Ana Kowalski");
+    await page.getByRole("button", { name: "Last login" }).click();
+    const logins = page.locator(".staff-account-row:not([hidden]) td:nth-child(4)");
+    await expect(logins.first()).toHaveText("Not yet");
+  } finally {
+    await hub.stop();
+  }
+});

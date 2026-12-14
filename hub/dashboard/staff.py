@@ -224,6 +224,14 @@ def _account_summary(person: sqlite3.Row, db: sqlite3.Connection) -> str:
     return f"{role} Last login {named} at {when}."
 
 
+def _last_login_sort(person: dict[str, object], you: str, now: int) -> str:
+    if not person["active"]:
+        return ""
+    if person["id"] == you:
+        return str(now)
+    return "" if person["last_login_ms"] is None else str(person["last_login_ms"])
+
+
 def _staff_accounts(db: sqlite3.Connection, you: str) -> list[dict[str, object]]:
     now = _clock().wall_ms
     timezone = installation(db)["timezone"]
@@ -234,6 +242,7 @@ def _staff_accounts(db: sqlite3.Connection, you: str) -> list[dict[str, object]]
             "last_login": "Now (you)"
             if person["id"] == you
             else _last_login(person["last_login_ms"], now, timezone),
+            "last_login_sort": _last_login_sort(person, you, now),
         }
         for person in accounts.listed_accounts(db)
     ]
