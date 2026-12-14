@@ -11,7 +11,7 @@ function showLine(form, hit) {
   const input = document.querySelector(`[data-token-number="${form}"]`);
   input.closest(".field").classList.toggle("field-error", Boolean(hit && hit.tone === "error"));
   line.hidden = !hit;
-  line.classList.remove("token-form-line-error", "token-form-line-warning");
+  line.classList.remove("token-form-line-error", "token-form-line-warning", "token-form-line-note");
   if (hit) line.classList.add(`token-form-line-${hit.tone}`);
   line.dataset.tokenLineCode = hit ? hit.code : "";
   line.querySelector("[data-token-line-text]").textContent = hit ? hit.message : "";
@@ -31,16 +31,48 @@ for (const input of document.querySelectorAll("[data-token-number]")) {
     fetch(`/api/tokens/check?number=${encodeURIComponent(number)}`).then((response) => response.json()).then((hit) => {
       if (requests.get(form) !== request) return;
       showLine(form, hit[form]);
+      if (form === "check-out" && hit[form]?.code === "out") offerCheckIn(number);
     });
   });
 }
 
-const caught = document.querySelector("[data-token-catch]");
-if (caught) {
-  const button = caught.closest("form").querySelector("[data-token-submit]");
+function offerCheckIn(number) {
+  const checkIn = document.querySelector('[data-token-number="check-in"]');
+  checkIn.value = number;
+  showLine("check-in", null);
+}
+
+function focusCheckIn() {
+  const button = submits.get("check-in");
   button.focus();
   button.scrollIntoView({ block: "nearest" });
 }
+
+document.querySelector('[data-token-number="check-out"]').addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && lines.get("check-out").dataset.tokenLineCode === "out") {
+    event.preventDefault();
+    focusCheckIn();
+  }
+});
+
+function keepCheckOut(event) {
+  if (lines.get("check-out").dataset.tokenLineCode !== "out") return;
+  const checkOut = document.querySelector('[data-token-form="check-out"]');
+  for (const [name, value] of [
+    ["keep", checkOut.querySelector("[data-token-number]").value],
+    ["language", checkOut.querySelector("input[name=language]").value],
+  ]) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    event.target.append(input);
+  }
+}
+
+document.querySelector('[data-token-form="check-in"]').addEventListener("submit", keepCheckOut);
+
+if (document.querySelector("[data-token-catch]")) focusCheckIn();
 
 for (const menu of document.querySelectorAll("[data-menu]")) {
   const button = menu.querySelector("[data-menu-button]");
@@ -79,6 +111,10 @@ for (const item of document.querySelectorAll("[data-mark-lost], [data-retire]"))
     }
     const dialog = document.getElementById(`${kind}-dialog`);
     dialog.querySelector("[data-token-dialog-number]").value = number;
+    dialog.querySelector(".dialog-title").textContent =
+      kind === "mark-lost" ? `Mark Token ${number} lost?` : `Retire Token ${number}?`;
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.setProperty("--scrollbar-width", `${scrollbar}px`);
     dialog.showModal();
   });
 }

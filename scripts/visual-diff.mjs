@@ -91,8 +91,21 @@ const MANUAL_DIALOG = [
   ["fill", "#manual-dialog [name=beacon]", "BC:2C:1A:9F:05:3A"],
 ];
 const TAG_READ = ["wait", 1600];
-const TYPE_OUT = (number) => [["fill", "[data-token-number=check-out]", number]];
-const TYPE_IN = (number) => [["fill", "[data-token-number=check-in]", number]];
+const TOKENS_CLOSED_NOTE = "The board's sidebar shows the placeholder story name. The board draws 26 and 12 in the two Token number fields; the page starts with both empty (project lead, December 14, 2026), and Check out's field is disabled, so nothing can be typed there. The board shows Spanish as the greyed language; the page shows the story's main language, English. Every panel, row and button edge lines up within 1 px; the rest is letter edges.";
+const TOKENS_TABLET_NOTE = "This board puts the page header at y 96; the Dashboard tablet boards and the shell put it at y 88, so everything under the top bar sits 8 px higher and most of the count is that shift (raised with the project lead). The two forms stack full width as drawn. The board draws 26 in Check out; the page starts empty (project lead, December 14, 2026).";
+const REGISTER_NOTE = "The board puts Back to Tokens at y 96; the Edit staff account boards, which this third-level page follows, put it at y 80, so everything under the top bar sits 16 px higher (raised with the project lead). Shifted 16 px to line up, the page differs by about 29,000 px in the default theme and 41,000 px in high contrast: letter edges and the placeholder story name.";
+const REGISTER_DIALOG_NOTE = "The page behind the dialog sits 16 px higher, as on Register tokens / Default (raised with the project lead). Inside the dialog only letter edges differ, plus two things: the tag line names the Mystery Object, where the only reader is, where the board says The Keeper's Chest; and Cancel is the standard 86 px dialog button where the board stretches it to 124 px.";
+const MARKED_LOST_NOTE = "The board draws the toast where a 1024 px tall window ends (y 945); the capture's window is the board's full 1479 px height, so the same toast sits at its foot (y 1400), which accounts for about 20,000 px. The board's sidebar shows the placeholder story name; the rest is letter edges.";
+const BOARD_CHECK_IN = ["fill", "[data-token-number=check-in]", "12"];
+const TYPE_OUT = (number) => [
+  BOARD_CHECK_IN,
+  ["fill", "[data-token-number=check-out]", number],
+  ["visible", "[data-token-line=check-out]:not([hidden])"],
+];
+const TYPE_IN = (number) => [
+  ["fill", "[data-token-number=check-in]", number],
+  ["visible", "[data-token-line=check-in]:not([hidden])"],
+];
 
 const BOARDS = [
   { id: 98545, scenario: "ready", path: "/" },
@@ -161,8 +174,8 @@ const BOARDS = [
   { id: 652010, scenario: "staff", path: "/system/accounts/sam.okafor", area: "menu", region: TOAST_CORNER, note: ADMIN_ONLY_NOTE },
   { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
   { id: 254153, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
-  { id: 143872, scenario: "tokens", path: "/tokens", area: "tokens" },
-  { id: 299697, scenario: "tokens", path: "/tokens", area: "tokens" },
+  { id: 143872, scenario: "tokens", path: "/tokens", area: "tokens", steps: [BOARD_CHECK_IN] },
+  { id: 299697, scenario: "tokens", path: "/tokens", area: "tokens", steps: [BOARD_CHECK_IN] },
   { id: 145228, scenario: "tokens", path: "/tokens?check-out=07", area: "tokens", keep_focus: true },
   { id: 300353, scenario: "tokens", path: "/tokens?check-out=07", area: "tokens", keep_focus: true },
   { id: 619127, scenario: "tokens", path: "/tokens", area: "tokens", steps: TYPE_IN("15") },
@@ -175,18 +188,18 @@ const BOARDS = [
   { id: 301019, scenario: "tokens-staff", path: "/tokens", area: "tokens", steps: [["click", '[aria-label="Actions for token 05"]']] },
   { id: 644388, scenario: "tokens", path: "/tokens?mark-lost=07", area: "tokens" },
   { id: 646665, scenario: "tokens", path: "/tokens?mark-lost=07", area: "tokens" },
-  { id: 645057, scenario: "tokens", path: "/tokens?mark-lost=07", area: "tokens", steps: [["submit", "#mark-lost-dialog button[value=confirm]"]] },
-  { id: 647334, scenario: "tokens", path: "/tokens?mark-lost=07", area: "tokens", steps: [["submit", "#mark-lost-dialog button[value=confirm]"]] },
-  { id: 645730, scenario: "tokens-closed", path: "/tokens", area: "tokens" },
-  { id: 648663, scenario: "tokens-closed", path: "/tokens", area: "tokens" },
-  { id: 652262, scenario: "tokens", path: "/tokens", area: "tokens" },
-  { id: 653183, scenario: "tokens", path: "/tokens", area: "tokens" },
-  { id: 588138, scenario: "tokens", path: "/tokens/register", area: "tokens" },
-  { id: 590517, scenario: "tokens", path: "/tokens/register", area: "tokens" },
-  { id: 588904, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...REGISTER_DIALOG, TAG_READ] },
-  { id: 591283, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...REGISTER_DIALOG, TAG_READ] },
-  { id: 589706, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...MANUAL_DIALOG, TAG_READ] },
-  { id: 592085, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...MANUAL_DIALOG, TAG_READ] },
+  { id: 645057, scenario: "tokens", path: "/tokens?mark-lost=07", area: "tokens", steps: [["submit", "#mark-lost-dialog button[value=confirm]"]], note: MARKED_LOST_NOTE },
+  { id: 647334, scenario: "tokens", path: "/tokens?mark-lost=07", area: "tokens", steps: [["submit", "#mark-lost-dialog button[value=confirm]"]], note: MARKED_LOST_NOTE },
+  { id: 645730, scenario: "tokens-closed", path: "/tokens", area: "tokens", note: TOKENS_CLOSED_NOTE },
+  { id: 648663, scenario: "tokens-closed", path: "/tokens", area: "tokens", note: TOKENS_CLOSED_NOTE },
+  { id: 652262, scenario: "tokens", path: "/tokens", area: "tokens", steps: [BOARD_CHECK_IN], note: TOKENS_TABLET_NOTE },
+  { id: 653183, scenario: "tokens", path: "/tokens", area: "tokens", steps: [BOARD_CHECK_IN], note: TOKENS_TABLET_NOTE },
+  { id: 588138, scenario: "tokens", path: "/tokens/register", area: "tokens", note: REGISTER_NOTE },
+  { id: 590517, scenario: "tokens", path: "/tokens/register", area: "tokens", note: REGISTER_NOTE },
+  { id: 588904, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...REGISTER_DIALOG, TAG_READ], note: REGISTER_DIALOG_NOTE },
+  { id: 591283, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...REGISTER_DIALOG, TAG_READ], note: REGISTER_DIALOG_NOTE },
+  { id: 589706, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...MANUAL_DIALOG, TAG_READ], note: REGISTER_DIALOG_NOTE },
+  { id: 592085, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...MANUAL_DIALOG, TAG_READ], note: REGISTER_DIALOG_NOTE },
 ];
 
 const NOTES = {
@@ -196,7 +209,7 @@ const NOTES = {
   welcome: "The Open Exhibit button, stats and quick actions are phase 8; the demo shows the placeholder there, so the Start with your story note sits 248 px higher than on the board. Cropped and lined up, the note differs from the board only in letter smoothing (4,123 pixels).",
   system: "Only the top of the page down to the Staff accounts table is compared (y 0-790). Museum settings, Hub settings and Logs are phase 11, so their tabs are not shown yet. The board's sidebar shows the placeholder story name.",
   account: "The board's sidebar shows the placeholder story name.",
-  tokens: "The board's sidebar shows the placeholder story name. The chips beside the find field drift a little to the left, the same text-width difference as the tables toolbar, which the project lead accepted on December 13, 2026.",
+  tokens: "The board's sidebar shows the placeholder story name. The board draws 26 in Check out's Token number, 12 in Check in's and Spanish as the language; the page starts with both numbers empty and the story's main language, English (project lead, December 14, 2026). Where a field can take typing, the capture types the board's numbers, except Check out's 26, which has no token and would show an error; behind an open dialog nothing can be typed. Every panel, row, button and column edge was measured against the board and lines up within 1 px; the rest is letter edges over 30 rows of table text, which the design renderer and Chromium smooth differently. The chips beside the find field drift a little to the left, the same text-width difference as the tables toolbar, which the project lead accepted on December 13, 2026.",
   menu: "Only the menu strip (x 1168-1440, y 0-245, the button and the open panel) is compared; the body below is the phase 8 placeholder. The remaining pixels are letter edges and corner pixels, which the design renderer and Chromium draw differently.",
 };
 
@@ -207,6 +220,7 @@ async function act(page, [action, selector, value]) {
   }
   if (action === "click") await page.click(selector);
   if (action === "wait") await page.waitForTimeout(selector);
+  if (action === "visible") await page.locator(selector).waitFor();
   if (action === "submit") await Promise.all([page.waitForNavigation(), page.click(selector)]);
   await page.waitForLoadState("networkidle");
 }

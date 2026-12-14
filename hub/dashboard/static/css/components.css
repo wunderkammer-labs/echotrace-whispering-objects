@@ -367,6 +367,18 @@ body:has(.dialog:modal) {
   --trigger-border: var(--border-width-focus);
 }
 
+.select-trigger:disabled {
+  border-color: transparent;
+  background: var(--color-bg-muted);
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.select-trigger:disabled .select-chevron,
+.select:has(.select-trigger:disabled) .select-label {
+  color: var(--color-text-disabled);
+}
+
 .select-value[data-placeholder] {
   color: var(--color-text-placeholder);
 }
@@ -932,7 +944,7 @@ button.column-heading {
   cursor: pointer;
 }
 
-span.column-heading {
+.column-heading {
   vertical-align: top;
 }
 
@@ -1011,11 +1023,6 @@ span.column-heading {
 
   .table-toolbar .filter-chips {
     padding-bottom: 0;
-  }
-
-  .token-forms {
-    grid-template-columns: 1fr;
-    gap: var(--space-48);
   }
 }
 
@@ -1287,6 +1294,24 @@ span.column-heading {
   margin-bottom: 0;
 }
 
+/* The board draws the counts line in a 31 px box, so the header ends 4 px below its text. */
+.page-header:has(.token-counts) {
+  margin-bottom: 31px;
+}
+
+.token-counts {
+  font-size: var(--font-size-large-label);
+  line-height: 150%;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 820px) {
+  .token-forms {
+    grid-template-columns: 1fr;
+    gap: var(--space-40);
+  }
+}
+
 .token-form-heading {
   margin: 0 0 var(--space-8);
 }
@@ -1301,7 +1326,7 @@ span.column-heading {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: var(--space-24);
-  padding: var(--space-24);
+  padding: calc(var(--space-24) - var(--panel-border));
   border: var(--panel-border) solid var(--color-border-default);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
@@ -1346,9 +1371,12 @@ span.column-heading {
   display: block;
 }
 
-/* The board's form panel ends 2 px shorter than Chromium's text metrics, so the heading gap absorbs it. */
 .token-section-heading {
-  margin: 38px 0 var(--space-16);
+  margin: var(--space-40) 0 var(--space-16);
+}
+
+.page-header + .token-section-heading {
+  margin-top: 0;
 }
 
 .token-form-body > button {
@@ -1359,6 +1387,22 @@ span.column-heading {
 
 .token-form-body:has(.token-form-line:not([hidden])) > button {
   margin-top: var(--space-18);
+}
+
+.token-form {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The boards hold both form panels at 238 px while either form shows a message. */
+.token-forms:has(.token-form-line:not([hidden])) .token-form-body {
+  min-height: 238px;
+  box-sizing: border-box;
+}
+
+.token-form-body {
+  flex: 1;
+  align-content: start;
 }
 
 #token-table .table td {
@@ -1392,7 +1436,7 @@ span.column-heading {
   color: var(--color-text-secondary);
 }
 
-.token-battery-cell {
+.token-battery {
   display: flex;
   align-items: center;
   gap: var(--space-8);
@@ -1413,7 +1457,7 @@ span.column-heading {
 .token-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: flex-end;
   gap: var(--space-8);
 }
 
@@ -1432,6 +1476,10 @@ span.column-heading {
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
   cursor: pointer;
+}
+
+[data-staff-theme="high-contrast"] .row-menu-button {
+  border-width: var(--border-width-focus);
 }
 
 .row-menu-panel {
@@ -1467,16 +1515,23 @@ span.column-heading {
 
 .beacon-row {
   display: grid;
-  grid-template-columns: 245px 1fr auto;
+  grid-template-columns: 218px 1fr auto;
   gap: var(--space-24);
   align-items: center;
-  padding: var(--space-20) var(--space-24);
+  padding: var(--space-18) var(--space-24);
 }
 
-.beacon-row + .beacon-row,
-.recent-row + .recent-row,
-.recent-foot {
-  border-top: var(--panel-border) solid var(--color-border-default);
+.beacon-row:first-child {
+  padding-top: calc(var(--space-18) - var(--panel-border));
+}
+
+.beacon-row:last-child {
+  padding-bottom: calc(var(--space-18) - var(--panel-border));
+}
+
+.beacon-row .beacon-row-hint {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
 }
 
 .beacon-row-hand {
@@ -1488,10 +1543,16 @@ span.column-heading {
   margin: 0;
 }
 
+.recent-list {
+  padding: calc(var(--space-24) - var(--panel-border));
+}
+
 .recent-row {
   display: grid;
-  grid-template-columns: 265px 1fr;
-  padding: var(--space-12) var(--space-24);
+  grid-template-columns: 266px 1fr;
+  margin-bottom: 1px;
+  padding-bottom: 11px;
+  border-bottom: var(--border-width-default) solid var(--color-border-default);
 }
 
 .recent-row-number,
@@ -1501,7 +1562,6 @@ span.column-heading {
 
 .recent-foot {
   margin: 0;
-  padding: var(--space-12) var(--space-24);
 }
 
 .not-listed {
@@ -1510,7 +1570,7 @@ span.column-heading {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-24);
-  padding: var(--space-20) var(--space-24);
+  padding: calc(var(--space-24) - var(--panel-border));
   border: var(--panel-border) solid var(--color-border-default);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
@@ -1534,11 +1594,21 @@ span.column-heading {
   display: none;
 }
 
+.dialog-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  margin-top: var(--space-4);
+}
+
+.dialog-fields .field + [data-dialog-error] {
+  margin-top: calc(var(--space-8) - var(--space-20));
+}
+
 .dialog-nfc {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  margin-top: var(--space-16);
 }
 
 .dialog-nfc p {
@@ -1549,11 +1619,11 @@ span.column-heading {
   padding-left: var(--space-20);
 }
 
+.dialog-nfc .tag-read {
+  color: var(--color-status-success);
+}
+
 .register-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-  padding: var(--space-8) var(--space-16);
-  border-radius: var(--radius-pill);
   background: var(--color-bg-muted);
+  color: var(--color-text-secondary);
 }

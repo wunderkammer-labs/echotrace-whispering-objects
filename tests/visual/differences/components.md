@@ -1,6 +1,6 @@
 # Component visual differences
 
-Run 2026-12-13. Tool: scripts/visual-components.mjs, plan: tests/visual/components.json.
+Run 2026-12-14. Tool: scripts/visual-components.mjs, plan: tests/visual/components.json.
 Each component is captured on its demo page and compared with the same component on its
 Components board, cut out at the component's exact place on the board plus a small margin.
 Playwright chromium, deviceScaleFactor 1.
@@ -85,7 +85,7 @@ the same size, nothing elsewhere and nothing moved.
 | 490182 Tables / Column heading | default | heading-descending | 0.56 px narrower: text measured differently | 217 | 39 | 0 | 0 | 1,0 | The arrow follows the label, which the browser measures 0.56 px narrower than the design file, so the arrow sits 1 px to the left. |
 | 490192 Tables / Filter chip | default | chip-default | 0.56 px narrower: text measured differently | 187 | 0 | 104 | 0 | none |  |
 | 490205 Tables / Filter chip · Selected | default | chip-selected | 1.08 px narrower (board 71x34) | 214 | 0 | 48 | 6 | none | The chip's two words are each measured about half a pixel narrower than the design file's whole-pixel text boxes, so the pill's right end sits 1.08 px further left. |
-| 55007 16 Tables | default | table-plain | same | 2118 | 0 | 41 | 4 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Accepted by the project lead on December 13, 2026. |
+| 55007 16 Tables | default | table-plain | same | 1427 | 0 | 41 | 4 | none | A pixel or two on the rounded corners of the 1 px border: the browser smooths the corner curve a fraction of a pixel differently from the design tool. Accepted by the project lead on December 13, 2026. |
 | 143872 Tokens / Overview / Default | default | toolbar | 4.52 px narrower (board 826x70) | 3242 | 0 | 518 | 576 | none | The browser measures each chip's words up to 1 px narrower than the design file, and the chips sit in a row, so each later chip starts a little further left (4.5 px by Lost). Every chip matches on its own; the find field is compared separately and matches. Accepted by the project lead on December 13, 2026. |
 | 143872 Tokens / Overview / Default | default | find-field | same | 855 | 0 | 0 | 0 | none |  |
 | 143872 Tokens / Overview / Default | default | page-footer | same | 968 | 0 | 33 | 0 | none |  |
@@ -147,14 +147,14 @@ the same size, nothing elsewhere and nothing moved.
 | 243694 02 Form controls | high-contrast | field-disabled | same | 1240 | 0 | 0 | 0 | none |  |
 | 243694 02 Form controls | high-contrast | select-closed | same | 838 | 44 | 51 | 0 | none |  |
 | 613729 Dashboard / Test an object / Finding an object | high-contrast | select-finding | same | 2837 | 0 | 45 | 13 | none | The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow. |
-| 543762 Story / Add language / Dropdown open | high-contrast | select-groups | same | 4954 | 0 | 35 | 2 | none | The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow. |
-| 242945 12 Feedback | high-contrast | dialog | same | 4018 | 0 | 72 | 0 | none | Design file mistake: the sample's scrim applies the 60 percent scrim opacity twice (to its fill and to the layer), so it shows about 36 percent; the screens show 60 percent and the build follows them. |
+| 543762 Story / Add language / Dropdown open | high-contrast | select-groups | same | 4954 | 0 | 36 | 2 | none | The board draws the find field's text caret; the browser's caret blinks and is hidden in screenshots. The board shows the open menu over its dialog, so the comparison uses no margin around it and leaves out the menu's soft shadow. |
+| 242945 12 Feedback | high-contrast | dialog | 480.00x200.00 (board 480x196) | 7323 | 0 | 103 | 3535 | -2,-2 | Design file mistake: the sample's scrim applies the 60 percent scrim opacity twice (to its fill and to the layer), so it shows about 36 percent; the screens show 60 percent and the build follows them. |
 | 242945 12 Feedback | high-contrast | toast-success | same | 1594 | 134 | 43 | 0 | none |  |
 | 242945 12 Feedback | high-contrast | toast-info | same | 993 | 139 | 43 | 0 | none |  |
 | 242945 12 Feedback | high-contrast | toast-error | same | 2331 | 139 | 42 | 0 | none |  |
 | 246141 16 Tables | high-contrast | chip-default | 0.56 px narrower: text measured differently | 197 | 0 | 174 | 0 | none |  |
 | 246141 16 Tables | high-contrast | chip-selected | 1.08 px narrower (board 71x34) | 231 | 0 | 35 | 4 | none | The chip's two words are each measured about half a pixel narrower than the design file's whole-pixel text boxes, so the pill's right end sits 1.08 px further left. |
-| 246141 16 Tables | high-contrast | table-plain | same | 2211 | 0 | 80 | 0 | none |  |
+| 246141 16 Tables | high-contrast | table-plain | same | 1614 | 0 | 80 | 0 | none |  |
 | 246141 16 Tables | high-contrast | heading-none | 0.56 px narrower: text measured differently | 249 | 0 | 0 | 0 | none |  |
 | 246141 16 Tables | high-contrast | heading-ascending | 0.56 px narrower: text measured differently | 252 | 38 | 0 | 0 | 1,0 | The arrow follows the label, which the browser measures 0.56 px narrower than the design file, so the arrow sits 1 px to the left. |
 | 246141 16 Tables | high-contrast | heading-descending | 0.56 px narrower: text measured differently | 252 | 38 | 0 | 0 | 1,0 | The arrow follows the label, which the browser measures 0.56 px narrower than the design file, so the arrow sits 1 px to the left. |

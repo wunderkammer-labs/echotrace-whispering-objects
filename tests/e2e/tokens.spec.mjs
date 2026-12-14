@@ -27,7 +27,7 @@ test("checking out a token at the desk ends with a message and the row turns Out
   try {
     await page.fill("#field-check-out-number", "15");
     await page.locator('[data-token-form="check-out"] button[type="submit"]').click();
-    await expect(page.locator(".toast-message").first()).X
+    await expect(page.locator(".toast-message").first()).toHaveText("Token 15 checked out in English.");
     await expect(row(page, "15").locator("td").nth(1)).toContainText("Out");
   } finally {
     await stop();
@@ -82,6 +82,8 @@ test("marking a token lost asks first and the row turns Lost", async ({ page }) 
     await page.locator('[data-mark-lost="03"]').click();
     const dialog = page.locator("#mark-lost-dialog");
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator(".dialog-title")).toHaveText("Mark Token 03 lost?");
+    await expect(dialog.getByRole("button", { name: "Mark lost" })).toBeFocused();
     await expect(dialog).toContainText("Its journey ends, and it isn't counted at the desk.");
     await dialog.getByRole("button", { name: "Mark lost" }).click();
     await expect(page.locator(".toast-message").first()).toHaveText("Token 03 marked lost.");
@@ -97,9 +99,53 @@ test("retiring a token asks first and the row leaves the list", async ({ page })
     await page.locator('[data-retire="21"]').click();
     const dialog = page.locator("#retire-dialog");
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator(".dialog-title")).toHaveText("Retire Token 21?");
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
     await dialog.getByRole("button", { name: "Retire token" }).click();
     await expect(page.locator(".toast-message").first()).toHaveText("Token 21 retired.");
     await expect(row(page, "21")).toHaveCount(0);
+  } finally {
+    await stop();
+  }
+});
+
+test("the Check in button on a row checks that token in", async ({ page }) => {
+  const stop = await tokensPage(page);
+  try {
+    await row(page, "07").getByRole("button", { name: "Check in" }).click();
+    await expect(page.locator(".toast-message").first()).toHaveText("Token 07 checked in and is ready for the next visitor.");
+    await expect(row(page, "07").locator("td").nth(1)).toContainText("At the desk");
+  } finally {
+    await stop();
+  }
+});
+
+test("typing a token that is still out fills Check in and keeps the check-out form", async ({ page }) => {
+  const stop = await tokensPage(page);
+  try {
+    await page.locator('[data-select] button.select-trigger').click();
+    await page.getByRole("option", { name: "Spanish" }).click();
+    await page.fill("#field-check-out-number", "07");
+    await expect(page.locator('[data-token-line="check-out"]')).toContainText("Token 07 is still checked out.");
+    await expect(page.locator("#field-check-in-number")).toHaveValue("07");
+    await page.press("#field-check-out-number", "Enter");
+    await expect(page.locator('[data-token-submit="check-in"]')).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".toast-message").first()).toHaveText("Token 07 checked in and is ready for the next visitor.");
+    await expect(page.locator("#field-check-out-number")).toHaveValue("07");
+    await expect(page.locator('input[name="language"]')).toHaveValue("language-1");
+    await expect(page.locator('[data-token-submit="check-out"]')).toBeEnabled();
+  } finally {
+    await stop();
+  }
+});
+
+test("the token table sorts by battery", async ({ page }) => {
+  const stop = await tokensPage(page);
+  try {
+    await page.getByRole("button", { name: "Battery" }).click();
+    await page.getByRole("button", { name: "Battery" }).click();
+    await expect(page.locator("tbody tr:not([hidden])").first().locator("td").first()).toHaveText("24");
   } finally {
     await stop();
   }

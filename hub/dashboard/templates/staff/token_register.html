@@ -14,7 +14,7 @@
 <p class="beacon-row-id type-interface-body-strong">{{ beacon.beacon }}</p>
 <div class="beacon-row-signal">
 <p class="type-interface-body">{{ beacon.signal }} Not registered.</p>
-{%- if beacon.hand %}<p class="cell-sub type-interface-small">Probably the token in your hand.</p>{% endif %}
+{%- if beacon.hand %}<p class="beacon-row-hint type-interface-body">Probably the token in your hand.</p>{% endif %}
 </div>
 {{ button("Register", "secondary", attrs={"data-register-beacon": beacon.beacon}) }}
 </div>
@@ -22,18 +22,18 @@
 <p class="panel-list-empty type-interface-body" data-beacons-empty>No beacons heard yet.</p>
 {%- endfor %}
 </div>
+{% if recent %}
 <h2 class="token-section-heading type-interface-heading-2">Recently registered</h2>
-<div class="panel-list">
+<div class="panel-list recent-list">
 {%- for token in recent %}
 <div class="recent-row">
 <p class="recent-row-number type-interface-body">Token {{ token.number }}</p>
 <p class="recent-row-beacon type-interface-body">{{ token.beacon }}</p>
 </div>
 {%- endfor %}
-{%- if recent %}
 <p class="recent-foot type-interface-body">{{ recent | length }} registered this visit. They are on Tokens now, at the desk.</p>
-{%- endif %}
 </div>
+{% endif %}
 <h2 class="token-section-heading type-interface-heading-2">Not listed?</h2>
 <div class="not-listed">
 <p class="not-listed-text type-interface-body">A token that is not listed may not be broadcasting, or the hub may not hear it from here. Check its battery and that the beacon is switched on, then check again, or enter its IDs manually.</p>
@@ -43,23 +43,27 @@
 </div>
 </div>
 {% call dialog("register-dialog", "Register token", "Give the token its number and pair its NFC tag.", "Register token", csrf=account['csrf']) %}
+<div class="dialog-fields">
 {{ field("Token number", "number", next_number, helper="The number printed on the token. The next free number is suggested.") }}
 <p class="field-helper type-interface-small" data-dialog-error="number" hidden>
 <span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>
 <span data-dialog-error-text></span></p>
 <div class="dialog-nfc">
+<p class="type-interface-body-strong">NFC tag</p>
 <p class="type-interface-body">Place the token in the Mystery Object. Its reader reads the tag and pairs it with this beacon.</p>
-<p class="field-helper type-interface-small" data-tag-read hidden>
+<p class="field-helper tag-read type-interface-small" data-tag-read hidden>
 <span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-check.svg') }})" aria-hidden="true"></span>
 <span data-tag-read-text></span></p>
 <p class="field-helper type-interface-small" data-dialog-error="tag" hidden>
 <span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>
 <span data-dialog-error-text></span></p>
 </div>
+</div>
 <input type="hidden" name="beacon" data-register-beacon-value>
 <input type="hidden" name="attempt" data-attempt>
 {% endcall %}
 {% call dialog("manual-dialog", "Enter IDs manually", "For a token that is not listed. Type its beacon ID, then read its tag.", "Register token", csrf=account['csrf']) %}
+<div class="dialog-fields">
 {{ field("Token number", "number", next_number, helper="The number printed on the token. The next free number is suggested.") }}
 <p class="field-helper type-interface-small" data-dialog-error="number" hidden>
 <span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>
@@ -69,13 +73,15 @@
 <span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>
 <span data-dialog-error-text></span></p>
 <div class="dialog-nfc">
+<p class="type-interface-body-strong">NFC tag</p>
 <p class="type-interface-body">Place the token in the Mystery Object. Its reader reads the tag and pairs it with this beacon.</p>
-<p class="field-helper type-interface-small" data-tag-read hidden>
+<p class="field-helper tag-read type-interface-small" data-tag-read hidden>
 <span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-check.svg') }})" aria-hidden="true"></span>
 <span data-tag-read-text></span></p>
 <p class="field-helper type-interface-small" data-dialog-error="tag" hidden>
 <span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>
 <span data-dialog-error-text></span></p>
+</div>
 </div>
 <input type="hidden" name="attempt" data-attempt>
 {% endcall %}

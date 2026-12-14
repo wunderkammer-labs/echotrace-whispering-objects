@@ -37,18 +37,14 @@ function refreshSubmit(dialog) {
 
 function showChip(button) {
   const chip = document.createElement("span");
-  chip.className = "register-chip";
+  chip.className = "status-tag register-chip";
   chip.setAttribute("role", "status");
   const icon = document.createElement("span");
-  icon.className = "icon icon-16 register-chip-spinner";
-  icon.style.setProperty("--icon", `url(${iconUrl("spinner")})`);
+  icon.className = "icon status-tag-icon";
+  icon.style.setProperty("--icon", `url(${iconUrl("circle-dashed")})`);
   icon.setAttribute("aria-hidden", "true");
-  const text = document.createElement("span");
-  text.className = "type-interface-small";
-  text.textContent = "Registering";
-  chip.append(icon, text);
-  button.hidden = true;
-  button.after(chip);
+  chip.append(icon, "Registering");
+  button.replaceWith(chip);
   return chip;
 }
 
@@ -65,8 +61,7 @@ function open(dialog, beacon, button) {
   const chip = button ? showChip(button) : null;
   dialog.addEventListener("close", () => {
     stopPolling();
-    chip?.remove();
-    if (button) button.hidden = false;
+    chip?.replaceWith(button);
   }, { once: true });
   const csrf = form.querySelector("input[name=csrf]").value;
   fetch("/tokens/register/attempt", { method: "POST", body: new URLSearchParams({ csrf, beacon: beacon ?? "" }) })
