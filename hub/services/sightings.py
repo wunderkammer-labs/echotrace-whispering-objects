@@ -1,6 +1,8 @@
 import sqlite3
 from dataclasses import dataclass
 
+from hub.services.time import Moment
+
 BATTERY_LOW_MV = 2800
 BATTERY_VERY_LOW_MV = 2500
 BATTERY_MV_LIMIT = 65535
@@ -55,3 +57,20 @@ class HubRadio:
             if key not in registered and 0 <= now_ms - entry.mono_ms <= window_ms
         ]
         return sorted(fresh, key=lambda entry: (-entry.rssi, entry.beacon))
+
+
+def record(
+    db: sqlite3.Connection,
+    beacon: str,
+    rssi: int,
+    battery_mv: int | None,
+    now: Moment,
+) -> None:
+    db.execute(
+        "INSERT INTO beacon_sighting (beacon_id, rssi, battery_mv, seen_wall_ms, seen_mono_ms)"
+        " VALUES (?,?,?,?,?)"
+        " ON CONFLICT(beacon_id) DO UPDATE SET rssi=excluded.rssi,"
+        " battery_mv=excluded.battery_mv, seen_wall_ms=excluded.seen_wall_ms,"
+        " seen_mono_ms=excluded.seen_mono_ms",
+        (beacon, rssi, battery_mv, now.wall_ms, now.mono_ms),
+    )

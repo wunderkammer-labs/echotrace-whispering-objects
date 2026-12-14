@@ -112,15 +112,15 @@ class Tokens:
                 f"There is no token {number.strip()}. Check the number on the token."
                 " If it's new, register it first."
             )
-        if row["state"] == "out":
-            return (
-                f"Token {row['number']} is still checked out. It needs to be checked in"
-                " before it can be used by another visitor."
-            )
         if row["reconcile"]:
             return (
                 f"Token {row['number']} was restored from backup. Check it in, mark it lost"
                 " or retire it before using it again."
+            )
+        if row["state"] == "out":
+            return (
+                f"Token {row['number']} is still checked out. It needs to be checked in"
+                " before it can be used by another visitor."
             )
         if not installation(self.db)["is_open"]:
             return "The exhibit is closed. Open the exhibit to check out tokens."
@@ -128,17 +128,17 @@ class Tokens:
 
     def check_out(self, number: str, language: str, operation: str, now: Moment) -> str:
         row = self._needed(number)
-        if row["state"] == "out":
-            raise TokenError(
-                "out",
-                f"Token {row['number']} is still checked out. It needs to be checked in"
-                " before it can be used by another visitor.",
-            )
         if row["reconcile"]:
             raise TokenError(
                 "reconcile",
                 f"Token {row['number']} was restored from backup. Check it in, mark it lost"
                 " or retire it before using it again.",
+            )
+        if row["state"] == "out":
+            raise TokenError(
+                "out",
+                f"Token {row['number']} is still checked out. It needs to be checked in"
+                " before it can be used by another visitor.",
             )
         if row["state"] == "lost":
             self.exhibit.release(operation, row["id"], "checkin", now)
@@ -346,11 +346,24 @@ class Tokens:
                 out.append({"number": number, "beacon": token["beacon_id"]})
         return out
 
-    def heard_beacons(
-        self, radio: HubRadio, now: Moment, window_ms: int
-    ) -> list[dict[str, object]]:
-        seen = radio.scan_unregistered(self.db, now.mono_ms, window_ms)
+    def heard_beacons(self, now: Moment) -> list[dict[str, object]]:
+        timezone = installation(self.db)["timezone"]
+        seen = self.db.execute(
+            "SELECT s.beacon_id, s.rssi, s.battery_mv, s.seen_wall_ms FROM beacon_sighting s"
+            " WHERE NOT EXISTS (SELECT 1 FROM token_pairing p WHERE p.beacon_id=s.beacon_id)"
+            " ORDER BY s.seen_wall_ms DESC"
+        ).fetchall()
         return [
-            {"beacon": entry.beacon, "signal": signal_line(entry.rssi), "hand": index == 0}
-            for index, entry in enumerate(seen)
+            {
+                "beacon": row["beacon_id"],
+                "signal": signal_line(row["rssi"]),
+                "seen": clock_ms(row["seen_wall_ms"], timezone),
+                "battery": (
+                    battery_word(battery_level(row["battery_mv"]))
+                    if row["battery_mv"] is not None
+                    else None
+                ),
+                "hand": index == 0,
+            }
+            for index, row in enumerate(seen)
         ]

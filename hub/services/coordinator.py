@@ -9,6 +9,7 @@ from hub.services.diagnostics import Diagnostics, log_health
 from hub.services.event_sink import EventRefused, EventSink
 from hub.services.exhibit import Exhibit
 from hub.services.issues import Issues
+from hub.services.pairing import receive as pairing_receive
 from hub.services.registry import Registry
 from hub.services.revocations import pending, reconciled
 from hub.services.time import Moment
@@ -132,6 +133,11 @@ class Coordinator:
             self.acknowledge_event(node, packet, now)
         elif kind == "test/result":
             self.checks.check_result(packet, now.mono_ms)
+        elif kind == "pairing/result":
+            tag = packet.body.get("tag")
+            attempt = packet.body.get("id")
+            if isinstance(tag, str) and tag:
+                pairing_receive(self.db, attempt if isinstance(attempt, str) else None, tag, now)
         else:
             self.registry.bound(packet)
 
@@ -164,6 +170,7 @@ class Coordinator:
                     continue
                 self.send(node, "command/revoke", scope, body)
                 self.sent_revocations.add(notice)
+        self.send_pairing_requests(now)
         if not self.exhibit.clock_recovery:
             self.diagnostics.observe(now)
             self.issues.observe(now)
@@ -188,6 +195,29 @@ class Coordinator:
             ):
                 self.send(node, "command/revoke", scope, {key: state[key] for key in keys[:2]})
             self.sync(node, scope)
+
+    def send_pairing_requests(self, now: Moment) -> None:
+        attempts = self.db.execute(
+            "SELECT id FROM pairing_attempt WHERE sent_wall_ms IS NULL AND expires_wall_ms>?"
+            " ORDER BY requested_wall_ms",
+            (now.wall_ms,),
+        ).fetchall()
+        if not attempts:
+            return
+        readers = self.db.execute(
+            "SELECT id FROM node WHERE revoked=0 AND role IN ('mystery','combined')"
+        ).fetchall()
+        for attempt in attempts:
+            for reader in readers:
+                try:
+                    scope = self.scope_for(reader["id"])
+                except ValueError:
+                    continue
+                self.send(reader["id"], "pairing/request", scope, {"id": attempt["id"]})
+            self.db.execute(
+                "UPDATE pairing_attempt SET sent_wall_ms=? WHERE id=?",
+                (now.wall_ms, attempt["id"]),
+            )
 
     def maintain(self, now: Moment) -> None:
         if now.mono_ms >= self.next_minute_ms:
