@@ -32,6 +32,7 @@ ROOT_FILES = {
     "Makefile",
     "PRODUCT.md",
     "README.md",
+    "SCREENSHOTS.md",
     "echotrace_logo.svg",
     "eslint.config.mjs",
     "package-lock.json",

@@ -432,20 +432,20 @@ Installation is complete. Next, write your story, register your tokens and print
 
 ## Screenshots
 
-These screenshots come from the approved design. The sample story is "The Keeper's Last Light" at the Harbour Light Museum. The dashboard is shown in its standard light theme, with a few high contrast examples at the end. Click or tap any screenshot to open it full size.
+These screenshots come from the approved design. The sample story is "The Keeper's Last Light" at the Harbour Light Museum. The dashboard is shown in its standard light theme, with a few high contrast examples at the end. Click or tap any screenshot to see it at full page width, or browse them all on the [screenshots page](SCREENSHOTS.md).
 
 ### Getting in and first-time setup
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/log-in.png"><img src="docs/images/readme/log-in.png" alt="Log in page" width="260"></a><br>Log in. Staff sign in with their username and password.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/choose-your-password.png"><img src="docs/images/readme/choose-your-password.png" alt="Choose your password page" width="260"></a><br>Choose your password. Shown the first time someone logs in with a temporary password from an administrator, so they can set their own.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/first-time-setup.png"><img src="docs/images/readme/first-time-setup.png" alt="Set up this hub page" width="260"></a><br>First-time setup. The first page a new hub shows. You create the administrator account here, or restore a backup if you are replacing a hub.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#log-in"><img src="docs/images/readme/log-in.png" alt="Log in page" width="260"></a><br>Log in. Staff sign in with their username and password.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#choose-your-password"><img src="docs/images/readme/choose-your-password.png" alt="Choose your password page" width="260"></a><br>Choose your password. Shown the first time someone logs in with a temporary password from an administrator, so they can set their own.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#first-time-setup"><img src="docs/images/readme/first-time-setup.png" alt="Set up this hub page" width="260"></a><br>First-time setup. The first page a new hub shows. You create the administrator account here, or restore a backup if you are replacing a hub.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/setup-restore-backup.png"><img src="docs/images/readme/setup-restore-backup.png" alt="Restore this backup dialog over the setup page" width="260"></a><br>Restoring a backup on a new hub. Before restoring, the hub shows which story, date and software version the backup holds, and asks you to confirm.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/first-dashboard.png"><img src="docs/images/readme/first-dashboard.png" alt="Dashboard with no story yet" width="260"></a><br>The Dashboard on day one. There is no story yet, so the exhibit stays closed and the Dashboard points you to Story.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/hub-restarting.png"><img src="docs/images/readme/hub-restarting.png" alt="The hub is restarting page" width="260"></a><br>The hub restarting. Shown while the hub installs an update on itself and the objects. The page opens Log in again when the hub is back.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#restoring-a-backup-on-a-new-hub"><img src="docs/images/readme/setup-restore-backup.png" alt="Restore this backup dialog over the setup page" width="260"></a><br>Restoring a backup on a new hub. Before restoring, the hub shows which story, date and software version the backup holds, and asks you to confirm.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#the-dashboard-on-day-one"><img src="docs/images/readme/first-dashboard.png" alt="Dashboard with no story yet" width="260"></a><br>The Dashboard on day one. There is no story yet, so the exhibit stays closed and the Dashboard points you to Story.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#the-hub-restarting"><img src="docs/images/readme/hub-restarting.png" alt="The hub is restarting page" width="260"></a><br>The hub restarting. Shown while the hub installs an update on itself and the objects. The page opens Log in again when the hub is back.</td>
 </tr>
 </table>
 
@@ -453,19 +453,19 @@ These screenshots come from the approved design. The sample story is "The Keeper
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/dashboard-normal-day.png"><img src="docs/images/readme/dashboard-normal-day.png" alt="Dashboard on a normal open day" width="260"></a><br>Dashboard on a normal day. The home page. It shows how many tokens are out, whispers heard and conclusions reached today, when the last whisper played, quick actions for common tasks, and any issues.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/dashboard-something-wrong.png"><img src="docs/images/readme/dashboard-something-wrong.png" alt="Dashboard with a Fix now issue" width="260"></a><br>Dashboard when something is wrong. A problem visitors would notice today appears at the top in red, with the action that fixes it.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/dashboard-closed.png"><img src="docs/images/readme/dashboard-closed.png" alt="Dashboard while the exhibit is closed" width="260"></a><br>Dashboard while closed. Objects are silent and nothing is recorded. The Dashboard keeps the last day's figures and offers Open Exhibit.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#dashboard-on-a-normal-day"><img src="docs/images/readme/dashboard-normal-day.png" alt="Dashboard on a normal open day" width="260"></a><br>Dashboard on a normal day. The home page. It shows how many tokens are out, whispers heard and conclusions reached today, when the last whisper played, quick actions for common tasks, and any issues.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#dashboard-when-something-is-wrong"><img src="docs/images/readme/dashboard-something-wrong.png" alt="Dashboard with a Fix now issue" width="260"></a><br>Dashboard when something is wrong. A problem visitors would notice today appears at the top in red, with the action that fixes it.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#dashboard-while-closed"><img src="docs/images/readme/dashboard-closed.png" alt="Dashboard while the exhibit is closed" width="260"></a><br>Dashboard while closed. Objects are silent and nothing is recorded. The Dashboard keeps the last day's figures and offers Open Exhibit.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/dashboard-check-out.png"><img src="docs/images/readme/dashboard-check-out.png" alt="Check out a token dialog" width="260"></a><br>Checking out a token. Enter the token's number and the visitor's language as you hand it over.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/dashboard-check-in.png"><img src="docs/images/readme/dashboard-check-in.png" alt="Check in a token dialog" width="260"></a><br>Checking in a token. Enter the number when the visitor hands it back. This ends the visitor's journey and clears the token for the next visitor.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/dashboard-test-an-object.png"><img src="docs/images/readme/dashboard-test-an-object.png" alt="Test an object dialog" width="260"></a><br>Testing an object. Find an object by name or location and have it play its whisper, to check it when a visitor reports a problem.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#checking-out-a-token"><img src="docs/images/readme/dashboard-check-out.png" alt="Check out a token dialog" width="260"></a><br>Checking out a token. Enter the token's number and the visitor's language as you hand it over.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#checking-in-a-token"><img src="docs/images/readme/dashboard-check-in.png" alt="Check in a token dialog" width="260"></a><br>Checking in a token. Enter the number when the visitor hands it back. This ends the visitor's journey and clears the token for the next visitor.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#testing-an-object"><img src="docs/images/readme/dashboard-test-an-object.png" alt="Test an object dialog" width="260"></a><br>Testing an object. Find an object by name or location and have it play its whisper, to check it when a visitor reports a problem.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/dashboard-account-menu.png"><img src="docs/images/readme/dashboard-account-menu.png" alt="Account menu open in the top bar" width="260"></a><br>The account menu. Opens from your name in the top bar, with User settings, the high contrast switch and Log out.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/dashboard-tablet.png"><img src="docs/images/readme/dashboard-tablet.png" alt="Dashboard on a tablet" width="260"></a><br>The Dashboard on a tablet. Every page works on a tablet, for staff who work at the desk or walk the gallery.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/issues.png"><img src="docs/images/readme/issues.png" alt="Issues page" width="260"></a><br>Issues. Everything that needs attention, most serious first: Fix now, Check today, then reminders. Each issue says what is wrong in plain words and links to the fix.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#the-account-menu"><img src="docs/images/readme/dashboard-account-menu.png" alt="Account menu open in the top bar" width="260"></a><br>The account menu. Opens from your name in the top bar, with User settings, the high contrast switch and Log out.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#the-dashboard-on-a-tablet"><img src="docs/images/readme/dashboard-tablet.png" alt="Dashboard on a tablet" width="260"></a><br>The Dashboard on a tablet. Every page works on a tablet, for staff who work at the desk or walk the gallery.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#issues"><img src="docs/images/readme/issues.png" alt="Issues page" width="260"></a><br>Issues. Everything that needs attention, most serious first: Fix now, Check today, then reminders. Each issue says what is wrong in plain words and links to the fix.</td>
 </tr>
 </table>
 
@@ -473,13 +473,13 @@ These screenshots come from the approved design. The sample story is "The Keeper
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/open-exhibit-not-ready.png"><img src="docs/images/readme/open-exhibit-not-ready.png" alt="Open Exhibit with problems to fix" width="260"></a><br>Open Exhibit, not ready. The morning check lists what is stopping the exhibit from opening, such as an object that has gone silent, with a way to fix each one.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/open-exhibit-all-ready.png"><img src="docs/images/readme/open-exhibit-all-ready.png" alt="Open Exhibit with everything ready" width="260"></a><br>Open Exhibit, all ready. Every object is working and the story is published. Select Open Exhibit and the objects start listening for tokens.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/close-exhibit.png"><img src="docs/images/readme/close-exhibit.png" alt="Close Exhibit page" width="260"></a><br>Close Exhibit. The end-of-day routine. It shows how the day went, which tokens are still out, and what will happen when you close.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#open-exhibit-not-ready"><img src="docs/images/readme/open-exhibit-not-ready.png" alt="Open Exhibit with problems to fix" width="260"></a><br>Open Exhibit, not ready. The morning check lists what is stopping the exhibit from opening, such as an object that has gone silent, with a way to fix each one.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#open-exhibit-all-ready"><img src="docs/images/readme/open-exhibit-all-ready.png" alt="Open Exhibit with everything ready" width="260"></a><br>Open Exhibit, all ready. Every object is working and the story is published. Select Open Exhibit and the objects start listening for tokens.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#close-exhibit"><img src="docs/images/readme/close-exhibit.png" alt="Close Exhibit page" width="260"></a><br>Close Exhibit. The end-of-day routine. It shows how the day went, which tokens are still out, and what will happen when you close.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/close-exhibit-confirm.png"><img src="docs/images/readme/close-exhibit-confirm.png" alt="Close for the day dialog" width="260"></a><br>Closing for the day. A last confirmation. Closing checks in every token that came back and marks lost any that did not, so tomorrow starts clean.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/closed-for-the-day.png"><img src="docs/images/readme/closed-for-the-day.png" alt="Dashboard right after closing" width="260"></a><br>Closed for the day. The Dashboard confirms the exhibit is closed. Objects stay silent until someone opens the exhibit again.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#closing-for-the-day"><img src="docs/images/readme/close-exhibit-confirm.png" alt="Close for the day dialog" width="260"></a><br>Closing for the day. A last confirmation. Closing checks in every token that came back and marks lost any that did not, so tomorrow starts clean.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#closed-for-the-day"><img src="docs/images/readme/closed-for-the-day.png" alt="Dashboard right after closing" width="260"></a><br>Closed for the day. The Dashboard confirms the exhibit is closed. Objects stay silent until someone opens the exhibit again.</td>
 </tr>
 </table>
 
@@ -487,27 +487,27 @@ These screenshots come from the approved design. The sample story is "The Keeper
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/story-overview.png"><img src="docs/images/readme/story-overview.png" alt="Story page" width="260"></a><br>Story. The whole story on one page: its objects, the Mystery Object and its languages. Missing audio or transcripts show at a glance.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/add-whispering-object.png"><img src="docs/images/readme/add-whispering-object.png" alt="Add whispering object page" width="260"></a><br>Adding a whispering object. Give the object a name and location, then add its whisper and transcript in each language.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/object-detail.png"><img src="docs/images/readme/object-detail.png" alt="Object detail page" width="260"></a><br>An object's page. Everything about one object: its details and picture, its whisper and transcript in each language, an optional prompt, and its listening distances, volume and light.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#story-1"><img src="docs/images/readme/story-overview.png" alt="Story page" width="260"></a><br>Story. The whole story on one page: its objects, the Mystery Object and its languages. Missing audio or transcripts show at a glance.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#adding-a-whispering-object"><img src="docs/images/readme/add-whispering-object.png" alt="Add whispering object page" width="260"></a><br>Adding a whispering object. Give the object a name and location, then add its whisper and transcript in each language.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#an-objects-page"><img src="docs/images/readme/object-detail.png" alt="Object detail page" width="260"></a><br>An object's page. Everything about one object: its details and picture, its whisper and transcript in each language, an optional prompt, and its listening distances, volume and light.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/upload-picture.png"><img src="docs/images/readme/upload-picture.png" alt="Upload picture dialog" width="260"></a><br>Adding a picture. The object's picture appears on its transcript page, with a description for visitors who use a screen reader.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/see-it-as-visitors-do.png"><img src="docs/images/readme/see-it-as-visitors-do.png" alt="Preview of an object's transcript page on a phone" width="260"></a><br>See it as visitors do. A preview of the object's transcript page as it appears on a visitor's phone.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/add-mystery-object.png"><img src="docs/images/readme/add-mystery-object.png" alt="Add Mystery Object page" width="260"></a><br>Adding the Mystery Object. Set how many whispers a visitor must hear to receive the conclusion, then add the conclusion and the general prompt in each language.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#adding-a-picture"><img src="docs/images/readme/upload-picture.png" alt="Upload picture dialog" width="260"></a><br>Adding a picture. The object's picture appears on its transcript page, with a description for visitors who use a screen reader.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#see-it-as-visitors-do"><img src="docs/images/readme/see-it-as-visitors-do.png" alt="Preview of an object's transcript page on a phone" width="260"></a><br>See it as visitors do. A preview of the object's transcript page as it appears on a visitor's phone.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#adding-the-mystery-object"><img src="docs/images/readme/add-mystery-object.png" alt="Add Mystery Object page" width="260"></a><br>Adding the Mystery Object. Set how many whispers a visitor must hear to receive the conclusion, then add the conclusion and the general prompt in each language.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/mystery-object-detail.png"><img src="docs/images/readme/mystery-object-detail.png" alt="Mystery Object page" width="260"></a><br>The Mystery Object's page. The conclusion, the general prompt, what counts as enough, and the volume.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/add-language.png"><img src="docs/images/readme/add-language.png" alt="Add language dialog" width="260"></a><br>Adding a language. Choose from every recorded language, or type a name if yours is not listed. A new language starts as a draft that visitors cannot see.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/publish-language.png"><img src="docs/images/readme/publish-language.png" alt="Publishing a language" width="260"></a><br>Publishing a language. Once every whisper, transcript and prompt is in place, Publish offers the language to visitors.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#the-mystery-objects-page"><img src="docs/images/readme/mystery-object-detail.png" alt="Mystery Object page" width="260"></a><br>The Mystery Object's page. The conclusion, the general prompt, what counts as enough, and the volume.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#adding-a-language"><img src="docs/images/readme/add-language.png" alt="Add language dialog" width="260"></a><br>Adding a language. Choose from every recorded language, or type a name if yours is not listed. A new language starts as a draft that visitors cannot see.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#publishing-a-language"><img src="docs/images/readme/publish-language.png" alt="Publishing a language" width="260"></a><br>Publishing a language. Once every whisper, transcript and prompt is in place, Publish offers the language to visitors.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/remove-language.png"><img src="docs/images/readme/remove-language.png" alt="Remove language dialog" width="260"></a><br>Removing a draft language. Deletes the draft and its files after you confirm.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/rename-story.png"><img src="docs/images/readme/rename-story.png" alt="Rename story dialog" width="260"></a><br>Renaming the story. The new name shows across the dashboard, in Reports and on visitor cards printed afterwards.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/story-order.png"><img src="docs/images/readme/story-order.png" alt="Story order dialog" width="260"></a><br>Story order. Set the order of the objects. When a visitor has missed several whispers, the Mystery Object's prompt points them to the first one in this order.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#removing-a-draft-language"><img src="docs/images/readme/remove-language.png" alt="Remove language dialog" width="260"></a><br>Removing a draft language. Deletes the draft and its files after you confirm.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#renaming-the-story"><img src="docs/images/readme/rename-story.png" alt="Rename story dialog" width="260"></a><br>Renaming the story. The new name shows across the dashboard, in Reports and on visitor cards printed afterwards.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#story-order"><img src="docs/images/readme/story-order.png" alt="Story order dialog" width="260"></a><br>Story order. Set the order of the objects. When a visitor has missed several whispers, the Mystery Object's prompt points them to the first one in this order.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/start-a-new-story.png"><img src="docs/images/readme/start-a-new-story.png" alt="Start a new story page" width="260"></a><br>Starting a new story. Retires the current story and starts a fresh one. The old story's final PDF report and CSV data are kept for download.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#starting-a-new-story"><img src="docs/images/readme/start-a-new-story.png" alt="Start a new story page" width="260"></a><br>Starting a new story. Retires the current story and starts a fresh one. The old story's final PDF report and CSV data are kept for download.</td>
 </tr>
 </table>
 
@@ -515,12 +515,12 @@ These screenshots come from the approved design. The sample story is "The Keeper
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/tokens.png"><img src="docs/images/readme/tokens.png" alt="Tokens page" width="260"></a><br>Tokens. Every registered token with its number, whether it is out, at the desk or lost, its battery level and when it was last seen. Check tokens in and out here too.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/register-tokens.png"><img src="docs/images/readme/register-tokens.png" alt="Register tokens page" width="260"></a><br>Registering tokens. Lists the new beacons the hub can hear, strongest signal first, so you can find the one in your hand.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/register-token-dialog.png"><img src="docs/images/readme/register-token-dialog.png" alt="Register token dialog" width="260"></a><br>Registering one token. Give it a number, then place it in the Mystery Object so the hub can pair its beacon with its NFC tag.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#tokens-1"><img src="docs/images/readme/tokens.png" alt="Tokens page" width="260"></a><br>Tokens. Every registered token with its number, whether it is out, at the desk or lost, its battery level and when it was last seen. Check tokens in and out here too.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#registering-tokens"><img src="docs/images/readme/register-tokens.png" alt="Register tokens page" width="260"></a><br>Registering tokens. Lists the new beacons the hub can hear, strongest signal first, so you can find the one in your hand.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#registering-one-token"><img src="docs/images/readme/register-token-dialog.png" alt="Register token dialog" width="260"></a><br>Registering one token. Give it a number, then place it in the Mystery Object so the hub can pair its beacon with its NFC tag.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/mark-lost.png"><img src="docs/images/readme/mark-lost.png" alt="Mark lost dialog" width="260"></a><br>Marking a token lost. For a token that never came back. Its journey ends, and if it turns up later, checking it in returns it to the desk.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#marking-a-token-lost"><img src="docs/images/readme/mark-lost.png" alt="Mark lost dialog" width="260"></a><br>Marking a token lost. For a token that never came back. Its journey ends, and if it turns up later, checking it in returns it to the desk.</td>
 </tr>
 </table>
 
@@ -528,17 +528,17 @@ These screenshots come from the approved design. The sample story is "The Keeper
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/visitor-cards.png"><img src="docs/images/readme/visitor-cards.png" alt="Visitor Cards page" width="260"></a><br>Visitor Cards. Every card the exhibit needs, which ones need printing after a change, and a choice of three layouts.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/visitor-cards-print-menu.png"><img src="docs/images/readme/visitor-cards-print-menu.png" alt="Print menu on Visitor Cards" width="260"></a><br>Printing cards. Print this card, all cards, or only the new and changed cards.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/print-card-side-by-side.png"><img src="docs/images/readme/print-card-side-by-side.png" alt="Visitor card, side by side layout" width="260"></a><br>A visitor card, side by side layout. Object name, museum logo, QR code and short link to the transcript, and the Wi-Fi network name.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#visitor-cards"><img src="docs/images/readme/visitor-cards.png" alt="Visitor Cards page" width="260"></a><br>Visitor Cards. Every card the exhibit needs, which ones need printing after a change, and a choice of three layouts.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#printing-cards"><img src="docs/images/readme/visitor-cards-print-menu.png" alt="Print menu on Visitor Cards" width="260"></a><br>Printing cards. Print this card, all cards, or only the new and changed cards.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#a-visitor-card-side-by-side-layout"><img src="docs/images/readme/print-card-side-by-side.png" alt="Visitor card, side by side layout" width="260"></a><br>A visitor card, side by side layout. Object name, museum logo, QR code and short link to the transcript, and the Wi-Fi network name.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/print-card-logo-on-top.png"><img src="docs/images/readme/print-card-logo-on-top.png" alt="Visitor card, logo on top layout" width="260"></a><br>A visitor card, logo on top layout.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/print-card-upright.png"><img src="docs/images/readme/print-card-upright.png" alt="Visitor card, upright layout" width="180"></a><br>A visitor card, upright layout.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/print-sheet-side-by-side.png"><img src="docs/images/readme/print-sheet-side-by-side.png" alt="Printed sheet of side by side cards" width="260"></a><br>A printed sheet of side by side cards, ready to cut out.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#a-visitor-card-logo-on-top-layout"><img src="docs/images/readme/print-card-logo-on-top.png" alt="Visitor card, logo on top layout" width="260"></a><br>A visitor card, logo on top layout.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#a-visitor-card-upright-layout"><img src="docs/images/readme/print-card-upright.png" alt="Visitor card, upright layout" width="180"></a><br>A visitor card, upright layout.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#a-printed-sheet-of-side-by-side-cards-ready-to-cut-out"><img src="docs/images/readme/print-sheet-side-by-side.png" alt="Printed sheet of side by side cards" width="260"></a><br>A printed sheet of side by side cards, ready to cut out.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/print-sheet-logo-on-top-and-upright.png"><img src="docs/images/readme/print-sheet-logo-on-top-and-upright.png" alt="Printed sheets of logo on top and upright cards" width="260"></a><br>Printed sheets of the logo on top and upright cards.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#printed-sheets-of-the-logo-on-top-and-upright-cards"><img src="docs/images/readme/print-sheet-logo-on-top-and-upright.png" alt="Printed sheets of logo on top and upright cards" width="260"></a><br>Printed sheets of the logo on top and upright cards.</td>
 </tr>
 </table>
 
@@ -546,18 +546,18 @@ These screenshots come from the approved design. The sample story is "The Keeper
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/reports-overview.png"><img src="docs/images/readme/reports-overview.png" alt="Reports page" width="260"></a><br>Reports. How the exhibit is doing over any period: journeys started and finished, typical listening time, journeys over time, busiest times, how each object performs, reliability, and every journey. Every figure is anonymous.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/reports-by-month.png"><img src="docs/images/readme/reports-by-month.png" alt="Reports grouped by month" width="260"></a><br>Reports over a long period. Over longer ranges, the charts group journeys by week or by month.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/reports-choosing-dates.png"><img src="docs/images/readme/reports-choosing-dates.png" alt="Time range menu on Reports" width="260"></a><br>Choosing dates. Quick choices from Today to the whole exhibit, or any start and end date.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#reports-1"><img src="docs/images/readme/reports-overview.png" alt="Reports page" width="260"></a><br>Reports. How the exhibit is doing over any period: journeys started and finished, typical listening time, journeys over time, busiest times, how each object performs, reliability, and every journey. Every figure is anonymous.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#reports-over-a-long-period"><img src="docs/images/readme/reports-by-month.png" alt="Reports grouped by month" width="260"></a><br>Reports over a long period. Over longer ranges, the charts group journeys by week or by month.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#choosing-dates"><img src="docs/images/readme/reports-choosing-dates.png" alt="Time range menu on Reports" width="260"></a><br>Choosing dates. Quick choices from Today to the whole exhibit, or any start and end date.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/reports-choosing-languages.png"><img src="docs/images/readme/reports-choosing-languages.png" alt="Languages menu on Reports" width="260"></a><br>Choosing languages. Show the whole page for one language, several or all of them.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/reports-export-menu.png"><img src="docs/images/readme/reports-export-menu.png" alt="Export menu on Reports" width="260"></a><br>Exporting. Download a PDF report of the page as it stands, or the CSV data: a spreadsheet file with one row per journey for the same dates and languages, for your own analysis.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/reports-issue-history.png"><img src="docs/images/readme/reports-issue-history.png" alt="Issue history page" width="260"></a><br>Issue history. Every issue raised in the chosen period, with when it was raised, how serious it was, what happened and when it was resolved.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#choosing-languages"><img src="docs/images/readme/reports-choosing-languages.png" alt="Languages menu on Reports" width="260"></a><br>Choosing languages. Show the whole page for one language, several or all of them.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#exporting"><img src="docs/images/readme/reports-export-menu.png" alt="Export menu on Reports" width="260"></a><br>Exporting. Download a PDF report of the page as it stands, or the CSV data: a spreadsheet file with one row per journey for the same dates and languages, for your own analysis.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#issue-history"><img src="docs/images/readme/reports-issue-history.png" alt="Issue history page" width="260"></a><br>Issue history. Every issue raised in the chosen period, with when it was raised, how serious it was, what happened and when it was resolved.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/reports-journey.png"><img src="docs/images/readme/reports-journey.png" alt="A single journey" width="260"></a><br>One journey. Each step of one token's visit in order: when it was checked out, each whisper heard, each time it was placed in the Mystery Object, and the result. No personal details are kept.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/print-exhibit-report.png"><img src="docs/images/readme/print-exhibit-report.png" alt="Printed exhibit report" width="260"></a><br>The PDF report. A printable copy of Reports with the museum's logo, for sharing with colleagues or funders.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#one-journey"><img src="docs/images/readme/reports-journey.png" alt="A single journey" width="260"></a><br>One journey. Each step of one token's visit in order: when it was checked out, each whisper heard, each time it was placed in the Mystery Object, and the result. No personal details are kept.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#the-pdf-report"><img src="docs/images/readme/print-exhibit-report.png" alt="Printed exhibit report" width="260"></a><br>The PDF report. A printable copy of Reports with the museum's logo, for sharing with colleagues or funders.</td>
 </tr>
 </table>
 
@@ -565,9 +565,9 @@ These screenshots come from the approved design. The sample story is "The Keeper
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/visitor-transcript.png"><img src="docs/images/readme/visitor-transcript.png" alt="Transcript page on a phone" width="180"></a><br>A transcript page. Opened from the visitor card at an object. It shows the object's picture and the words of its whisper, in each of the story's languages.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/visitor-mystery-object.png"><img src="docs/images/readme/visitor-mystery-object.png" alt="Mystery Object page on a phone" width="180"></a><br>The Mystery Object page. Opened from the card at the Mystery Object. While a token is inside, it shows the words that token is hearing: the conclusion or a prompt.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/visitor-unavailable-link.png"><img src="docs/images/readme/visitor-unavailable-link.png" alt="Link not available page on a phone" width="180"></a><br>Nothing to read here. Shown when a card's link leads nowhere, for example a card from an exhibition that has ended or a link typed wrong.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#a-transcript-page"><img src="docs/images/readme/visitor-transcript.png" alt="Transcript page on a phone" width="180"></a><br>A transcript page. Opened from the visitor card at an object. It shows the object's picture and the words of its whisper, in each of the story's languages.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#the-mystery-object-page"><img src="docs/images/readme/visitor-mystery-object.png" alt="Mystery Object page on a phone" width="180"></a><br>The Mystery Object page. Opened from the card at the Mystery Object. While a token is inside, it shows the words that token is hearing: the conclusion or a prompt.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#nothing-to-read-here"><img src="docs/images/readme/visitor-unavailable-link.png" alt="Link not available page on a phone" width="180"></a><br>Nothing to read here. Shown when a card's link leads nowhere, for example a card from an exhibition that has ended or a link typed wrong.</td>
 </tr>
 </table>
 
@@ -575,24 +575,24 @@ These screenshots come from the approved design. The sample story is "The Keeper
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/system-administrator.png"><img src="docs/images/readme/system-administrator.png" alt="System page for an administrator" width="260"></a><br>System, as an administrator sees it. Staff accounts, museum settings (logo, Wi-Fi network name, paper size), hub settings (date and time, software version, address, storage, object defaults, backup) and logs.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/system-staff-view.png"><img src="docs/images/readme/system-staff-view.png" alt="System page for a staff account" width="260"></a><br>System, as Staff see it. The same settings, without the administrator-only actions.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/add-staff-account.png"><img src="docs/images/readme/add-staff-account.png" alt="Add staff account page" width="260"></a><br>Adding a staff account. Name, email, role (Administrator or Staff) and a temporary password that the person changes when they first log in.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#system-as-an-administrator-sees-it"><img src="docs/images/readme/system-administrator.png" alt="System page for an administrator" width="260"></a><br>System, as an administrator sees it. Staff accounts, museum settings (logo, Wi-Fi network name, paper size), hub settings (date and time, software version, address, storage, object defaults, backup) and logs.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#system-as-staff-see-it"><img src="docs/images/readme/system-staff-view.png" alt="System page for a staff account" width="260"></a><br>System, as Staff see it. The same settings, without the administrator-only actions.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#adding-a-staff-account"><img src="docs/images/readme/add-staff-account.png" alt="Add staff account page" width="260"></a><br>Adding a staff account. Name, email, role (Administrator or Staff) and a temporary password that the person changes when they first log in.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/edit-staff-account.png"><img src="docs/images/readme/edit-staff-account.png" alt="Edit staff account page" width="260"></a><br>Editing a staff account. Change someone's details or role, reset their password or deactivate the account.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/reset-password.png"><img src="docs/images/readme/reset-password.png" alt="Reset password dialog" width="260"></a><br>Resetting a password. Gives the person a temporary password to log in with.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/upload-logo.png"><img src="docs/images/readme/upload-logo.png" alt="Upload logo dialog" width="260"></a><br>Uploading the museum's logo. The logo appears on visitor cards, the PDF report and transcript pages.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#editing-a-staff-account"><img src="docs/images/readme/edit-staff-account.png" alt="Edit staff account page" width="260"></a><br>Editing a staff account. Change someone's details or role, reset their password or deactivate the account.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#resetting-a-password"><img src="docs/images/readme/reset-password.png" alt="Reset password dialog" width="260"></a><br>Resetting a password. Gives the person a temporary password to log in with.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#uploading-the-museums-logo"><img src="docs/images/readme/upload-logo.png" alt="Upload logo dialog" width="260"></a><br>Uploading the museum's logo. The logo appears on visitor cards, the PDF report and transcript pages.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/change-listening-distances.png"><img src="docs/images/readme/change-listening-distances.png" alt="Changing listening distances" width="260"></a><br>Changing listening distances. Set how close a visitor must be for each zone, for every object at once. Any single object can be changed on its own page.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/change-date-and-time.png"><img src="docs/images/readme/change-date-and-time.png" alt="Changing the date and time" width="260"></a><br>Changing the date and time. Sets the hub's clock and time zone, which every report relies on.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/update-confirmation.png"><img src="docs/images/readme/update-confirmation.png" alt="Update dialog" width="260"></a><br>Updating the software. Explains that the hub and objects restart, how long it takes, and offers a backup first.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#changing-listening-distances"><img src="docs/images/readme/change-listening-distances.png" alt="Changing listening distances" width="260"></a><br>Changing listening distances. Set how close a visitor must be for each zone, for every object at once. Any single object can be changed on its own page.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#changing-the-date-and-time"><img src="docs/images/readme/change-date-and-time.png" alt="Changing the date and time" width="260"></a><br>Changing the date and time. Sets the hub's clock and time zone, which every report relies on.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#updating-the-software"><img src="docs/images/readme/update-confirmation.png" alt="Update dialog" width="260"></a><br>Updating the software. Explains that the hub and objects restart, how long it takes, and offers a backup first.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/restore-confirmation.png"><img src="docs/images/readme/restore-confirmation.png" alt="Restore this backup dialog" width="260"></a><br>Restoring a backup. Shows what the backup holds and asks you to confirm, because it replaces everything on the hub.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/activity-log.png"><img src="docs/images/readme/activity-log.png" alt="Activity log" width="260"></a><br>Activity. A record of what staff changed and when, for administrators.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/your-account.png"><img src="docs/images/readme/your-account.png" alt="Your account page" width="260"></a><br>Your account. Change your own name, email and password, and your high contrast setting, which follows you to any device.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#restoring-a-backup"><img src="docs/images/readme/restore-confirmation.png" alt="Restore this backup dialog" width="260"></a><br>Restoring a backup. Shows what the backup holds and asks you to confirm, because it replaces everything on the hub.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#activity"><img src="docs/images/readme/activity-log.png" alt="Activity log" width="260"></a><br>Activity. A record of what staff changed and when, for administrators.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#your-account"><img src="docs/images/readme/your-account.png" alt="Your account page" width="260"></a><br>Your account. Change your own name, email and password, and your high contrast setting, which follows you to any device.</td>
 </tr>
 </table>
 
@@ -602,12 +602,12 @@ Every dashboard page also has a high contrast version. Four examples:
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/high-contrast-log-in.png"><img src="docs/images/readme/high-contrast-log-in.png" alt="Log in in high contrast" width="260"></a><br>Log in in high contrast.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/high-contrast-dashboard.png"><img src="docs/images/readme/high-contrast-dashboard.png" alt="Dashboard in high contrast" width="260"></a><br>The Dashboard in high contrast.</td>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/high-contrast-story.png"><img src="docs/images/readme/high-contrast-story.png" alt="Story in high contrast" width="260"></a><br>Story in high contrast.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#log-in-in-high-contrast"><img src="docs/images/readme/high-contrast-log-in.png" alt="Log in in high contrast" width="260"></a><br>Log in in high contrast.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#the-dashboard-in-high-contrast"><img src="docs/images/readme/high-contrast-dashboard.png" alt="Dashboard in high contrast" width="260"></a><br>The Dashboard in high contrast.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#story-in-high-contrast"><img src="docs/images/readme/high-contrast-story.png" alt="Story in high contrast" width="260"></a><br>Story in high contrast.</td>
 </tr>
 <tr>
-<td width="33%" valign="top" align="center"><a href="docs/images/readme/high-contrast-reports.png"><img src="docs/images/readme/high-contrast-reports.png" alt="Reports in high contrast" width="260"></a><br>Reports in high contrast.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#reports-in-high-contrast"><img src="docs/images/readme/high-contrast-reports.png" alt="Reports in high contrast" width="260"></a><br>Reports in high contrast.</td>
 </tr>
 </table>
 
