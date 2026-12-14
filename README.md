@@ -2,13 +2,13 @@
 
 # echotrace: Whispering Objects
 
-**Jump to:** [Features](#features) · [Visitor Experience](#visitor-experience) · [Learning Goals](#learning-goals) · [Hardware](#hardware-requirements) · [Rough cost](#rough-cost) · [Software](#software-requirements) · [Install Guide](#install-guide) · [Screenshots](#screenshots) · [Stories and Languages](#stories-and-languages) · [Accessibility](#accessibility) · [Reports and Privacy](#reports-and-privacy) · [Installation Problems](#common-installation-problems) · [Contributing](#contributing) · [License](#license)
+**Jump to:** [Features](#features) · [Visitor Experience](#visitor-experience) · [Learning Goals](#learning-goals) · [Hardware](#hardware-requirements) · [Software](#software-requirements) · [Install Guide](#install-guide) · [Screenshots](#screenshots) · [Stories and Languages](#stories-and-languages) · [Accessibility](#accessibility) · [Reports and Privacy](#reports-and-privacy) · [Installation Problems](#common-installation-problems) · [Contributing](#contributing) · [License](#license)
 
-echotrace is an interactive storytelling installation for museums, galleries and cultural heritage sites. It turns gallery objects into whispering narrators. Each object holds one piece of a larger story and whispers it to visitors who come close. Visitors move from object to object to gather the pieces. When they have heard enough, a final object, the Mystery Object, gives them the conclusion.
+echotrace is an interactive storytelling audio layer for museums, galleries and cultural heritage sites. It turns museum objects into whispering narrators. Each object holds one piece of a larger story and whispers it to visitors who come close. Visitors move from object to object to gather the pieces. When they have heard enough, a final object, the Mystery Object, gives them the conclusion.
 
-Visitors who want to take part carry a small token. Whispering objects notice the token as a visitor approaches: a faint murmur becomes words as the visitor leans in, and the whisper plays clearly once they are close. At the end, the visitor places the token inside the Mystery Object and listens privately. If they have heard enough whispers, they hear the conclusion. If not, they hear a prompt that sends them back into the gallery. Visitors without a token walk through an ordinary, quiet gallery.
+Visitors who want to take part carry a small token. Whispering objects notice the token as a visitor approaches. A faint murmur becomes words as the visitor leans in, and the whisper plays clearly once they are close. At the end, the visitor places the token inside the Mystery Object and listens privately. If they have heard enough whispers, they hear the conclusion. If not, they hear a prompt that sends them back into the museum space. Visitors without a token walk through an ordinary, quiet gallery.
 
-Staff run echotrace from a dashboard in a web browser on a computer or tablet already on the museum's network. They write the story, open and close the exhibit each day, check tokens in and out at the desk, fix problems and read reports. Everything runs on the museum's own network. The internet is used only to check for software updates, and updates can also be loaded from a file.
+Staff run echotrace from a dashboard in a web browser on a computer or tablet already on the museum's network. They write the story, open and close the exhibit each day, check tokens in and out at the desk, fix problems and read reports. Everything runs on a Raspberry Pi that connects to the museum's own network.
 
 ## Features
 
@@ -84,17 +84,13 @@ Staff run echotrace from a dashboard in a web browser on a computer or tablet al
 
 ## Hardware Requirements
 
-**echotrace needs no soldering.** Every connection in the standard build is a plug, a socket, a screw terminal or a hole in a solderless breadboard. Buy the parts with their pins already fitted, as described below. People who are comfortable with soldering can build permanent wiring if they prefer, but nothing in the project requires it.
+echotrace is designed around a hub and node model. A Raspberry Pi (a 3 or 4 is perfectly fine) acts as the hub, where the echotrace platform is installed. Raspberry Pi Zero 2 W computers act as the nodes, one paired with each object. The parts below are the ones echotrace is designed around. They are recommendations, not the only choice: each entry says what the part has to do, so you can use something else that does the same job.
 
-The parts below are the ones echotrace is designed and priced around. They are recommendations, not the only choice: each entry says what the part has to do, so you can use something else that does the same job. Some terms used below:
-
-- A **Raspberry Pi** is a small, inexpensive computer about the size of a deck of cards, widely used in museums, schools and workshops.
-- The **GPIO header** is the row of 40 metal pins along the edge of a Raspberry Pi. Sensors, amplifiers and lights connect to it.
-- A **microSD card** is the small memory card that holds a Raspberry Pi's operating system and files.
+**echotrace needs no soldering.** Every connection between a Raspberry Pi and a peripheral in the standard build is a plug, a socket, a screw terminal or a hole in a solderless breadboard. Buy the parts with their pins already fitted, as described below, and you are good to go. People who are comfortable with soldering can build permanent wiring if they prefer, but nothing in the project requires it.
 
 ### The parts
 
-- **Hub computer** - Runs the staff dashboard, keeps every token's journey, stores the story's audio and reports, and passes messages between the objects. In the combined setup (see [Two ways to set up the Mystery Object](#two-ways-to-set-up-the-mystery-object)) it is also the Mystery Object. It needs built-in Wi-Fi and Bluetooth, at least 1 GB of memory, and a 40-pin GPIO header. **Recommended:** a Raspberry Pi 4 Model B with 1 GB, bought as a kit with its case, power supply and heatsinks. **Also works:** a Raspberry Pi 4 with more memory, or a Raspberry Pi 5. Neither is needed for a normal exhibit. A Raspberry Pi 3 Model B or B+ is enough for a test bench.
+- **Hub computer** - Runs the staff dashboard, keeps every token's journey, stores the story's audio and reports, and passes messages between the objects. In the combined setup (see [Two ways to set up the Mystery Object](#two-ways-to-set-up-the-mystery-object)) it is also the Mystery Object. It needs built-in Wi-Fi and Bluetooth, at least 1 GB of memory, and a 40-pin GPIO header. **Recommended:** a Raspberry Pi 4 Model B with 1 GB, bought as a kit with its case, power supply and heatsinks. **Also works:** a Raspberry Pi 4 with more memory, or a Raspberry Pi 5. Neither is needed for a normal exhibit. A Raspberry Pi 3 Model B or B+ is enough for testing.
 
 - **Whispering object computer, one per object** - Listens for nearby tokens over Bluetooth, reads the distance sensor, plays the whisper and controls the light. It needs built-in Wi-Fi and Bluetooth, a 40-pin GPIO header with the pins already fitted, and more than one processor core so sound, sensing and light do not interrupt each other. **Recommended:** a Raspberry Pi Zero 2 W "with headers" (sometimes sold as a Zero 2 WH). **Also works:** a Raspberry Pi 3, 4 or 5 you already own, as long as it has Wi-Fi, Bluetooth and the header. Avoid the original Raspberry Pi Zero W: it has a single core and struggles with this work.
 
@@ -138,16 +134,6 @@ The parts below are the ones echotrace is designed and priced around. They are r
 
 - **Combined:** the hub's Raspberry Pi 4 also runs the Mystery Object. Its NFC reader sits on the hub, and the earbuds plug into the hub's headphone socket. Choose this to have one less computer, power supply, card and case to buy and look after. The hub then has to live inside or right beside the Mystery Object, and if that computer fails, both roles stop. This setup still needs testing before it becomes the default.
 - **Separate:** the hub runs on its own Raspberry Pi 4, and the Mystery Object has its own Raspberry Pi Zero 2 W with the NFC reader, a USB audio adapter and the earbuds. Choose this when the hub needs to sit somewhere else, for example near a network socket or in a locked cupboard, or when you want to replace either one without touching the other.
-
-### Rough cost
-
-These are supplier prices recorded on November 3, 2026, in US dollars. Prices and stock change, so check them before you order.
-
-- **Once per installation:** about $100 for the combined hub and Mystery Object, or about $165 if they are separate.
-- **Each token:** about $21, a little less in quantity.
-- **Shared supplies:** a few dollars for packs of jumper wires and resistors. One pack of 25 resistors covers eight objects.
-
-These figures exclude shipping, taxes, tools, exhibit housings and mounts, token shells, the finished private listening hardware, cabling, printed cards, spares and replacement batteries.
 
 ## Software Requirements
 
