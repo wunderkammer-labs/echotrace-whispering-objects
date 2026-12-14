@@ -196,3 +196,40 @@ def test_events_during_clock_recovery_are_retried_not_refused(
     coordinator.receive(topic(visit.node, "events"), event.encode(), visit.at(200))
     assert replies[-1].body == {"event_id": event.id, "status": "retry"}
     assert credit(gallery) == (0, 0, 0)
+
+
+def test_a_retired_token_leaves_a_connected_node_empty(
+    gallery: Connection, ids: dict[str, str]
+) -> None:
+    visit = Visit(gallery, ids)
+    sent: list[tuple[str, bytes, int]] = []
+    node = NodeEndpoint(visit.node, lambda path, data, qos: sent.append((path, data, qos)))
+    node.nonce = visit.nonce
+    coordinator = Coordinator(
+        gallery, visit.hub_boot, lambda path, data, qos: sent.append((path, data, qos))
+    )
+    coordinator.tick(visit.at(100))
+    for path, data, _ in sent:
+        node.receive(path, data, 1_000)
+    assert node.eligible == {visit.journey}
+    visit.exhibit.release("retire", ids["token_a"], "retire", visit.at(200))
+    sent.clear()
+    coordinator.tick(visit.at(300))
+    for path, data, _ in sent:
+        node.receive(path, data, 1_000)
+    assert node.eligible == set()
+    assert node.visits == {}
+
+
+def test_a_delayed_heard_after_retirement_earns_no_credit(
+    gallery: Connection, ids: dict[str, str]
+) -> None:
+    visit = Visit(gallery, ids)
+    playback = str(uuid4())
+    assert visit.deliver(visit.whisper(playback, NODE0 + 100), 100) == "accepted"
+    delayed = visit.whisper(playback, NODE0 + 200, "whisper.heard")
+    visit.exhibit.release("retire", ids["token_a"], "retire", visit.at(300))
+    with pytest.raises(EventRefused) as caught:
+        visit.sink.accept(delayed, visit.at(400), True)
+    assert caught.value.reason == "no_visit"
+    assert gallery.execute("SELECT count(*) FROM journey_step").fetchone()[0] == 0
