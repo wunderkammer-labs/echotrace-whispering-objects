@@ -2,6 +2,8 @@
 
 # echotrace: Whispering Objects
 
+> **This is echotrace version 1, which is no longer maintained.** It is kept here for reference only and will not be changed. Do not build new installations from it. The current version is on the [main branch](../../tree/main).
+
 EchoTrace is an interactive storytelling installation designed for museums, galleries, and cultural heritage sites. It transforms objects into whispering narrators that share fragments of a larger story when visitors come near. Each “whisper node” (a small computer that detects visitors and plays audio) uses a Raspberry Pi, a distance sensor, an LED, and a speaker to respond to movement and create a multisensory experience of curiosity and discovery.
 
 As visitors explore, they hear pieces of a hidden story scattered among several artifacts. When enough fragments have been heard, a “mystery object” plays a final chapter that connects the pieces into a shared conclusion. Every step and pause becomes part of the interpretive process. Visitors learn through movement, listening, and reflection.
