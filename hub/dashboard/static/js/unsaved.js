@@ -1,8 +1,20 @@
 const form = document.querySelector("form[data-unsaved]");
 const question = document.getElementById(form?.dataset.unsaved ?? "");
 
-function snapshot() {
-  return new URLSearchParams(new FormData(form)).toString();
+function unsaved() {
+  for (const control of form.elements) {
+    if (control.disabled || !control.name) continue;
+    if (control instanceof HTMLSelectElement) {
+      for (const option of control.options) {
+        if (option.selected !== option.defaultSelected) return true;
+      }
+    } else if (control.type === "checkbox" || control.type === "radio") {
+      if (control.checked !== control.defaultChecked) return true;
+    } else if (control.value !== control.defaultValue) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function samePage(link) {
@@ -30,9 +42,6 @@ function askThen(leave) {
 }
 
 if (form && question) {
-  const saved = snapshot();
-  const unsaved = () => snapshot() !== saved;
-
   document.addEventListener("click", (event) => {
     const link = event.target.closest("a[href]");
     if (!link || link.closest("dialog") || samePage(link) || !unsaved()) return;
