@@ -5,13 +5,14 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote, unquote
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from flask import Flask, abort, g, jsonify, redirect, render_template, request
 from werkzeug import Response
 
 from hub.db.store import connect, mutation
-from hub.services import accounts, sessions
+from hub.services import accounts, pairing, sessions
 from hub.services.activity import log_activity
 from hub.services.generation import Generations
 from hub.services.issue_rows import Context, all_clear, clock, describe, summary
@@ -23,6 +24,7 @@ from hub.services.restore import (
     refused_message,
 )
 from hub.services.time import Moment
+from hub.services.tokens import TokenError, Tokens
 from hub.services.visits import installation
 
 SESSION_COOKIE = "__Host-echotrace_staff_session"
@@ -488,6 +490,153 @@ def application(state_root: Path) -> Flask:
             regenerated=accounts.generate_username(shown["full_name"]),
             regenerate=bool(request.form.get("regenerate")),
         )
+
+    @app.get("/tokens")
+    def tokens_page() -> str:
+        tokens = Tokens(g.db)
+        now = _clock()
+        rows = tokens.rows(now)
+        form = request.args.get("check-out") or request.args.get("check-in")
+        out_value = request.args.get("check-out", "") or tokens.next_number(now)
+        suggested = tokens.suggested_visit()
+        languages = _published_languages(g.db)
+        language_options = [{"value": row["id"], "label": row["name"]} for row in languages]
+        return render_template(
+            "staff/tokens.html",
+            active="tokens",
+            rows=rows,
+            counts=tokens.counts(rows),
+            language_groups=[("", language_options)],
+            languages=languages,
+            battery_reported=any(row["battery"] is not None for row in rows),
+            can_retire=g.account["role"] == "administrator",
+            closed=not installation(g.db)["is_open"],
+            state=tokens.checks(form) if form else None,
+            suggested_out=out_value,
+            suggested_in=(suggested or {}).get("number", ""),
+            suggested_language=tokens.last_checkout_language() or "",
+            open_lost=request.args.get("mark-lost", ""),
+        )
+
+    @app.get("/tokens/register")
+    def token_register_page() -> str:
+        tokens = Tokens(g.db)
+        now = _clock()
+        return render_template(
+            "staff/token_register.html",
+            active="tokens",
+            beacons=tokens.heard_beacons(now),
+            recent=tokens.registered_today(now),
+            next_number=tokens.next_number(now),
+        )
+
+    @app.get("/api/tokens/check")
+    def token_check() -> Response:
+        result = Tokens(g.db).checks(request.args.get("number", ""))
+        return jsonify(result)
+
+    @app.get("/api/tokens/tag")
+    def token_tag() -> Response:
+        read = pairing.tag_read(g.db, request.args.get("attempt", ""))
+        return jsonify(read or {"tag": None, "object": None})
+
+    @app.post("/tokens/register/attempt")
+    def token_register_attempt() -> Response:
+        return jsonify({"attempt": pairing.begin(g.db, request.form.get("beacon"), _clock())})
+
+    @app.post("/tokens/check-out")
+    def token_check_out() -> Response:
+        number = request.form.get("check-out-number", "").strip()
+        language = request.form.get("language", "")
+        name = next(
+            (
+                row["name"]
+                for row in _published_languages(g.db)
+                if row["id"] == language
+            ),
+            None,
+        )
+        if name is None:
+            return redirect(f"/tokens?check-out={quote(number)}")
+        try:
+            with mutation(g.db):
+                Tokens(g.db).check_out(number, language, str(uuid4()), _clock())
+        except TokenError:
+            return redirect(f"/tokens?check-out={quote(number)}")
+        return _redirect_with_toast("/tokens", f"Token {number} checked out in {name}.")
+
+    @app.post("/tokens/check-in")
+    def token_check_in() -> Response:
+        number = request.form.get("check-in-number", "").strip()
+        tokens = Tokens(g.db)
+        if tokens.check_in_note(number):
+            return redirect(f"/tokens?check-in={quote(number)}")
+        try:
+            with mutation(g.db):
+                tokens.check_in(number, str(uuid4()), _clock())
+        except TokenError:
+            return redirect(f"/tokens?check-in={quote(number)}")
+        return _redirect_with_toast(
+            "/tokens", f"Token {number} checked in and is ready for the next visitor."
+        )
+
+    @app.post("/tokens/mark-lost")
+    def token_mark_lost() -> Response:
+        number = request.form.get("number", "").strip()
+        try:
+            with mutation(g.db):
+                Tokens(g.db).mark_lost(number, str(uuid4()), _clock())
+        except TokenError as refusal:
+            return _redirect_with_toast("/tokens", refusal.message)
+        return _redirect_with_toast("/tokens", f"Token {number} marked lost.")
+
+    @app.post("/tokens/retire")
+    def token_retire() -> Response:
+        if g.account["role"] != "administrator":
+            return Response(ADMINISTRATORS_ONLY, status=403)
+        number = request.form.get("number", "").strip()
+        try:
+            with mutation(g.db):
+                Tokens(g.db).retire(number, str(uuid4()), _clock())
+        except TokenError as refusal:
+            return _redirect_with_toast("/tokens", refusal.message)
+        return _redirect_with_toast("/tokens", f"Token {number} retired.")
+
+    @app.post("/tokens/register")
+    def token_register() -> Response | tuple[Response, int]:
+        number = request.form.get("number", "").strip()
+        beacon = request.form.get("beacon", "").strip()
+        tag = pairing.tag_for(g.db, request.form.get("attempt", ""))
+        if tag is None:
+            return (
+                jsonify(
+                    {
+                        "ok": False,
+                        "field": "tag",
+                        "error": (
+                            "Place the token in the Mystery Object so its reader reads the tag."
+                        ),
+                    }
+                ),
+                400,
+            )
+        try:
+            with mutation(g.db):
+                Tokens(g.db).register(number, beacon, tag, _clock())
+        except TokenError as refusal:
+            return jsonify({"ok": False, "field": refusal.code, "error": refusal.message}), 400
+        response = jsonify({"ok": True})
+        _set_cookie(response, TOAST_COOKIE, quote(f"Token {number} registered."), max_age=60)
+        return response
+
+    def _published_languages(db: sqlite3.Connection) -> list[dict[str, str]]:
+        return [
+            {"id": row["id"], "name": row["name"]}
+            for row in db.execute(
+                "SELECT id, name FROM language WHERE story_id=? AND published=1 ORDER BY name",
+                (installation(db)["story_id"],),
+            )
+        ]
 
     @app.get("/system")
     def system_page() -> str:

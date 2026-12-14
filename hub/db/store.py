@@ -32,13 +32,21 @@ WAL_LIMIT_BYTES = 4 * 1024 * 1024
 
 @contextmanager
 def mutation(db: sqlite3.Connection) -> Iterator[None]:
-    db.execute("BEGIN IMMEDIATE")
+    started = not db.in_transaction
+    db.execute("BEGIN IMMEDIATE" if started else "SAVEPOINT mutation")
     try:
         yield
-        db.commit()
     except BaseException:
-        db.rollback()
+        if started:
+            db.rollback()
+        else:
+            db.execute("ROLLBACK TO mutation")
+            db.execute("RELEASE mutation")
         raise
+    if started:
+        db.commit()
+    else:
+        db.execute("RELEASE mutation")
 
 
 def connect(path: Path, readonly: bool = False) -> sqlite3.Connection:

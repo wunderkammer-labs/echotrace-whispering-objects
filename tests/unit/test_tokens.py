@@ -7,6 +7,7 @@ from hub.services.pairing import ATTEMPT_MS, begin, expire, receive, tag_for
 from hub.services.sightings import HubRadio, Sighting, record
 from hub.services.time import Moment
 from hub.services.tokens import TokenError, Tokens
+from hub.services.visits import classify_visit
 
 THEN = Moment(1_780_000_000_000, 10, "boot", True)
 
@@ -17,10 +18,16 @@ def moment(gallery: sqlite3.Connection, offset_ms: int) -> Moment:
 
 def test_register_needs_a_number_and_a_free_beacon_and_tag(gallery: sqlite3.Connection) -> None:
     tokens = Tokens(gallery)
-    assert tokens.register_errors("", "beacon-9") == "Enter the token's number."
-    assert tokens.register_errors("07", "beacon-9") == "Token 07 is already registered."
-    assert tokens.register_errors("12", "") == "Enter the beacon ID."
-    assert tokens.register_errors("12", "beacon-07") == "That beacon is already registered."
+    assert tokens.register_errors("", "beacon-9") == ("number", "Enter the token's number.")
+    assert tokens.register_errors("07", "beacon-9") == (
+        "number",
+        "Token 07 is already registered.",
+    )
+    assert tokens.register_errors("12", "") == ("beacon", "Enter the beacon ID.")
+    assert tokens.register_errors("12", "beacon-07") == (
+        "beacon",
+        "That beacon is already registered.",
+    )
     token_id = tokens.register("12", "beacon-12", "nfc-12", THEN)
     assert gallery.execute("SELECT state,status_ms FROM token WHERE id=?", (token_id,)).fetchone()[
         :
@@ -211,3 +218,75 @@ def test_rows_carry_the_battery_word_only_when_a_token_reports_one(
     words = {row["number"]: row["battery"] for row in tokens.rows(THEN)}
     assert words["12"] == "Low"
     assert words["13"] is None
+
+
+def test_a_still_checked_out_token_checks_nothing_out(gallery: sqlite3.Connection) -> None:
+    Exhibit(gallery).open("open", THEN)
+    tokens = Tokens(gallery)
+    tokens.check_out("07", ids_fr(gallery), "take", THEN)
+    with pytest.raises(TokenError, match="still checked out"):
+        tokens.check_out("07", ids_fr(gallery), "take", moment(gallery, 60_000))
+    assert gallery.execute("SELECT count(*) FROM active_visit").fetchone()[0] == 1
+    assert gallery.execute("SELECT count(*) FROM journey").fetchone()[0] == 1
+
+
+def test_a_duplicate_check_in_writes_one_summary(gallery: sqlite3.Connection) -> None:
+    Exhibit(gallery).open("open", THEN)
+    tokens = Tokens(gallery)
+    tokens.check_out("07", ids_fr(gallery), "take", THEN)
+    tokens.check_in("07", "first", moment(gallery, 60_000))
+    tokens.check_in("07", "second", moment(gallery, 61_000))
+    assert gallery.execute("SELECT count(*) FROM active_visit").fetchone()[0] == 0
+    row = gallery.execute("SELECT result,end_reason,duration_ms FROM journey").fetchone()
+    assert row[:] == ("did_not_finish", "checkin", 60_000)
+    counted = gallery.execute(
+        "SELECT count(*) FROM activity_log WHERE kind='token_checked_in'"
+    ).fetchone()[0]
+    assert counted == 1
+
+
+def test_a_duplicate_mark_lost_writes_one_summary(gallery: sqlite3.Connection) -> None:
+    Exhibit(gallery).open("open", THEN)
+    tokens = Tokens(gallery)
+    tokens.check_out("07", ids_fr(gallery), "take", THEN)
+    tokens.mark_lost("07", "first", moment(gallery, 60_000))
+    with pytest.raises(TokenError, match="marked lost"):
+        tokens.mark_lost("07", "second", moment(gallery, 61_000))
+    row = gallery.execute("SELECT result,end_reason FROM journey").fetchone()
+    assert row[:] == ("did_not_finish", "lost")
+    counted = gallery.execute(
+        "SELECT count(*) FROM activity_log WHERE kind='token_marked_lost'"
+    ).fetchone()[0]
+    assert counted == 1
+
+
+def test_an_unfinished_visit_ends_at_retirement_with_its_duration(
+    gallery: sqlite3.Connection,
+) -> None:
+    Exhibit(gallery).open("open", THEN)
+    tokens = Tokens(gallery)
+    tokens.check_out("07", ids_fr(gallery), "take", THEN)
+    tokens.retire("07", "retire", moment(gallery, 60_000))
+    row = gallery.execute("SELECT result,end_reason,duration_ms FROM journey").fetchone()
+    assert row[:] == ("did_not_finish", "retire", 60_000)
+    assert gallery.execute("SELECT count(*) FROM active_visit").fetchone()[0] == 0
+    assert gallery.execute("SELECT state FROM token WHERE number='07'").fetchone()[0] == "retired"
+    counted = gallery.execute(
+        "SELECT count(*) FROM activity_log WHERE kind='token_retired'"
+    ).fetchone()[0]
+    assert counted == 1
+
+
+def test_a_finished_visit_keeps_its_result_and_duration_after_retirement(
+    gallery: sqlite3.Connection,
+) -> None:
+    Exhibit(gallery).open("open", THEN)
+    tokens = Tokens(gallery)
+    journey_id = tokens.check_out("07", ids_fr(gallery), "take", THEN)
+    journey = gallery.execute("SELECT * FROM journey WHERE id=?", (journey_id,)).fetchone()
+    classify_visit(gallery, journey, "finished", "conclusion", moment(gallery, 30_000))
+    tokens.retire("07", "retire", moment(gallery, 60_000))
+    row = gallery.execute("SELECT result,end_reason,duration_ms FROM journey").fetchone()
+    assert row[:] == ("finished", "conclusion", 30_000)
+    totals = gallery.execute("SELECT finished,did_not_finish FROM daily_total").fetchone()
+    assert totals[:] == (1, 0)

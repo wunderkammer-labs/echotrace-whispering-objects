@@ -12,10 +12,12 @@ CREATE TABLE pairing_attempt (
     requested_wall_ms INTEGER NOT NULL,
     expires_wall_ms INTEGER NOT NULL,
     sent_wall_ms INTEGER,
-    tag TEXT
+    tag TEXT,
+    object_id TEXT
 ) STRICT;
 CREATE TABLE pending_tag (
     tag TEXT PRIMARY KEY,
-    read_wall_ms INTEGER NOT NULL
+    read_wall_ms INTEGER NOT NULL,
+    object_id TEXT
 ) STRICT;
 """

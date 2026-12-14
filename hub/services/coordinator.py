@@ -137,7 +137,16 @@ class Coordinator:
             tag = packet.body.get("tag")
             attempt = packet.body.get("id")
             if isinstance(tag, str) and tag:
-                pairing_receive(self.db, attempt if isinstance(attempt, str) else None, tag, now)
+                found = self.db.execute(
+                    "SELECT object_id FROM object_node WHERE node_id=?", (node,)
+                ).fetchone()
+                pairing_receive(
+                    self.db,
+                    attempt if isinstance(attempt, str) else None,
+                    tag,
+                    now,
+                    found["object_id"] if found else None,
+                )
         else:
             self.registry.bound(packet)
 

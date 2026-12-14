@@ -17,17 +17,24 @@ def begin(db: sqlite3.Connection, beacon: str | None, now: Moment) -> str:
             (attempt_id, beacon, now.wall_ms, now.wall_ms + ATTEMPT_MS),
         )
         pending = db.execute(
-            "SELECT tag FROM pending_tag ORDER BY read_wall_ms DESC LIMIT 1"
+            "SELECT tag, object_id FROM pending_tag ORDER BY read_wall_ms DESC LIMIT 1"
         ).fetchone()
         if pending is not None:
             db.execute(
-                "UPDATE pairing_attempt SET tag=? WHERE id=?", (pending["tag"], attempt_id)
+                "UPDATE pairing_attempt SET tag=?, object_id=? WHERE id=?",
+                (pending["tag"], pending["object_id"], attempt_id),
             )
             db.execute("DELETE FROM pending_tag WHERE tag=?", (pending["tag"],))
     return attempt_id
 
 
-def receive(db: sqlite3.Connection, attempt_id: str | None, tag: str, now: Moment) -> None:
+def receive(
+    db: sqlite3.Connection,
+    attempt_id: str | None,
+    tag: str,
+    now: Moment,
+    object_id: str | None = None,
+) -> None:
     with mutation(db):
         attempt = (
             db.execute(
@@ -39,13 +46,31 @@ def receive(db: sqlite3.Connection, attempt_id: str | None, tag: str, now: Momen
             else None
         )
         if attempt is not None:
-            db.execute("UPDATE pairing_attempt SET tag=? WHERE id=?", (tag, attempt["id"]))
+            db.execute(
+                "UPDATE pairing_attempt SET tag=?, object_id=? WHERE id=?",
+                (tag, object_id, attempt["id"]),
+            )
             return
         db.execute(
-            "INSERT INTO pending_tag (tag, read_wall_ms) VALUES (?,?)"
-            " ON CONFLICT(tag) DO UPDATE SET read_wall_ms=excluded.read_wall_ms",
-            (tag, now.wall_ms),
+            "INSERT INTO pending_tag (tag, read_wall_ms, object_id) VALUES (?,?,?)"
+            " ON CONFLICT(tag) DO UPDATE SET read_wall_ms=excluded.read_wall_ms,"
+            " object_id=excluded.object_id",
+            (tag, now.wall_ms, object_id),
         )
+
+
+def tag_read(db: sqlite3.Connection, attempt_id: str) -> dict[str, str] | None:
+    row = db.execute(
+        "SELECT tag, object_id FROM pairing_attempt WHERE id=?", (attempt_id,)
+    ).fetchone()
+    if row is None or row["tag"] is None:
+        return None
+    found = (
+        db.execute("SELECT name FROM object WHERE id=?", (row["object_id"],)).fetchone()
+        if row["object_id"]
+        else None
+    )
+    return {"tag": row["tag"], "object": found["name"] if found else ""}
 
 
 def tag_for(db: sqlite3.Connection, attempt_id: str) -> str | None:

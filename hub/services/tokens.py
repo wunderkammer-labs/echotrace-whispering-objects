@@ -27,6 +27,9 @@ class TokenError(Exception):
         self.message = message
 
 
+CLOSED_MESSAGE = "The exhibit is closed. Open the exhibit to check out tokens."
+
+
 def clock_ms(wall_ms: int, timezone: str) -> str:
     local = datetime.fromtimestamp(wall_ms / 1000, ZoneInfo(timezone))
     hour = local.hour % 12 or 12
@@ -74,6 +77,14 @@ def signal_line(rssi: int) -> str:
     return "Strong signal." if rssi >= STRONG_RSSI else "Weak signal."
 
 
+def retired_in_message(number: str) -> str:
+    return f"Token {number} is retired and can't be checked in."
+
+
+def check_out_retired_message(number: str) -> str:
+    return f"Token {number} is retired and can't be checked out."
+
+
 def journey_lines(heard: int, total: int, missing: list[str]) -> list[str]:
     if heard >= total:
         return [f"{heard} of {total} whispers", "Reached the conclusion"]
@@ -119,7 +130,7 @@ class Tokens:
                 " If it's new, register it first."
             )
         if row["state"] == "retired":
-            return f"Token {row['number']} is retired and can't be checked out."
+            return check_out_retired_message(row["number"])
         if row["reconcile"]:
             return (
                 f"Token {row['number']} was restored from backup. Check it in, mark it lost"
@@ -131,7 +142,7 @@ class Tokens:
                 " before it can be used by another visitor."
             )
         if not installation(self.db)["is_open"]:
-            return "The exhibit is closed. Open the exhibit to check out tokens."
+            return CLOSED_MESSAGE
         return None
 
     def check_out(self, number: str, language: str, operation: str, now: Moment) -> str:
@@ -143,10 +154,7 @@ class Tokens:
                 " If it's new, register it first.",
             )
         if row["state"] == "retired":
-            raise TokenError(
-                "retired",
-                f"Token {row['number']} is retired and can't be checked out.",
-            )
+            raise TokenError("retired", check_out_retired_message(row["number"]))
         if row["reconcile"]:
             raise TokenError(
                 "reconcile",
@@ -159,8 +167,10 @@ class Tokens:
                 f"Token {row['number']} is still checked out. It needs to be checked in"
                 " before it can be used by another visitor.",
             )
+        if not installation(self.db)["is_open"]:
+            raise TokenError("closed", CLOSED_MESSAGE)
         if row["state"] == "lost":
-            self.exhibit.release(operation, row["id"], "checkin", now)
+            self.exhibit.release(f"{operation}:lost-release", row["id"], "checkin", now)
         journey = self.exhibit.check_out(operation, row["id"], language, now)
         log_activity(self.db, now.wall_ms, "token_checked_out", {"number": row["number"]})
         return journey
@@ -174,11 +184,92 @@ class Tokens:
         return None
 
     def check_in(self, number: str, operation: str, now: Moment) -> None:
-        row = self._needed(number)
+        row = self._any(number)
+        if row is None:
+            raise TokenError(
+                "no_token",
+                f"There's no token {number.strip()}. Check the number on the token."
+                " If it's new, register it first.",
+            )
+        if row["state"] == "retired":
+            raise TokenError("retired", retired_in_message(row["number"]))
         if row["state"] == "desk":
             return
         self.exhibit.release(operation, row["id"], "checkin", now)
         log_activity(self.db, now.wall_ms, "token_checked_in", {"number": row["number"]})
+
+    def checks(self, number: str) -> dict[str, dict[str, str] | None]:
+        clean = number.strip()
+        row = self._any(clean)
+        out = None
+        if row is None:
+            out = (
+                "error",
+                "no_token",
+                f"There's no token {clean}. Check the number on the token."
+                " If it's new, register it first.",
+            )
+        elif row["state"] == "retired":
+            out = ("error", "retired", check_out_retired_message(row["number"]))
+        elif row["reconcile"]:
+            out = (
+                "error",
+                "reconcile",
+                f"Token {row['number']} was restored from backup. Check it in, mark it lost"
+                " or retire it before using it again.",
+            )
+        elif row["state"] == "out":
+            out = (
+                "warning",
+                "out",
+                f"Token {row['number']} is still checked out. It needs to be checked in"
+                " before it can be used by another visitor.",
+            )
+        elif not installation(self.db)["is_open"]:
+            out = ("error", "closed", CLOSED_MESSAGE)
+        note = None
+        if row is not None:
+            if row["state"] == "retired":
+                note = ("error", "retired", retired_in_message(row["number"]))
+            elif row["state"] == "desk":
+                note = (
+                    "note",
+                    "desk",
+                    f"Token {row['number']} is already at the desk and is ready"
+                    " for the next visitor.",
+                )
+
+        def shape(hit: tuple[str, str, str] | None) -> dict[str, str] | None:
+            return None if hit is None else {"tone": hit[0], "code": hit[1], "message": hit[2]}
+
+        return {"check-out": shape(out), "check-in": shape(note)}
+
+    def next_number(self, now: Moment) -> str:
+        numbers = [int(row["number"]) for row in self.registered_today(now)]
+        highest = max(numbers, default=None)
+        if highest is None:
+            highest = self.db.execute(
+                "SELECT max(CAST(number AS INTEGER)) AS n FROM token"
+            ).fetchone()["n"]
+        return str((highest or 0) + 1)
+
+    def suggested_visit(self) -> dict[str, str] | None:
+        row = self.db.execute(
+            "SELECT t.number, j.checkout_language_id"
+            " FROM token t JOIN active_visit v ON v.token_id=t.id"
+            " JOIN journey j ON j.id=v.journey_id"
+            " WHERE j.checkout_confirmed=1 ORDER BY j.checkout_ms DESC LIMIT 1"
+        ).fetchone()
+        return None if row is None else {
+            "number": row["number"],
+            "language": row["checkout_language_id"],
+        }
+
+    def last_checkout_language(self) -> str | None:
+        row = self.db.execute(
+            "SELECT checkout_language_id FROM journey ORDER BY checkout_ms DESC LIMIT 1"
+        ).fetchone()
+        return None if row is None else row["checkout_language_id"]
 
     def mark_lost(self, number: str, operation: str, now: Moment) -> None:
         row = self._needed(number)
@@ -195,33 +286,33 @@ class Tokens:
         self.exhibit.release(operation, row["id"], "retire", now)
         log_activity(self.db, now.wall_ms, "token_retired", {"number": row["number"]})
 
-    def register_errors(self, number: str, beacon: str) -> str | None:
+    def register_errors(self, number: str, beacon: str) -> tuple[str, str] | None:
         clean = number.strip()
         if not clean:
-            return "Enter the token's number."
+            return "number", "Enter the token's number."
         used = self.db.execute(
             "SELECT 1 FROM token WHERE number=? AND state!='retired'", (clean,)
         ).fetchone()
         if used:
-            return f"Token {clean} is already registered."
+            return "number", f"Token {clean} is already registered."
         if not beacon.strip():
-            return "Enter the beacon ID."
+            return "beacon", "Enter the beacon ID."
         paired = self.db.execute(
             "SELECT 1 FROM token_pairing WHERE beacon_id=?", (beacon.strip(),)
         ).fetchone()
         if paired:
-            return "That beacon is already registered."
+            return "beacon", "That beacon is already registered."
         return None
 
     def register(self, number: str, beacon: str, nfc: str, now: Moment) -> str:
         error = self.register_errors(number, beacon)
         if error:
-            raise TokenError("register", error)
+            raise TokenError(error[0], error[1])
         paired_nfc = self.db.execute(
             "SELECT 1 FROM token_pairing WHERE nfc_id=?", (nfc,)
         ).fetchone()
         if paired_nfc:
-            raise TokenError("register", "That tag is already registered.")
+            raise TokenError("tag", "That tag is already registered.")
         token_id = str(uuid4())
         clean = number.strip()
         self.db.execute(
@@ -233,7 +324,9 @@ class Tokens:
             "INSERT INTO token_pairing (token_id, beacon_id, nfc_id) VALUES (?,?,?)",
             (token_id, beacon.strip(), nfc),
         )
-        log_activity(self.db, now.wall_ms, "token_registered", {"number": clean})
+        log_activity(
+            self.db, now.wall_ms, "token_registered", {"number": clean, "beacon": beacon.strip()}
+        )
         return token_id
 
     def absorb(self, radio: HubRadio, now: Moment) -> None:
@@ -294,7 +387,7 @@ class Tokens:
             seen_age = (
                 None if token["last_seen_ms"] is None else now.wall_ms - token["last_seen_ms"]
             )
-            chip = unseen_line(seen_age)
+            chip = unseen_line(seen_age) if token["state"] == "out" else None
             last_name = None
             if token["last_seen_object_id"]:
                 found = self.db.execute(
@@ -345,7 +438,7 @@ class Tokens:
             "lost": sum(1 for row in rows if row["state"] == "lost"),
         }
 
-    def recently_registered(self, now: Moment) -> list[dict[str, object]]:
+    def registered_today(self, now: Moment) -> list[dict[str, str]]:
         timezone = installation(self.db)["timezone"]
         local = datetime.fromtimestamp(now.wall_ms / 1000, ZoneInfo(timezone))
         day = datetime(local.year, local.month, local.day, tzinfo=ZoneInfo(timezone))
@@ -354,24 +447,19 @@ class Tokens:
             " AND occurred_ms>=? ORDER BY occurred_ms",
             (int(day.timestamp() * 1000),),
         ).fetchall()
-        out = []
-        for event in events:
-            number = json.loads(event["details"])["number"]
-            token = self.db.execute(
-                "SELECT t.id, p.beacon_id FROM token t"
-                " JOIN token_pairing p ON p.token_id=t.id WHERE t.number=?",
-                (number,),
-            ).fetchone()
-            if token is not None:
-                out.append({"number": number, "beacon": token["beacon_id"]})
-        return out
+        return [
+            {"number": data["number"], "beacon": data["beacon"]}
+            for event in events
+            for data in [json.loads(event["details"])]
+            if data.get("beacon")
+        ]
 
     def heard_beacons(self, now: Moment) -> list[dict[str, object]]:
         timezone = installation(self.db)["timezone"]
         seen = self.db.execute(
             "SELECT s.beacon_id, s.rssi, s.battery_mv, s.seen_wall_ms FROM beacon_sighting s"
             " WHERE NOT EXISTS (SELECT 1 FROM token_pairing p WHERE p.beacon_id=s.beacon_id)"
-            " ORDER BY s.seen_wall_ms DESC"
+            " ORDER BY s.rssi DESC"
         ).fetchall()
         return [
             {
