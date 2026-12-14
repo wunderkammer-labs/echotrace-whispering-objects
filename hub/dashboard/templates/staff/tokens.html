@@ -1,0 +1,142 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import button, data_table, dialog, field, icon, select, status_tag %}
+{% block title %}Tokens{% endblock %}
+{% block page %}
+{% set out_form = request.args.get("check-out", "") %}
+{% set in_form = request.args.get("check-in", "") %}
+{% set out_line = state["check-out"] if state else none %}
+{% set in_line = state["check-in"] if state else none %}
+{% set columns = [
+  {"label": "Token", "width": 84, "sortable": false},
+  {"label": "Status", "width": 132, "sortable": false},
+] %}
+{% if languages | length > 1 %}{% set columns = columns + [{"label": "Language", "width": 144, "sortable": false}] %}{% endif %}
+{% set columns = columns + [
+  {"label": "Journey", "width": 280, "sortable": false},
+  {"label": "Last seen", "width": 170, "sortable": false},
+] %}
+{% if battery_reported %}{% set columns = columns + [{"label": "Battery", "width": 140, "sortable": false}] %}{% endif %}
+{% set columns = columns + [{"label": "Actions", "width": 186, "sortable": false, "hidden": True}] %}
+<div class="page-head-row">
+<div class="page-header">
+<h1 class="page-title type-interface-display">Tokens</h1>
+<p class="page-description type-interface-body-large">Checked out: {{ counts.out }}&#160;&#160;&#160;•&#160;&#160;&#160;At the desk: {{ counts.desk }}&#160;&#160;&#160;•&#160;&#160;&#160;Lost: {{ counts.lost }}</p>
+</div>
+{{ button("Register a token", "secondary", href="/tokens/register") }}
+</div>
+<div class="token-forms">
+<section class="token-form" aria-labelledby="check-out-heading">
+<h2 class="token-form-heading type-interface-heading-2" id="check-out-heading">Check out</h2>
+<p class="token-form-lead type-interface-body">{% if closed %}The exhibit is closed. Open the exhibit to check out tokens.{% else %}Hand it to the visitor and set their language.{% endif %}</p>
+<form class="token-form-body" method="post" action="/tokens/check-out" data-token-form="check-out">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<div class="token-form-fields">
+{{ field("Token number", "check-out-number", suggested_out, placeholder="Token number", disabled=closed,
+  attrs={"data-token-number": "check-out", "autocomplete": "off"}) }}
+{{ select("Visitor language", "language", language_groups,
+  value=suggested_language or (languages[0].id if languages else None)) }}
+</div>
+<p class="field-helper type-interface-small token-form-line{% if out_line %} token-form-line-{{ out_line.tone }}{% endif %}" data-token-line="check-out" data-token-line-code="{{ out_line.code if out_line else '' }}"{% if not out_line %} hidden{% endif %}>
+<span class="icon field-helper-icon icon-circle-x" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>
+<span class="icon field-helper-icon icon-triangle" style="--icon: url({{ url_for('static', filename='icons/triangle-alert.svg') }})" aria-hidden="true"></span>
+<span data-token-line-text>{{ out_line.message if out_line else "" }}</span></p>
+{{ button("Check out", type="submit", disabled=closed or out_line is not none,
+  attrs={"data-token-submit": "check-out"}) }}
+</form>
+</section>
+<section class="token-form" aria-labelledby="check-in-heading">
+<h2 class="token-form-heading type-interface-heading-2" id="check-in-heading">Check in</h2>
+<p class="token-form-lead type-interface-body">Ends its journey so it's ready for the next visitor.</p>
+<form class="token-form-body" method="post" action="/tokens/check-in" data-token-form="check-in">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<div class="token-form-fields">
+{% set in_attrs = namespace(d={"data-token-number": "check-in", "autocomplete": "off"}) %}
+{% if out_line and out_line.code == "out" %}{% set _ = in_attrs.d.update({"data-token-catch": ""}) %}{% endif %}
+{{ field("Token number", "check-in-number",
+  in_form if in_line else (out_form if out_line and out_line.code == "out" else suggested_in),
+  placeholder="Token number", attrs=in_attrs.d) }}
+</div>
+<p class="field-helper type-interface-small token-form-line{% if in_line %} token-form-line-{{ in_line.tone }}{% endif %}" data-token-line="check-in" data-token-line-code="{{ in_line.code if in_line else '' }}"{% if not in_line %} hidden{% endif %}>
+<span class="icon field-helper-icon icon-circle-x" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>
+<span data-token-line-text>{{ in_line.message if in_line else "" }}</span></p>
+{{ button("Check in", type="submit", disabled=in_line is not none,
+  attrs={"data-token-submit": "check-in"}) }}
+</form>
+</section>
+</div>
+{% if rows %}
+<h2 class="token-section-heading type-interface-heading-2">All tokens</h2>
+{%- call data_table("token-table", "Tokens", columns,
+  total=rows | length, noun="tokens",
+  find={"label": "Find a token", "placeholder": "Token number"},
+  chips=[("all", "All", counts.all), ("attention", "Needs attention", counts.attention),
+         ("out", "Out", counts.out), ("desk", "At the desk", counts.desk),
+         ("lost", "Lost", counts.lost)]) %}
+{%- for row in rows %}
+<tr data-find="{{ row.number }}" data-chips="{% if row.attention %}attention {% endif %}{{ row.state }}">
+<td class="type-interface-heading-3">{{ row.number }}</td>
+<td class="type-interface-body">{{ row.status }}
+<div class="cell-sub type-interface-small">{{ row.status_sub }}</div></td>
+{% if languages | length > 1 %}
+<td class="type-interface-body">{% if row.language %}{{ row.language }}{% else %}<span class="table-dash">–</span>{% endif %}</td>
+{% endif %}
+<td class="type-interface-body">{{ row.journey[0] }}
+<div class="cell-sub type-interface-small">{{ row.journey[1] }}</div></td>
+<td class="type-interface-body">{% if row.last_seen_name %}{{ row.last_seen_name }}
+{%- if row.last_seen_chip %}<div class="cell-chip">{{ status_tag(row.last_seen_chip, "warning") }}</div>
+{%- elif row.last_seen_sub %}<div class="cell-sub type-interface-small">{{ row.last_seen_sub }}</div>{% endif %}
+{% else %}<span class="table-dash">–</span>{% endif %}</td>
+{% if battery_reported %}
+<td class="type-interface-body token-battery-cell">{% if row.battery %}{{ icon("battery-" ~ row.battery | lower | replace(" ", "-"), "icon token-battery-icon token-battery-" ~ row.battery | lower | replace(" ", "-")) }}{{ row.battery }}{% else %}<span class="table-dash">–</span>{% endif %}</td>
+{% endif %}
+<td class="token-actions-cell">
+<div class="token-actions">
+{%- if row.state in ("out", "lost") %}
+<form method="post" action="/tokens/check-in">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<input type="hidden" name="number" value="{{ row.number }}">
+{{ button("Check in", "secondary", type="submit") }}
+</form>
+{%- endif %}
+{%- if row.state == "desk" %}
+{{ button("Retire token", "secondary", type="button",
+  disabled=not can_retire, attrs={"data-retire": row.number}) }}
+{%- endif %}
+{%- if row.state in ("out", "lost") %}
+<div class="row-menu" data-menu>
+<button class="row-menu-button" type="button" aria-haspopup="true" aria-expanded="false"
+  aria-label="Actions for token {{ row.number }}" data-menu-button>{{ icon("ellipsis", "icon") }}</button>
+<div class="user-menu-panel row-menu-panel" hidden data-menu-panel>
+{%- if row.state == "out" %}
+<button class="user-menu-item" type="button" data-mark-lost="{{ row.number }}">
+<span class="type-interface-body">Mark lost</span></button>
+{%- endif %}
+<button class="user-menu-item" type="button" data-retire="{{ row.number }}"
+  {% if not can_retire %}disabled{% endif %}>
+<span class="type-interface-body">Retire token</span></button>
+</div>
+</div>
+{%- endif %}
+</div>
+</td>
+</tr>
+{%- endfor %}
+{%- endcall %}
+{% else %}
+<div class="token-empty">
+<p class="type-interface-body">No tokens yet. Register a token first.</p>
+</div>
+{% endif %}
+{% set lost_attrs = {"data-token-dialog": "mark-lost"} %}
+{% if open_lost %}{% set _ = lost_attrs.update({"data-open": ""}) %}{% endif %}
+{% call dialog("mark-lost-dialog", "Mark lost", "Its journey ends, and it isn't counted at the desk. If it turns up, check it in.",
+  "Mark lost", post_to="/tokens/mark-lost", csrf=account['csrf'],
+  attrs=lost_attrs) %}
+<input type="hidden" name="number" value="{{ open_lost }}" data-token-dialog-number>
+{% endcall %}
+{% call dialog("retire-dialog", "Retire token", "Retiring cannot be undone. The token stops at once and its past journeys stay in Reports.",
+  "Retire token", kind="danger", post_to="/tokens/retire", csrf=account['csrf'],
+  attrs={"data-token-dialog": "retire"}) %}
+<input type="hidden" name="number" value="" data-token-dialog-number>
+{% endcall %}
+{% endblock %}
