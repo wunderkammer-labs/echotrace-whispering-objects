@@ -175,6 +175,18 @@ def test_the_register_page_lists_the_beacons_heard_today(tmp_path: Path) -> None
     assert "BC:2C:1A:9F:04:6B" in page
 
 
+def test_recently_registered_says_so_when_none_are_registered_today(
+    tmp_path: Path,
+) -> None:
+    client = signed_in_client(tmp_path)
+    db = db_for(tmp_path)
+    db.execute("DELETE FROM activity_log WHERE kind='token_registered'")
+    db.commit()
+    page = client.get("/tokens/register").get_data(as_text=True)
+    assert "Recently registered" in page
+    assert "No tokens registered today." in page
+
+
 def test_registering_waits_for_a_tag_read_and_then_pairs_the_token(
     tmp_path: Path,
 ) -> None:

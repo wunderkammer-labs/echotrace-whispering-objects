@@ -22,8 +22,8 @@
 <p class="panel-list-empty type-interface-body" data-beacons-empty>No beacons heard yet.</p>
 {%- endfor %}
 </div>
-{% if recent %}
 <h2 class="token-section-heading type-interface-heading-2">Recently registered</h2>
+{% if recent %}
 <div class="panel-list recent-list">
 {%- for token in recent %}
 <div class="recent-row">
@@ -32,6 +32,10 @@
 </div>
 {%- endfor %}
 <p class="recent-foot type-interface-body">{{ recent | length }} registered this visit. They are on Tokens now, at the desk.</p>
+</div>
+{% else %}
+<div class="panel-list">
+<p class="panel-list-empty type-interface-body">No tokens registered today.</p>
 </div>
 {% endif %}
 <h2 class="token-section-heading type-interface-heading-2">Not listed?</h2>
