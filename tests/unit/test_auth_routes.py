@@ -174,7 +174,7 @@ def test_choosing_a_password_keeps_keep_me_logged_in(tmp_path: Path) -> None:
     assert "Max-Age" in response.headers["Set-Cookie"]
     persistent = db.execute(
         "SELECT persistent FROM staff_session WHERE account_id='account-1'"
-        " ORDER BY last_activity_ms DESC LIMIT 1"
+        " ORDER BY rowid DESC LIMIT 1"
     ).fetchone()[0]
     assert persistent == 1
 

@@ -85,6 +85,14 @@ const NEXT_PAGE = [["click", "#staff-accounts button:has-text('Next')"]];
 const PAGE_TWO_NOTE = "Only the top of the page down to the Staff accounts table is compared (y 0-790). The demo names rows 6 to 10, which are on page 1 and not drawn. Owen Brooks's login is the latest Monday at least two days back, so it reads \"Monday\" on Wednesday to Sunday and a date on Monday and Tuesday. The board draws the table footer line 1 px higher than Staff accounts / Deactivated account does for the same rows; the page follows the Deactivated account board, so the footer sits 1 px lower here. Museum settings, Hub settings and Logs are phase 11. The board shows the placeholder story name.";
 const ONLY_ADMINISTRATOR_NOTE = "The board shows Dana Reyes in the top bar, but Sam Okafor can only be the one active administrator if Dana is not one, so the capture is Sam viewing his own account and the top bar reads Sam Okafor. The board shows the placeholder story name.";
 const RESTORE_NOTE = "The board shows software version 2.1.0, drawn when the hub was 2.1.0; this hub is 2.0.0, so the fixture backup reads 2.0.0. Choosing a file sends it at once, so the setup fields behind the dialog are empty where the board shows them typed. The board places the dialog 11 px below the window's centre; the page centres it, as every other dialog does (accepted by the project lead, December 13, 2026).";
+const REGISTER_DIALOG = [["click", '[data-register-beacon="BC:2C:1A:9F:04:7E"]']];
+const MANUAL_DIALOG = [
+  ["click", "[data-register-manual]"],
+  ["fill", "#manual-dialog [name=beacon]", "BC:2C:1A:9F:05:3A"],
+];
+const TAG_READ = ["wait", 1600];
+const TYPE_OUT = (number) => [["fill", "[data-token-number=check-out]", number]];
+const TYPE_IN = (number) => [["fill", "[data-token-number=check-in]", number]];
 
 const BOARDS = [
   { id: 98545, scenario: "ready", path: "/" },
@@ -153,6 +161,32 @@ const BOARDS = [
   { id: 652010, scenario: "staff", path: "/system/accounts/sam.okafor", area: "menu", region: TOAST_CORNER, note: ADMIN_ONLY_NOTE },
   { id: 98780, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
   { id: 254153, scenario: "ready", path: "/", open_menu: true, area: "menu", region: MENU_STRIP },
+  { id: 143872, scenario: "tokens", path: "/tokens", area: "tokens" },
+  { id: 299697, scenario: "tokens", path: "/tokens", area: "tokens" },
+  { id: 145228, scenario: "tokens", path: "/tokens?check-out=07", area: "tokens", keep_focus: true },
+  { id: 300353, scenario: "tokens", path: "/tokens?check-out=07", area: "tokens", keep_focus: true },
+  { id: 619127, scenario: "tokens", path: "/tokens", area: "tokens", steps: TYPE_IN("15") },
+  { id: 621773, scenario: "tokens", path: "/tokens", area: "tokens", steps: TYPE_IN("15") },
+  { id: 617797, scenario: "tokens", path: "/tokens", area: "tokens", steps: TYPE_OUT("45") },
+  { id: 620443, scenario: "tokens", path: "/tokens", area: "tokens", steps: TYPE_OUT("45") },
+  { id: 618462, scenario: "tokens", path: "/tokens", area: "tokens", steps: TYPE_OUT("27") },
+  { id: 621108, scenario: "tokens", path: "/tokens", area: "tokens", steps: TYPE_OUT("27") },
+  { id: 144528, scenario: "tokens-staff", path: "/tokens", area: "tokens", steps: [["click", '[aria-label="Actions for token 05"]']] },
+  { id: 301019, scenario: "tokens-staff", path: "/tokens", area: "tokens", steps: [["click", '[aria-label="Actions for token 05"]']] },
+  { id: 644388, scenario: "tokens", path: "/tokens?mark-lost=07", area: "tokens" },
+  { id: 646665, scenario: "tokens", path: "/tokens?mark-lost=07", area: "tokens" },
+  { id: 645057, scenario: "tokens", path: "/tokens?mark-lost=07", area: "tokens", steps: [["submit", "#mark-lost-dialog button[value=confirm]"]] },
+  { id: 647334, scenario: "tokens", path: "/tokens?mark-lost=07", area: "tokens", steps: [["submit", "#mark-lost-dialog button[value=confirm]"]] },
+  { id: 645730, scenario: "tokens-closed", path: "/tokens", area: "tokens" },
+  { id: 648663, scenario: "tokens-closed", path: "/tokens", area: "tokens" },
+  { id: 652262, scenario: "tokens", path: "/tokens", area: "tokens" },
+  { id: 653183, scenario: "tokens", path: "/tokens", area: "tokens" },
+  { id: 588138, scenario: "tokens", path: "/tokens/register", area: "tokens" },
+  { id: 590517, scenario: "tokens", path: "/tokens/register", area: "tokens" },
+  { id: 588904, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...REGISTER_DIALOG, TAG_READ] },
+  { id: 591283, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...REGISTER_DIALOG, TAG_READ] },
+  { id: 589706, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...MANUAL_DIALOG, TAG_READ] },
+  { id: 592085, scenario: "tokens", path: "/tokens/register", area: "tokens", steps: [...MANUAL_DIALOG, TAG_READ] },
 ];
 
 const NOTES = {
@@ -162,6 +196,7 @@ const NOTES = {
   welcome: "The Open Exhibit button, stats and quick actions are phase 8; the demo shows the placeholder there, so the Start with your story note sits 248 px higher than on the board. Cropped and lined up, the note differs from the board only in letter smoothing (4,123 pixels).",
   system: "Only the top of the page down to the Staff accounts table is compared (y 0-790). Museum settings, Hub settings and Logs are phase 11, so their tabs are not shown yet. The board's sidebar shows the placeholder story name.",
   account: "The board's sidebar shows the placeholder story name.",
+  tokens: "The board's sidebar shows the placeholder story name. The chips beside the find field drift a little to the left, the same text-width difference as the tables toolbar, which the project lead accepted on December 13, 2026.",
   menu: "Only the menu strip (x 1168-1440, y 0-245, the button and the open panel) is compared; the body below is the phase 8 placeholder. The remaining pixels are letter edges and corner pixels, which the design renderer and Chromium draw differently.",
 };
 
@@ -171,6 +206,7 @@ async function act(page, [action, selector, value]) {
     await Promise.all([page.waitForNavigation(), page.setInputFiles(selector, value)]);
   }
   if (action === "click") await page.click(selector);
+  if (action === "wait") await page.waitForTimeout(selector);
   if (action === "submit") await Promise.all([page.waitForNavigation(), page.click(selector)]);
   await page.waitForLoadState("networkidle");
 }
@@ -186,7 +222,7 @@ async function capture(browser, board, entry) {
   await page.waitForLoadState("networkidle");
   for (const step of entry.steps ?? []) await act(page, step);
   if (entry.open_menu) await act(page, ["click", ".user-menu"]);
-  await page.evaluate(() => document.activeElement?.blur());
+  if (!entry.keep_focus) await page.evaluate(() => document.activeElement?.blur());
   await page.waitForTimeout(400);
   const image = PNG.sync.read(await page.screenshot());
   await context.close();
