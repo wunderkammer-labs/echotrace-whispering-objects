@@ -100,18 +100,26 @@ class Tokens:
         if row is None:
             raise TokenError(
                 "no_token",
-                f"There is no token {number.strip()}. Check the number on the token."
+                f"There's no token {number.strip()}. Check the number on the token."
                 " If it's new, register it first.",
             )
         return row
 
+    def _any(self, number: str) -> sqlite3.Row | None:
+        row: sqlite3.Row | None = self.db.execute(
+            "SELECT * FROM token WHERE number=?", (number.strip(),)
+        ).fetchone()
+        return row
+
     def check_out_errors(self, number: str) -> str | None:
-        row = self.find(number)
+        row = self._any(number)
         if row is None:
             return (
-                f"There is no token {number.strip()}. Check the number on the token."
+                f"There's no token {number.strip()}. Check the number on the token."
                 " If it's new, register it first."
             )
+        if row["state"] == "retired":
+            return f"Token {row['number']} is retired and can't be checked out."
         if row["reconcile"]:
             return (
                 f"Token {row['number']} was restored from backup. Check it in, mark it lost"
@@ -127,7 +135,18 @@ class Tokens:
         return None
 
     def check_out(self, number: str, language: str, operation: str, now: Moment) -> str:
-        row = self._needed(number)
+        row = self._any(number)
+        if row is None:
+            raise TokenError(
+                "no_token",
+                f"There's no token {number.strip()}. Check the number on the token."
+                " If it's new, register it first.",
+            )
+        if row["state"] == "retired":
+            raise TokenError(
+                "retired",
+                f"Token {row['number']} is retired and can't be checked out.",
+            )
         if row["reconcile"]:
             raise TokenError(
                 "reconcile",
@@ -310,6 +329,7 @@ class Tokens:
                     "last_seen_sort": -seen_age if seen_age is not None else None,
                     "last_seen_sub": seen_sub,
                     "last_seen_chip": chip,
+                    "battery": battery_word(token["battery"]),
                     "attention": attention,
                     "languages": published > 1,
                 }

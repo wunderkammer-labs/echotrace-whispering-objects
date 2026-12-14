@@ -4,7 +4,7 @@ import pytest
 
 from hub.services.exhibit import Exhibit
 from hub.services.pairing import ATTEMPT_MS, begin, expire, receive, tag_for
-from hub.services.sightings import record
+from hub.services.sightings import HubRadio, Sighting, record
 from hub.services.time import Moment
 from hub.services.tokens import TokenError, Tokens
 
@@ -65,9 +65,12 @@ def test_check_out_refuses_a_closed_exhibit_and_a_stray_token(gallery: sqlite3.C
         "The exhibit is closed. Open the exhibit to check out tokens."
     )
     assert tokens.check_out_errors("99") == (
-        "There is no token 99. Check the number on the token."
-        " If it's new, register it first."
+        "There's no token 99. Check the number on the token. If it's new, register it first."
     )
+    tokens.retire("08", "retire", THEN)
+    assert tokens.check_out_errors("08") == "Token 08 is retired and can't be checked out."
+    with pytest.raises(TokenError, match="retired"):
+        tokens.check_out("08", ids_fr(gallery), "take", THEN)
     Exhibit(gallery).open("open", THEN)
     tokens.check_out("07", ids_fr(gallery), "take", THEN)
     assert tokens.check_out_errors("07") == (
@@ -194,3 +197,17 @@ def test_a_sighting_is_kept_once_and_updated(gallery: sqlite3.Connection) -> Non
         "SELECT rssi,battery_mv,seen_wall_ms FROM beacon_sighting WHERE beacon_id='beacon-90'"
     ).fetchone()
     assert row[:] == (-70, 2600, THEN.wall_ms + 1_000)
+
+
+def test_rows_carry_the_battery_word_only_when_a_token_reports_one(
+    gallery: sqlite3.Connection,
+) -> None:
+    tokens = Tokens(gallery)
+    tokens.register("12", "beacon-12", "nfc-12", THEN)
+    tokens.register("13", "beacon-13", "nfc-13", THEN)
+    radio = HubRadio()
+    radio.observe(Sighting("beacon-12", -50, THEN.mono_ms, 2700))
+    tokens.absorb(radio, THEN)
+    words = {row["number"]: row["battery"] for row in tokens.rows(THEN)}
+    assert words["12"] == "Low"
+    assert words["13"] is None
