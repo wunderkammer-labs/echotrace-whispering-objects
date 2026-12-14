@@ -2,7 +2,7 @@
 
 # echotrace: Whispering Objects
 
-**Jump to:** [Features](#features) · [Visitor Experience](#visitor-experience) · [Learning Goals](#learning-goals) · [Hardware](#hardware-requirements) · [Rough cost](#rough-cost) · [Software](#software-requirements) · [Install Guide](#install-guide) · [Screenshots](#screenshots) · [Stories and Languages](#stories-and-languages) · [Accessibility](#accessibility) · [Reports and Privacy](#reports-and-privacy) · [Documentation](#documentation) · [Installation Problems](#common-installation-problems) · [Contributing](#contributing) · [License](#license)
+**Jump to:** [Features](#features) · [Visitor Experience](#visitor-experience) · [Learning Goals](#learning-goals) · [Hardware](#hardware-requirements) · [Rough cost](#rough-cost) · [Software](#software-requirements) · [Install Guide](#install-guide) · [Screenshots](#screenshots) · [Stories and Languages](#stories-and-languages) · [Accessibility](#accessibility) · [Reports and Privacy](#reports-and-privacy) · [Installation Problems](#common-installation-problems) · [Contributing](#contributing) · [License](#license)
 
 echotrace is an interactive storytelling installation for museums, galleries and cultural heritage sites. It turns gallery objects into whispering narrators. Each object holds one piece of a larger story and whispers it to visitors who come close. Visitors move from object to object to gather the pieces. When they have heard enough, a final object, the Mystery Object, gives them the conclusion.
 
@@ -147,7 +147,7 @@ These are supplier prices recorded on November 3, 2026, in US dollars. Prices an
 - **Each token:** about $21, a little less in quantity.
 - **Shared supplies:** a few dollars for packs of jumper wires and resistors. One pack of 25 resistors covers eight objects.
 
-These figures exclude shipping, taxes, tools, exhibit housings and mounts, token shells, the finished private listening hardware, cabling, printed cards, spares and replacement batteries. The full list, with links to each product, is in the [experience spec, section 11](docs/experience_design.md#11-hardware).
+These figures exclude shipping, taxes, tools, exhibit housings and mounts, token shells, the finished private listening hardware, cabling, printed cards, spares and replacement batteries.
 
 ## Software Requirements
 
@@ -157,7 +157,7 @@ These figures exclude shipping, taxes, tools, exhibit housings and mounts, token
 - **On visitors' phones:** nothing. Transcripts open in the phone's own browser from the QR code on the visitor card.
 - **Internet:** not needed while the exhibit runs. The hub uses it only to check for and download updates, and updates can be loaded from a file instead.
 
-For IT staff: the hub runs the dashboard, the coordination service, a SQLite database and the Mosquitto MQTT broker as system services. Messages between the hub and the objects are encrypted, and each object has its own credentials. Staff pages are served over HTTPS at `https://echotrace.local` using a certificate authority created for each installation. Visitor transcript pages are served over plain HTTP at `http://echotrace.local`, so visitors' phones need no certificate. Those pages hold only public story content. More detail is in [docs/architecture.md](docs/architecture.md) and [docs/deployment.md](docs/deployment.md).
+For IT staff: the hub runs the dashboard, the coordination service, a SQLite database and the Mosquitto MQTT broker as system services. Messages between the hub and the objects are encrypted, and each object has its own credentials. Staff pages are served over HTTPS at `https://echotrace.local` using a certificate authority created for each installation. Visitor transcript pages are served over plain HTTP at `http://echotrace.local`, so visitors' phones need no certificate. Those pages hold only public story content.
 
 ## Install Guide
 
@@ -274,8 +274,6 @@ The pin numbers below count the pins on the GPIO header. With the header at the 
 6. **Mount the sensor.** Fix the sensor at about chest height, angled slightly down, facing where visitors will stand. Keep its view clear for at least 3 or 4 metres: it measures the nearest surface in front of it, so a wall, door or chair in its path reads as a person standing there. If two objects are near each other, angle their sensors away from each other. Check that children and wheelchair users are inside its view.
 
 7. Place the computer, breadboard, amplifier and speaker in or near the object so the wires are not pulled tight, and leave space around the computer for air.
-
-The full wiring table, with the computer's internal pin names for IT staff, is in [docs/hardware_setup.md](docs/hardware_setup.md).
 
 **It worked if:** every wire matches the tables above and nothing is loose. You test the object from the dashboard in step 15.
 
@@ -636,19 +634,6 @@ Version 1's visitor support presets (such as "low vision" or "sensory-friendly")
 - Reports, the PDF report and the CSV data contain only these anonymous figures. Everyone with an account can see and export them.
 - All data stays on the hub, on the museum's network, unless someone downloads a report or a backup.
 
-## Documentation
-
-The current version 2 documents are:
-
-- **[Experience design spec](docs/experience_design.md)**: what echotrace does for visitors and staff, and why. Includes the full hardware list with prices.
-- **[Hardware setup](docs/hardware_setup.md)**: wiring for a whispering object and its configuration file.
-- **[Architecture](docs/architecture.md)**: how the hub, objects and dashboard fit together, for IT staff and developers.
-- **[Deployment](docs/deployment.md)**: how the software is laid out on the hub, for IT staff.
-- **[Developer guide](docs/developer_guide.md)**: setting up a development copy and running the simulator.
-- **[Contributing](CONTRIBUTING.md)**: how to report a problem or offer a change.
-
-Guides for writing a story, registering tokens, printing visitor cards and running the exhibit each day are **coming**.
-
 ## Common Installation Problems
 
 - **Imager does not list the microSD card.** Remove the card reader and connect it again. If the card still does not appear, try another USB port or another card reader.
@@ -665,8 +650,6 @@ Guides for writing a story, registering tokens, printing visitor cards and runni
 Bug reports, questions and ideas are welcome. Open an issue on the project's repository and describe what you saw, what you expected, and the steps that led to it. Screenshots help.
 
 If you would like to contribute code or documentation, please open an issue first and describe the change before you start work. echotrace is built to a written design and plan, so some changes may not fit, and there is no guarantee that a contribution will be used. Asking first avoids spending time on work that cannot be merged.
-
-The development setup, checks and rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

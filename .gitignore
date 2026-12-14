@@ -74,3 +74,10 @@ screenshot-home.png
 test-results/
 playwright-report/
 tests/visual/captures/
+
+# Private project documents, kept on the lead's computer only
+PRODUCT.md
+CONTRIBUTING.md
+docs/*
+!docs/images/
+!docs/design_tokens.json
