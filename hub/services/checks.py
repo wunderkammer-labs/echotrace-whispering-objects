@@ -14,7 +14,10 @@ class Checks:
         self.registry = registry
         self.hub_boot = registry.hub_boot
 
-    def new_check(self, object_id: str, purpose: str, now_ms: int, batch_id: str) -> str:
+    def new_check(
+        self, object_id: str, purpose: str, now_ms: int, batch_id: str,
+        *, deadline_ms: int | None = None,
+    ) -> str:
         with mutation(self.db):
             row = self.db.execute(
                 "SELECT s.* FROM object_node a JOIN node_state s ON s.node_id=a.node_id"
@@ -25,8 +28,10 @@ class Checks:
                 raise ValueError("Object has no responding node")
             self.db.execute(
                 "UPDATE object_check SET state='expired' WHERE object_id=? AND purpose=?"
-                " AND state IN ('pending','playing')",
-                (object_id, purpose),
+                " AND state IN ('pending','playing')"
+                " AND NOT EXISTS (SELECT 1 FROM routine_object r WHERE r.check_id=object_check.id)"
+                " AND ? IS NULL",
+                (object_id, purpose, deadline_ms),
             )
             check = str(uuid4())
             self.db.execute(
@@ -39,7 +44,7 @@ class Checks:
                     row["connection"],
                     batch_id,
                     purpose,
-                    now_ms + 10_000,
+                    now_ms + 10_000 if deadline_ms is None else deadline_ms,
                 ),
             )
             return check
@@ -52,14 +57,14 @@ class Checks:
                 "SELECT * FROM object_check WHERE id=? AND node_id=? AND scope=? AND hub_boot=?",
                 (check, message.producer, state["connection"], self.hub_boot),
             ).fetchone()
-            if row is None:
+            if row is None or state["object_id"] != row["object_id"]:
                 return False
             outcome = message.body.get("result")
             if row["state"] == "pending" and now_ms < row["deadline_ms"]:
                 allowed = (
                     ("ready", "failed") if row["purpose"] == "readiness" else ("playing", "failed")
                 )
-            elif row["state"] == "playing":
+            elif row["state"] == "playing" and now_ms < row["deadline_ms"] + PERMISSION_MS:
                 allowed = ("played", "failed")
             else:
                 return False

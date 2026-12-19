@@ -1,0 +1,67 @@
+{% from "staff/macros.html" import button, icon %}
+{% macro languages(label, name, choices, selected, follows=false) -%}
+<details class="report-menu" data-report-language="{{ name }}">
+<summary class="button button-secondary">{{ label }}{{ icon("chevron-down", "icon icon-16") }}</summary>
+<fieldset class="report-popover">
+<legend class="report-sr">Languages</legend>
+<label><input type="checkbox" data-report-all {% if not selected %}checked{% endif %}>{{ "Same as page" if follows else "All languages" }}</label>
+{% for id, language in choices.items() %}
+<label><input type="checkbox" value="{{ id }}" {% if id in selected or (not selected and not follows) %}checked{% endif %}>{{ language }}</label>
+{% endfor %}
+</fieldset>
+</details>
+{%- endmacro %}
+
+{% macro paging(table, prefix) -%}
+<div class="report-paging">
+<span>{% if table.total == 1 %}Showing 1 of 1{% elif table.total %}Showing {{ table.start }}–{{ table.end }} of {{ table.total }}{% else %}Showing 0 of 0{% endif %}</span>
+<div class="report-controls">
+{{ button("Previous", "secondary", disabled=table.page == 1, attrs={"data-param": prefix ~ "-page", "data-value": table.page - 1}) }}
+{{ button("Next", "secondary", disabled=table.end >= table.total, attrs={"data-param": prefix ~ "-page", "data-value": table.page + 1}) }}
+</div>
+</div>
+{%- endmacro %}
+
+{% macro chips(table, prefix) -%}
+<div class="report-chips">
+{% for key, label in table.chips.items() %}
+<button type="button" class="report-chip" aria-pressed="{{ 'true' if key == table.chip else 'false' }}" data-param="{{ prefix }}-chip" data-value="{{ key }}">{{ label }} <span>{{ table.counts[key] }}</span></button>
+{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro chart(title, description, rows, stacked=false, issues_href="") -%}
+<section class="report-panel">
+<h2 class="type-interface-heading-2">{{ title }}</h2>
+<p class="report-note">{{ description }}</p>
+{% if rows %}
+{% set maximum = (rows | map(attribute=1) | max) or 1 %}
+{% if stacked %}<div class="report-legend"><span>Finished</span><span>Did not finish</span></div>{% endif %}
+<div class="report-bars" style="--bar-count: {{ rows | length }}">
+{% for row in rows %}
+<div class="report-bar-column" {% if stacked %}tabindex="0" aria-label="{{ row[0] }}, {{ row[1] }} journeys, {{ row[2] }} finished, {{ row[3] }} did not finish"{% endif %}>
+<div class="report-bar-track">
+<div class="report-bar-stack" style="--bar-height: {{ row[1] * 100 / maximum }}%">
+<b>{{ row[1] }}</b>
+{% if stacked %}
+<span class="report-dnf" style="flex: {{ row[3] }}"></span><span class="report-finished" style="flex: {{ row[2] }}"></span>
+{% else %}
+<span class="report-finished"></span>
+{% endif %}
+</div>
+</div>
+<span class="report-bar-label">{{ row[0] }}</span>
+{% if stacked %}
+<div class="report-tooltip" aria-hidden="true">{{ row[0] }}<br>{{ row[1] }} journeys<br>{{ row[2] }} finished{% if row[2] + row[3] %} ({{ (100 * row[2] / (row[2] + row[3])) | round | int }}%){% endif %}<br>{{ row[3] }} did not finish</div>
+{% endif %}
+</div>
+{% endfor %}
+</div>
+{% endif %}
+{% if issues_href %}<a class="report-link report-issues-link" data-report-return href="{{ issues_href }}">See these issues</a>{% endif %}
+</section>
+{%- endmacro %}
+
+{% macro value(amount) -%}
+{% if amount is not none %}<span class="report-figure"><span class="report-meter" aria-hidden="true"><span style="width:{{ amount }}%"></span></span>{{ amount }}%</span>{% else %}–{% endif %}
+{%- endmacro %}

@@ -1,0 +1,20 @@
+{% extends "staff/auth.html" %}
+{% from "staff/macros.html" import field, button, form_message %}
+{% block title %}Make a recovery stick{% endblock %}
+{% block card %}
+<h1 class="auth-title type-interface-heading-2">Make a recovery stick</h1>
+<p class="auth-lede type-interface-body">A recovery stick helps a replacement hub keep your museum’s identity. Keep the stick and its passphrase somewhere safe.</p>
+<p>Plug a second empty FAT32 or exFAT USB stick into the hub.</p>
+{% if recovery_error %}{{ form_message(recovery_error) }}{% endif %}
+<form class="auth-form" action="/setup-recovery" method="post" data-usb-write>
+<input type="hidden" name="csrf" value="{{ account.csrf }}">
+{{ field("Passphrase", "passphrase", type="password", attrs={"autocomplete": "new-password", "required": "", "minlength": "10", "maxlength": "160"}) }}
+{{ field("Repeat passphrase", "repeat_passphrase", type="password", attrs={"autocomplete": "new-password", "required": "", "minlength": "10", "maxlength": "160"}) }}
+{{ button("Make recovery stick", type="submit") }}
+{{ button("Do this later", "ghost", type="submit", attrs={"name": "action", "value": "later", "formnovalidate": ""}) }}
+<p role="status" data-usb-progress hidden>Preparing the recovery stick…</p>
+</form>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/system.js') }}"></script>
+{% endblock %}

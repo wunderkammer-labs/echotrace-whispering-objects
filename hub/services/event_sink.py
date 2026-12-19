@@ -1,6 +1,7 @@
 import sqlite3
 
 from hub.db.store import mutation
+from hub.services.device_log import write as log_device
 from hub.services.playback_facts import (
     PLAY_STARTED,
     begin_playback,
@@ -100,6 +101,15 @@ class EventSink:
             self.db.execute(
                 "UPDATE node_state SET event_seq=? WHERE node_id=?",
                 (event.seq, event.producer),
+            )
+            log_device(
+                self.db,
+                event.producer,
+                "Information",
+                event.kind,
+                f"object {context['object_id']} journey {context['journey']}",
+                received,
+                node_id=event.producer,
             )
             return "accepted"
 

@@ -1,0 +1,18 @@
+{% from "staff/macros.html" import stat_cards %}
+<div class="page-header">
+<h1 class="page-title type-interface-display">Journey</h1>
+<p class="page-description">{{ summary.date }}, from {{ summary.time }}. {{ summary.language }}. Anonymous journey.</p>
+</div>
+{{ stat_cards(cards) }}
+<section class="report-section">
+<h2 class="type-interface-heading-2">In order</h2>
+<div class="report-table-wrap"><div class="report-table-scroll" data-report-scroll tabindex="0" role="region" aria-label="Journey events">
+<table class="report-table">
+<thead><tr><th scope="col">Stop</th><th scope="col">Time</th><th scope="col">What happened</th><th scope="col">Object</th><th scope="col">Since previous</th></tr></thead>
+<tbody>{% for row in stops %}
+<tr><td>{% if row.number == "–" %}–{% else %}<span class="report-stop">{{ row.number }}</span>{% endif %}</td><td>{{ row.time }}</td><td>{{ row.event }}</td><td>{{ row.object }}</td><td>{{ row.gap }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div></div>
+<p class="report-note" data-report-swipe hidden>Swipe the table sideways for every column.</p>
+</section>

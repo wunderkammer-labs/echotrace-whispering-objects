@@ -2,12 +2,14 @@
 {% from "staff/macros.html" import button, data_table, section_tabs, status_tag %}
 {% block title %}System{% endblock %}
 {% block page %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/system.css') }}">
 <div class="page-header">
 <h1 class="page-title type-interface-display">System</h1>
-<p class="page-description type-interface-body-large">The museum’s logo, staff accounts, settings, logs and the hub itself.</p>
+<p class="page-description type-interface-body-large">{% if staff_accounts is not none %}The museum’s logo, staff accounts, settings, logs and the hub itself.{% else %}The museum’s logo, settings, logs and the hub itself.{% endif %}</p>
 </div>
+{% set settings_sections = [("museum-settings", "Museum settings"), ("hub-settings", "Hub settings"), ("logs", "Logs")] %}
+{{ section_tabs(([("staff-accounts", "Staff accounts")] if staff_accounts is not none else []) + settings_sections) }}
 {% if staff_accounts is not none %}
-{{ section_tabs([("staff-accounts", "Staff accounts")]) }}
 <section class="system-section tab-section" id="staff-accounts" aria-labelledby="staff-accounts-heading">
 <div class="system-section-head">
 <h2 class="type-interface-heading-2" id="staff-accounts-heading">Staff accounts</h2>
@@ -32,4 +34,7 @@
 {%- endcall %}
 </section>
 {% endif %}
+{% include "staff/system_settings.html" %}
 {% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/setup.js') }}"></script><script type="module" src="{{ url_for('static', filename='js/system.js') }}"></script>{% endblock %}

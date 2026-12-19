@@ -137,3 +137,22 @@ CREATE TABLE publish_outbox (
     expires_mono_ms INTEGER NOT NULL
 ) STRICT;
 """
+
+OPERATING_INDICES = """
+CREATE INDEX report_events_by_story_kind_time ON report_event(story_id,kind,occurred_ms,id);
+CREATE INDEX journeys_by_conclusion ON journey(story_id,conclusion_ms)
+    WHERE conclusion_ms IS NOT NULL;
+"""
+
+WHISPER_UPDATES = """
+CREATE TABLE whisper_update (
+    object_id TEXT NOT NULL REFERENCES object(id) ON DELETE CASCADE,
+    saved_ms INTEGER NOT NULL,
+    PRIMARY KEY(object_id,saved_ms)
+) STRICT;
+INSERT OR IGNORE INTO whisper_update
+    SELECT o.id,a.occurred_ms FROM activity_log a
+    JOIN object o ON o.id=json_extract(a.details,'$.object')
+    WHERE a.kind='object_content_saved' AND json_extract(a.details,'$.purpose')='whisper'
+      AND json_extract(a.details,'$.recording_changed')=1;
+"""

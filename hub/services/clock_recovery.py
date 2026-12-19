@@ -7,10 +7,9 @@ from hub.services.clock_state import mark_confirmed
 from hub.services.exhibit import Exhibit
 from hub.services.time import Moment
 from shared.mqtt_topics import fields, integer
+from shared.recover import MAX_UTC_MS, MIN_UTC_MS
 
 CLOCK_REQUEST_MS = 30_000
-MIN_UTC_MS = 946_684_800_000
-MAX_UTC_MS = 4_102_444_800_000
 
 
 class ClockRecovery:

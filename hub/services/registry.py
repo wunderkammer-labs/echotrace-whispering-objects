@@ -5,10 +5,18 @@ from hub.db.store import mutation
 from hub.services.settings import object_settings
 from hub.services.time import Moment
 from hub.services.visits import installation
-from shared.mqtt_topics import Envelope, Scope, identifier, integer, named, negotiate
+from shared.mqtt_topics import (
+    LEASE_MS,
+    ROLES,
+    Envelope,
+    Scope,
+    identifier,
+    integer,
+    named,
+    negotiate,
+)
 
 READY_MS = 120_000
-LEASE_MS = 5_000
 EARLY_MS = 500
 FAULTS = {"none", "audio", "reader", "storage", "sensor", "settings", "unsupported"}
 
@@ -32,6 +40,16 @@ class Registry:
             ).fetchone()
             if node is None:
                 raise ValueError("Node is unavailable")
+            declared = request.body.get("role", "whisper")
+            if not isinstance(declared, str) or declared not in ROLES:
+                raise ValueError("Unknown node role")
+            assigned = self.db.execute(
+                "SELECT o.role FROM object_node a JOIN object o ON o.id=a.object_id"
+                " WHERE a.node_id=? AND o.removed_ms IS NULL",
+                (request.producer,),
+            ).fetchone()
+            if assigned is not None and declared != assigned["role"]:
+                raise ValueError("Node role does not match its assignment")
             scope = Scope(installation(self.db)["recovery_id"], connection, self.hub_boot)
             current = self.db.execute(
                 "SELECT boot,connection,hub_boot,hello_seq FROM node_state WHERE node_id=?",
@@ -50,6 +68,11 @@ class Registry:
                 and request.seq <= current["hello_seq"]
             ):
                 raise ValueError("Stale hello sequence")
+            if assigned is not None and assigned["role"] == "mystery":
+                self.db.execute(
+                    "UPDATE placement_fact SET removed_ms=? WHERE node_id=? AND removed_ms IS NULL",
+                    (now.wall_ms, request.producer),
+                )
             self.db.execute("DELETE FROM node_state WHERE node_id=?", (request.producer,))
             self.db.execute(
                 """
@@ -120,8 +143,8 @@ class Registry:
             return body
         object_id = str(object_row["id"])
         body["object"] = object_id
-        body["settings"] = asdict(object_settings(self.db, object_id))
         mystery = object_row["role"] == "mystery"
+        body["settings"] = asdict(object_settings(self.db, object_id, mystery))
         body["manifest"] = [
             dict(row)
             for row in self.db.execute(
@@ -129,11 +152,14 @@ class Registry:
             SELECT c.id,c.object_id,c.language_id,c.purpose,c.audio_digest,c.murmur_digest
             FROM content_revision c JOIN language l ON l.id=c.language_id AND l.published=1
             JOIN object o ON o.id=c.object_id AND o.removed_ms IS NULL
-            WHERE c.story_id=? AND c.current=1 AND
+            WHERE c.story_id=? AND (c.current=1 OR EXISTS (
+                SELECT 1 FROM placement_fact f WHERE f.selected_revision_id=c.id
+                AND f.removed_ms IS NULL AND f.node_id=?
+            )) AND
                 ((c.object_id=? AND c.purpose!='prompt') OR (? AND c.purpose='prompt'))
             ORDER BY c.id
             """,
-                (current["story_id"], object_id, mystery),
+                (current["story_id"], node, object_id, mystery),
             )
         ]
         if admitting:
@@ -197,15 +223,15 @@ class Registry:
             ),
         )
 
-    def ready(self, node: str, now_ms: int) -> bool:
+    def ready(self, node: str, now_ms: int, *, require_settings: bool = True) -> bool:
         row = self.db.execute(
             """
             SELECT 1 FROM node_state s JOIN node n ON n.id=s.node_id AND n.revoked=0
             JOIN installation i ON i.id=1
             WHERE s.node_id=? AND s.hub_boot=? AND s.seen_mono_ms>? AND s.seen_mono_ms<=?
-            AND s.settings_epoch=i.settings_epoch AND coalesce(s.fault,'none')='none'
+            AND (?=0 OR s.settings_epoch=i.settings_epoch) AND coalesce(s.fault,'none')='none'
             """,
-            (node, self.hub_boot, now_ms - READY_MS, now_ms),
+            (node, self.hub_boot, now_ms - READY_MS, now_ms, require_settings),
         ).fetchone()
         return row is not None
 
@@ -221,9 +247,13 @@ class Registry:
                 """
                 SELECT 1 FROM object_check WHERE id=? AND node_id=? AND hub_boot=?
                 AND scope=? AND purpose='audible'
-                AND (state='playing' OR (state='pending' AND deadline_ms>?))
+                AND ((state='playing' AND deadline_ms+?>?)
+                     OR (state='pending' AND deadline_ms>?))
                 """,
-                (check_id, request.producer, self.hub_boot, state["connection"], now.mono_ms),
+                (
+                    check_id, request.producer, self.hub_boot, state["connection"],
+                    LEASE_MS, now.mono_ms, now.mono_ms,
+                ),
             ).fetchone()
             if permitted is None:
                 return None
@@ -247,6 +277,11 @@ class Registry:
         with mutation(self.db):
             if check is not None:
                 result["check_id"] = check
+                self.db.execute(
+                    "UPDATE object_check SET deadline_ms=max(deadline_ms,?)"
+                    " WHERE id=? AND state='playing'",
+                    (started, check),
+                )
             else:
                 prior_start, prior_end = state["permit_from_ms"], state["permit_until_ms"]
                 if state["permit_gate"] == current["gate_rev"] and prior_end is not None:

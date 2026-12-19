@@ -1,0 +1,107 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import button, field, select, visitor_card, icon %}
+{% block title %}Visitor Cards{% endblock %}
+{% block head %}<style>{{ font_faces_css | safe }}</style>{% endblock %}
+{% block page %}
+<div class="vc-page" data-csrf="{{ account['csrf'] }}" data-settings-version="{{ settings_receipt }}" data-open-menu="{{ 'true' if open_print_menu else 'false' }}">
+<div class="page-head-row">
+<div class="page-header">
+<h1 class="page-title type-interface-display">Visitor Cards</h1>
+<p class="page-description type-interface-body-large">Printed cards at each object. Visitors scan one to read along on their own phone.</p>
+</div>
+<div class="vc-print">
+<button class="button button-secondary type-interface-body-strong vc-print-trigger" type="button" data-vc-print-button aria-haspopup="true" aria-expanded="false" aria-controls="vc-print-menu">Print cards{{ icon("chevron-down", "icon vc-print-chevron") }}</button>
+<div class="vc-print-menu" id="vc-print-menu" role="menu" aria-label="Print cards" hidden>
+<a class="vc-print-item type-interface-body" role="menuitem" href="/visitor-cards/print?scope=this&amp;card={{ selected.object_id }}">{{ icon("printer", "icon vc-print-icon") }}Print this card</a>
+<a class="vc-print-item type-interface-body" role="menuitem" href="/visitor-cards/print?scope=all">{{ icon("printer", "icon vc-print-icon") }}Print all cards</a>
+{% if changed_count %}
+<a class="vc-print-item type-interface-body" role="menuitem" href="/visitor-cards/print?scope=changed">{{ icon("printer", "icon vc-print-icon") }}Print new and changed cards ({{ changed_count }})</a>
+{% endif %}
+</div>
+</div>
+</div>
+<section class="vc-finder" aria-label="Find a card">
+{{ select("Find a card", "card", [("", card_options)], value=selected.object_id, find="Find a card", noun=("card", "cards"), finder=True, attrs={"data-vc-finder": "", "data-total": total}) }}
+<div class="vc-steps">
+{% if prev_id %}
+<a class="button button-secondary type-interface-body-strong" href="/visitor-cards?card={{ prev_id }}">Previous</a>
+{% else %}
+<button class="button button-secondary type-interface-body-strong" type="button" disabled>Previous</button>
+{% endif %}
+<p class="vc-position type-interface-body">Card {{ position }} of {{ total }}</p>
+{% if next_id %}
+<a class="button button-secondary type-interface-body-strong" href="/visitor-cards?card={{ next_id }}">Next</a>
+{% else %}
+<button class="button button-secondary type-interface-body-strong" type="button" disabled>Next</button>
+{% endif %}
+</div>
+</section>
+<div class="vc-layout">
+<section class="vc-editor" aria-labelledby="vc-this-card">
+<h2 class="vc-section-heading type-interface-heading-2" id="vc-this-card">This card</h2>
+<div class="vc-facts">
+<div class="vc-fact">
+<p class="vc-fact-label type-interface-body-strong">Object name</p>
+<p class="vc-fact-value type-interface-body">{{ selected.name }}</p>
+</div>
+<div class="vc-fact">
+<p class="vc-fact-label type-interface-body-strong">Location</p>
+<p class="vc-fact-value type-interface-body">{{ selected.location }}</p>
+</div>
+</div>
+<a class="text-link vc-object-link type-interface-body-strong" href="/story/objects/{{ selected.object_id }}">Edit on the object page</a>
+<hr class="vc-rule">
+<div class="field">
+<div class="vc-heading-row">
+<label class="field-label type-interface-body-strong" for="vc-heading">Heading</label>
+{% if selected.edited %}
+<button class="link-button vc-default-heading type-interface-body-strong" type="button" data-vc-default-heading="{{ selected.object_id }}">Use default text</button>
+{% endif %}
+</div>
+<input class="field-input type-interface-body" id="vc-heading" type="text" value="{{ selected.heading }}"
+  data-vc-heading="{{ selected.object_id }}" data-version="{{ selected.fingerprint }}" data-vc-default-heading="{{ selected.default_heading }}"
+  data-vc-default-note="{{ "The Mystery Object's default heading." if selected.role == "mystery" else "The default heading, used on every card." }}"
+  data-vc-limit="{{ heading_limit }}" autocomplete="off" spellcheck="false">
+<p class="field-helper type-interface-small" data-vc-counter aria-live="polite"><span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" hidden aria-hidden="true"></span><span data-vc-counter-text></span></p>
+</div>
+<hr class="vc-rule">
+<h2 class="vc-section-heading type-interface-heading-2">All cards</h2>
+{% if selected.language_tag.lower().split('-')[0] != 'en' %}
+<form data-vc-language-copy>
+<input type="hidden" name="language_id" value="{{ card_language }}">
+{{ field("Whisper card heading", "whisper_heading", value=card_copy.whisper) }}
+{{ field("Mystery Object card heading", "mystery_heading", value=card_copy.mystery) }}
+{{ field("Wi-Fi instructions", "wifi_instructions", value=card_copy.wifi,
+  hint="Write the instructions in the card language. Include {wifi} where the network name belongs.") }}
+{{ button("Save card text", type="submit") }}
+</form>
+{% endif %}
+{% if not selected.wifi_instructions or not selected.default_heading %}
+<p class="type-interface-small" data-vc-copy-missing>Add the card headings and Wi-Fi instructions before printing.</p>
+{% endif %}
+<div data-vc-settings>
+{{ select("Template", "template", [("", [{"value": "A", "label": "A · Side by side"}, {"value": "B", "label": "B · Logo on top"}, {"value": "C", "label": "C · Upright"}])], value=template) }}
+{{ select("Card language", "language_id", [("", language_options)], value=card_language or default_card_language) }}
+</div>
+<div class="vc-logo-row">
+<p class="vc-fact-label type-interface-body-strong">Logo</p>
+<div class="vc-logo-state">
+{% if logo_digest %}
+<img class="vc-logo" src="/assets/{{ logo_digest }}" alt="Museum logo">
+{% else %}
+<p class="vc-fact-value type-interface-body">echotrace logo (none uploaded)</p>
+{% endif %}
+<a class="text-link vc-logo-change type-interface-body-strong" href="/system">Change in System</a>
+</div>
+</div>
+</section>
+<section class="vc-preview" aria-labelledby="vc-preview-heading">
+<h2 class="vc-section-heading type-interface-heading-2" id="vc-preview-heading">Preview</h2>
+<div class="vc-preview-card" data-vc-preview data-template="{{ template }}" role="group"
+     aria-label="Printed card" tabindex="0">
+{{ visitor_card(selected, template, qr_png, wifi_name, logo_digest, story_name) }}
+</div>
+</section>
+</div>
+</div>
+{% endblock %}

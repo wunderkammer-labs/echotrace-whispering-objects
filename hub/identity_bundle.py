@@ -54,7 +54,12 @@ def age(args: Sequence[str], passphrase: str, confirmations: int) -> bytes:
             stderr=subprocess.PIPE,
         )
         os.write(master, (passphrase + "\n").encode() * confirmations)
-        output, error = process.communicate(timeout=20)
+        try:
+            output, error = process.communicate(timeout=20)
+        except subprocess.TimeoutExpired as exc:
+            process.kill()
+            process.communicate()
+            raise BundleError("The recovery bundle took too long to prepare.") from exc
     finally:
         os.close(master)
         os.close(slave)
@@ -144,6 +149,8 @@ def create(
     output: Path,
     passphrase: str,
     created_ms: int | None = None,
+    *,
+    authorized_keys: Path | None = None,
 ) -> dict[str, object]:
     files: dict[str, bytes] = {}
     for path in sorted(identity.rglob("*")):
@@ -151,6 +158,8 @@ def create(
             raise BundleError("Trust material must not contain links")
         if path.is_file():
             files[f"{ROOT}/{path.relative_to(identity).as_posix()}"] = path.read_bytes()
+    if authorized_keys is not None and authorized_keys.is_file():
+        files[f"{ROOT}/recovery-authorized-keys"] = authorized_keys.read_bytes()
     moment = int(time() * 1000) if created_ms is None else created_ms
     sealed = manifest(files, nodes, revoked, moment)
     encrypted = encrypt(archive(files, sealed), passphrase)
@@ -180,7 +189,7 @@ def read(path: Path, passphrase: str) -> tuple[dict[str, object], dict[str, byte
         if len(members) > MAX_ENTRIES + 1 or any(not member.isfile() for member in members):
             raise BundleError("Bundle holds unexpected entries")
         selected = {member.name: member for member in members}
-        if "manifest.json" not in selected:
+        if len(selected) != len(members) or "manifest.json" not in selected:
             raise BundleError("Bundle has no manifest")
         handle = tar.extractfile(selected["manifest.json"])
         if handle is None:

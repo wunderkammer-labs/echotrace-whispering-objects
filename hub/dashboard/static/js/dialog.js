@@ -6,4 +6,7 @@ for (const opener of document.querySelectorAll("[data-dialog]")) {
   });
 }
 
+for (const closer of document.querySelectorAll("[data-dialog-close]")) {
+  closer.addEventListener("click", () => closer.closest("dialog").close());
+}
 for (const dialog of document.querySelectorAll("dialog[data-open]")) dialog.showModal();

@@ -271,7 +271,10 @@ def set_role(
             "UPDATE staff_account SET role=?, revision=revision+1 WHERE id=?",
             (role, account_id),
         )
-        log_activity(db, wall_ms, "role_changed", {"account": account_id}, actor_id=actor_id)
+        log_activity(
+            db, wall_ms, "role_changed",
+            {"account": account_id, "old": row["role"], "new": role}, actor_id=actor_id,
+        )
 
 
 def keep_last_administrator(
@@ -316,7 +319,10 @@ def regenerate_username(
         raise AccountError("This account no longer exists.")
     username = unique_username(db, row["full_name"], exclude_id=account_id)
     db.execute("UPDATE staff_account SET username=? WHERE id=?", (username, account_id))
-    log_activity(db, wall_ms, "username_regenerated", {"account": account_id}, actor_id=actor_id)
+    log_activity(
+        db, wall_ms, "username_regenerated",
+        {"account": account_id, "old": row["username"], "new": username}, actor_id=actor_id,
+    )
     return username
 
 

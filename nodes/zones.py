@@ -196,8 +196,7 @@ class ZoneModel:
             if keeps:
                 self.exit_since = None
                 self.held_since = now_ms
-                if self._listen_ready(distance, strongest, now_ms):
-                    return self.zone
+                self._listen_ready(distance, strongest, now_ms)
                 return self.zone
             if self._exit_elapsed(now_ms, EXIT_MS):
                 self.zone = self._lower_zone(distance, strongest)

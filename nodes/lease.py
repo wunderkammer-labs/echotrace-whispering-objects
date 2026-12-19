@@ -1,9 +1,7 @@
 from dataclasses import dataclass
 from uuid import uuid4
 
-from shared.mqtt_topics import Scope, identifier, integer
-
-LEASE_MS = 5000
+from shared.mqtt_topics import LEASE_MS, Scope, identifier, integer
 
 
 @dataclass(frozen=True)

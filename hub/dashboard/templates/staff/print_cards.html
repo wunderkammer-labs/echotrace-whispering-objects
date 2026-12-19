@@ -1,0 +1,26 @@
+{% from "staff/macros.html" import visitor_card %}
+<!doctype html>
+<html lang="en" data-staff-theme="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visitor cards</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/visitor-cards.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cards-print.css') }}">
+<style>{{ font_faces_css | safe }}
+@page { size: {{ paper }};{% if paper == 'A4' and template == 'C' %} margin-inline: 0.125in;{% endif %} }</style>
+</head>
+<body class="sheet sheet-{{ template }}">
+<button class="sheet-print" type="button" data-sheet-print data-job="{{ job }}" data-csrf="{{ account['csrf'] }}">Print now</button>
+{% for pair in cards | batch(2) %}
+<div class="sheet-page">
+{% for card in pair %}
+{{ visitor_card(card, template, qr_pngs[card.public_id], wifi_name, logo_digest, story_name) }}
+{% endfor %}
+</div>
+{% endfor %}
+<p role="status" data-print-status></p>
+<script src="{{ url_for('static', filename='js/cards-print.js') }}"></script>
+</body>
+</html>

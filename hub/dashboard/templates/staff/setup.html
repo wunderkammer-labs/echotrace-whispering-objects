@@ -3,6 +3,22 @@
 {% block title %}Set up this hub{% endblock %}
 {% block card %}
 <h1 class="auth-title type-interface-heading-2">Set up this hub</h1>
+{% if certificate_configured %}
+<section aria-labelledby="staff-certificate-heading">
+<h2 id="staff-certificate-heading" class="type-interface-heading-3">Staff certificate</h2>
+{% if certificate_ready %}
+<p class="auth-note">The certificate stick is ready. Compare its fingerprint before trusting the certificate on each staff device.</p>
+{% else %}
+<p class="auth-note">Plug an empty FAT32 or exFAT USB stick into the hub.</p>
+{% if certificate_error %}{{ form_message(certificate_error) }}{% endif %}
+<form class="auth-form" action="/setup/certificate" method="post" data-usb-write>
+<input type="hidden" name="csrf" value="{{ csrf_token }}">
+{{ button("Retry", "secondary", type="submit") }}
+<p role="status" data-usb-progress hidden>Writing the staff certificate…</p>
+</form>
+{% endif %}
+</section>
+{% endif %}
 <p class="auth-lede type-interface-body">Create the administrator account.</p>
 <form class="auth-form" method="post" action="/setup">
 <input type="hidden" name="csrf" value="{{ csrf_token }}">
@@ -33,17 +49,19 @@
 {% call dialog("restore-dialog", "Restore this backup?",
   "Restoring puts everything from this backup on this hub: the story, the objects, the tokens and the staff accounts. The hub restarts, then you log in with an account from the backup.",
   "Restore", "danger", post_to="/setup/restore/confirm", csrf=csrf_token, attrs={"data-open": ""}) %}
+<input type="hidden" name="ticket" value="{{ facts.ticket }}">
 <dl class="restore-facts">
 <dt class="type-interface-body">Story</dt>
 <dd class="type-interface-body">{{ facts.story }}</dd>
 <dt class="type-interface-body">Backup made</dt>
 <dd class="type-interface-body">{{ facts.made }}</dd>
 <dt class="type-interface-body">Software version</dt>
-<dd class="type-interface-body">{{ facts.version }}</dd>
+<dd class="type-interface-body">{{ facts.version_label or facts.version }}</dd>
 </dl>
 {% endcall %}
 {% endif %}
 {% endblock %}
 {% block scripts %}
 <script type="module" src="{{ url_for('static', filename='js/setup.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/system.js') }}"></script>
 {% endblock %}

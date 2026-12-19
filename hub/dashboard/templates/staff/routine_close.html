@@ -1,0 +1,63 @@
+{% from "staff/macros.html" import button, icon, stat_cards %}
+{% from "staff/routine_shared.html" import part, footer %}
+{% if not open %}
+<section class="routine-closed" aria-labelledby="routine-already-closed">
+<div><h2 class="type-interface-heading-3" id="routine-already-closed">The exhibit is already closed</h2>
+<p class="type-interface-body">Objects are silent and nothing is logged until it opens again.</p></div>
+{{ button("Go to Open Exhibit", "secondary", href="/routines/open-exhibit") }}
+</section>
+{% else %}
+{% set complete = view and view.complete %}
+<section class="routine-part" aria-labelledby="count-tokens-heading">
+{{ part(1, "count-tokens-heading", "Count the tokens", counting) }}
+{{ stat_cards(counts, {"class": "routine-count-cards"}) }}
+{% if complete %}
+{% if seen %}
+<h3 class="type-interface-heading-2 routine-list-heading">Seen in the gallery now</h3>
+<div class="routine-list" data-routine-list>
+<table class="routine-seen-table">
+<thead><tr><th class="type-interface-label" scope="col">Token</th><th class="type-interface-label" scope="col">Last seen near</th><th class="type-interface-label" scope="col">When</th></tr></thead>
+<tbody>
+{% for row in seen %}
+<tr class="type-interface-body" data-routine-item{% if loop.index0 >= 10 %} hidden{% endif %}><th class="type-interface-heading-3" scope="row">{{ row.number }}</th><td>{{ row.object_name }}</td><td>Just now</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{{ footer(seen | length) }}
+</div>
+{% endif %}
+{% if lost %}
+<p class="routine-gallery-info type-interface-body">{% if lost | length == 1 %}Token {{ lost[0].number }} has not come back and is not being seen. Closing marks it lost and checks in the rest.{% elif lost | length == 2 %}Tokens {{ lost[0].number }} and {{ lost[1].number }} have not come back and are not being seen. Closing marks them lost and checks in the rest.{% else %}Tokens {{ lost[:-1] | map(attribute='number') | join(', ') }} and {{ lost[-1].number }} have not come back and are not being seen. Closing marks them lost and checks in the rest.{% endif %}</p>
+{% endif %}
+{% if unavailable %}<p class="routine-gallery-info type-interface-body" data-gallery-coverage>{{ unavailable }}</p>{% endif %}
+{% else %}
+<div class="routine-list routine-listening">{{ icon("spinner", "icon content-spinner") }}<p class="type-interface-body">Listening for tokens still in the gallery…</p></div>
+{% endif %}
+</section>
+<section class="routine-part" aria-labelledby="close-snapshot-heading">
+{{ part(2, "close-snapshot-heading", "Today’s snapshot", "Today only. Reports keeps the running totals.") }}
+{{ stat_cards(cards) }}
+<div class="routine-snapshot">
+<div class="routine-report-block">
+<h3 class="type-interface-heading-2">Objects</h3>
+<p class="type-interface-body">Which whispers reached the most journeys today.</p>
+<dl class="type-interface-body"><div><dt>Most heard</dt><dd>{{ most }}</dd></div><div><dt>Least heard</dt><dd>{{ least }}</dd></div></dl>
+</div>
+<div class="routine-report-block">
+<h3 class="type-interface-heading-2">Issues</h3>
+<p class="type-interface-body">Everything raised today, and whether it was fixed.</p>
+<dl class="type-interface-body"><div><dt>Raised</dt><dd>{{ raised }}</dd></div><div><dt>Resolved</dt><dd>{{ resolved }}</dd></div></dl>
+</div>
+</div>
+</section>
+<section class="routine-final" aria-labelledby="close-final-heading">
+{{ part(3, "close-final-heading", "Close the exhibit") }}
+<div class="routine-final-row">
+<div>
+<h3 class="type-interface-heading-3">{{ "Close for the day" if complete else "Waiting for the gallery check" }}</h3>
+<p class="type-interface-body">{% if complete %}Every token is checked in and the exhibit is Closed. Objects stay silent and nothing is logged until Open Exhibit.{% else %}Closing is available once the check finishes.{% endif %}</p>
+</div>
+{{ button("Close Exhibit", type="button", disabled=not proof, attrs={"data-routine-confirm": ""}) }}
+</div>
+</section>
+{% endif %}

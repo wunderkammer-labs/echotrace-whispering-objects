@@ -63,7 +63,9 @@ function setUp(table) {
     });
     if (range) {
       range.textContent = matching.length
-        ? `Showing ${first + 1}–${first + shown.size} of ${matching.length}`
+        ? matching.length === 1
+          ? "Showing 1 of 1"
+          : `Showing ${first + 1}–${first + shown.size} of ${matching.length}`
         : "Showing 0 of 0";
       previous.disabled = state.page === 0;
       next.disabled = state.page >= pages - 1;

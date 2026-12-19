@@ -11,11 +11,15 @@ def temperature_mc(path: Path = THERMAL) -> int | None:
         return None
 
 
-def fault(*, audio: bool, sensor: bool, storage_free: int) -> str:
+def fault(
+    *, audio: bool, sensor: bool, storage_free: int, reader: bool = False
+) -> str:
     if storage_free < 0:
         return "storage"
     if audio:
         return "audio"
     if sensor:
         return "sensor"
+    if reader:
+        return "reader"
     return "none"

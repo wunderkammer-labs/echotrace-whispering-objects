@@ -15,6 +15,7 @@ STORAGE_FULL_PERCENT = 85
 DISPLAY = {
     "hub_unreachable": "the hub cannot reach the objects",
     "not_responding": "{name} is silent",
+    "unassigned": "{name} has no node",
     "missing_content": "{name} is missing a file",
     "battery_low": "Token {number} battery {level}",
     "token_unseen": "Token {number} has not been seen for hours",
@@ -23,9 +24,12 @@ DISPLAY = {
     "storage_full": "hub storage is nearly full",
     "clock_unconfirmed": "the hub clock needs checking",
     "certificate_expiring": "a hub certificate expires soon",
+    "recovery_stick_missing": "the hub needs a recovery stick",
+    "recovery_stick_stale": "the recovery stick needs updating",
+    "backup_due": "a backup is due",
+    "software_update_available": "a software update is available",
+    "device_log_limit": "today’s device log has reached its limit",
 }
-
-DECLARED_LEVELS = {"missing_content": "fix_now"}
 
 LEVEL_ORDER = "CASE level WHEN 'fix_now' THEN 0 WHEN 'check_today' THEN 1 ELSE 2 END"
 
@@ -51,7 +55,7 @@ class Badge:
     count: int
 
 
-def open_issues(db: sqlite3.Connection) -> list[Issue]:
+def open_issues(db: sqlite3.Connection, *, limit: int = -1, offset: int = 0) -> list[Issue]:
     rows = db.execute(
         f"""
         SELECT a.key AS key,f.kind,f.level,f.raised_ms,f.subject,f.object_id,
@@ -62,7 +66,8 @@ def open_issues(db: sqlite3.Connection) -> list[Issue]:
         LEFT JOIN token t ON t.id=CASE WHEN f.subject='token'
              THEN substr(a.key,instr(a.key,'/')+1) END
         ORDER BY {LEVEL_ORDER},f.raised_ms,a.key
-        """
+        LIMIT ? OFFSET ?
+        """, (limit, offset),
     ).fetchall()
     return [
         Issue(
@@ -80,6 +85,13 @@ def open_issues(db: sqlite3.Connection) -> list[Issue]:
     ]
 
 
+def issue_totals(db: sqlite3.Connection) -> dict[str, int]:
+    return dict(db.execute(
+        "SELECT f.level,count(*) FROM active_issue a JOIN issue_fact f ON f.id=a.fact_id"
+        " GROUP BY f.level"
+    ).fetchall())
+
+
 def issue_text(issue: Issue) -> str:
     template = DISPLAY[issue.kind]
     if issue.kind == "battery_low":
@@ -93,15 +105,22 @@ def _count(n: int) -> str:
 
 
 def badge(db: sqlite3.Connection, now: Moment, *, tablet: bool = False) -> Badge:
-    state = installation(db)
-    counted = [issue for issue in open_issues(db) if issue.level != "reminder"]
+    return badge_for(db, bool(installation(db)["is_open"]), issue_totals(db), tablet=tablet)
+
+
+def badge_for(
+    db: sqlite3.Connection, opened: bool, totals: dict[str, int], *, tablet: bool = False,
+) -> Badge:
+    counted = totals.get("fix_now", 0) + totals.get("check_today", 0)
     if not counted:
-        return Badge(bool(state["is_open"]), "ready", "System ready", 0)
-    level = counted[0].level
+        return Badge(opened, "ready", "System ready", 0)
+    level = "fix_now" if totals.get("fix_now") else "check_today"
     label = "Fix now" if level == "fix_now" else "Check today"
-    named = len(counted) == 1 and not tablet
-    detail = issue_text(counted[0]) if named else _count(len(counted))
-    return Badge(bool(state["is_open"]), level, f"{label}: {detail}", len(counted))
+    named = open_issues(db, limit=1) if counted == 1 and not tablet else []
+    if named and named[0].kind == "unassigned":
+        named = []
+    detail = issue_text(named[0]) if named else _count(counted)
+    return Badge(opened, level, f"{label}: {detail}", counted)
 
 
 class Issues:

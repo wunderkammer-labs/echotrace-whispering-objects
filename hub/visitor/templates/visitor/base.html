@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{ view.language.tag if view.kind == 'transcript' and view.language else 'en' }}" dir="{{ 'rtl' if view.rtl else 'ltr' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>{% block title %}{{ view.story_name }}{% endblock %}</title>
+<style>{{ view.font_faces_css | safe }}</style>
+<link rel="stylesheet" href="/visit/static/visitor-tokens.css">
+<link rel="stylesheet" href="/visit/static/visitor.css">
+</head>
+<body class="visitor-document">
+<main class="visitor-page">
+{% block content %}{% endblock %}
+</main>
+{% block scripts %}<script src="/visit/static/visitor.js" defer></script>{% endblock %}
+</body>
+</html>

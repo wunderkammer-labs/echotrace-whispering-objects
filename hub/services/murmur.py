@@ -3,11 +3,11 @@ import subprocess
 from pathlib import Path
 
 from hub.services.assets import asset_path, write_asset
+from shared.audio_format import SAMPLE_RATE
 
-RATE = 22_050
 FFMPEG_TIMEOUT_S = 120
 INPUT_FORMATS = "wav,w64,aiff,flac,mp3,ogg,mov"
-PCM_FORMAT = ("-ac", "1", "-ar", str(RATE), "-c:a", "pcm_s16le", "-f", "wav")
+PCM_FORMAT = ("-ac", "1", "-ar", str(SAMPLE_RATE), "-c:a", "pcm_s16le", "-f", "wav")
 MURMUR_FILTER = (
     "lowpass=f=700,"
     "aecho=0.8:0.6:45|95|160:0.5|0.35|0.25,"
@@ -27,15 +27,21 @@ def ffmpeg() -> str:
     return path
 
 
-def convert(source: Path, target: Path, audio_filter: str | None = None) -> None:
+def convert(
+    source: Path, target: Path, audio_filter: str | None = None, *,
+    limit_seconds: int | None = None, timeout: float = FFMPEG_TIMEOUT_S,
+) -> None:
     command = [ffmpeg(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
     command += ["-protocol_whitelist", "file", "-format_whitelist", INPUT_FORMATS]
-    command += ["-i", f"file:{source}", "-vn", "-map_metadata", "-1"]
+    command += ["-threads", "1", "-filter_threads", "1", "-i", f"file:{source}"]
+    command += ["-vn", "-map_metadata", "-1"]
     if audio_filter is not None:
         command += ["-af", audio_filter]
+    if limit_seconds is not None:
+        command += ["-t", str(limit_seconds)]
     command += [*PCM_FORMAT, f"file:{target}"]
     try:
-        subprocess.run(command, check=True, capture_output=True, timeout=FFMPEG_TIMEOUT_S)
+        subprocess.run(command, check=True, capture_output=True, timeout=timeout)
     except subprocess.CalledProcessError as error:
         detail = error.stderr.decode("utf-8", "replace").strip()
         raise MurmurError(f"ffmpeg could not read the audio: {detail}") from error

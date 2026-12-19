@@ -1,0 +1,87 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import back_link, button, field, icon %}
+{% block title %}Start a new story{% endblock %}
+{% block page %}
+<div class="story-start-page">
+{{ back_link("Back to Story", "/story") }}
+<div class="page-header">
+<h1 class="page-title type-interface-display">Start a new story</h1>
+<p class="story-start-lead type-interface-body-large">Retires {{ story_name }} once and for good. Only while the exhibit is Closed; while it is open, Start new story is off.</p>
+</div>
+<form class="story-start-form" method="post" action="/story/start-new">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<input type="hidden" name="operation" value="{{ operation }}">
+<input type="hidden" name="story" value="{{ story_id }}">
+<input type="hidden" name="revision" value="{{ story_revision }}">
+<section class="story-section story-start-step" aria-labelledby="start-name-heading">
+<div class="story-section-text">
+<span class="story-step-number" aria-hidden="true">1</span>
+<h2 class="story-section-title type-interface-heading-2" id="start-name-heading">Name the new story</h2>
+<p class="story-section-note type-interface-body">It replaces {{ story_name }} on every page, visitor card and report.</p>
+</div>
+<div class="record-panel story-start-name">
+{{ field("Story name", "name", value=name,
+  placeholder="e.g. The Lighthouse Keepers",
+  helper=error or "Required. It shows on every page, visitor card and report. Rename it later on Story if it changes.",
+  state="error" if error else none,
+  attrs={"data-start-name-input": "", "readonly": ""} if status_url else {"data-start-name-input": ""}) }}
+</div>
+</section>
+<section class="story-section story-start-step" aria-labelledby="start-moving-heading">
+<div class="story-section-text">
+<span class="story-step-number" aria-hidden="true">2</span>
+<h2 class="story-section-title type-interface-heading-2" id="start-moving-heading">Moving from {{ story_name }} to <span data-new-name>NEW STORY NAME</span></h2>
+<p class="story-section-note type-interface-body">Echotrace only supports one story at a time. When you create a new story, some things start fresh and some things carry over from your previous story.</p>
+</div>
+<div class="story-start-lists">
+<div class="story-start-list">
+<h3 class="type-interface-heading-3">{{ icon("story-start-fresh") }}<span>Starts fresh in <span data-new-name>NEW STORY NAME</span></span></h3>
+<ul class="story-start-items type-interface-body">
+<li>The story's name, whispers and transcripts</li>
+<li>The Mystery Object's conclusion, prompts and completion rule</li>
+<li>The languages</li>
+<li>Each object's name and location</li>
+<li>Each object's distances, volume and light, back to the defaults</li>
+<li>Every visitor card, which needs printing again</li>
+<li>Journeys, cleared once the final report and data are saved</li>
+</ul>
+</div>
+<div class="story-start-list">
+<h3 class="type-interface-heading-3">{{ icon("story-carry-over") }}<span>Carries over from {{ story_name }}</span></h3>
+<ul class="story-start-items type-interface-body">
+<li>The hub, every node and its pairing</li>
+<li>The tokens</li>
+<li>Staff accounts</li>
+<li>Museum settings and hub settings</li>
+</ul>
+</div>
+</div>
+<div class="story-start-list story-start-saved">
+<h3 class="type-interface-heading-3">{{ icon("story-save-report") }}<span>Saved from {{ story_name }}</span></h3>
+<p class="story-start-items type-interface-body">{{ story_name }}'s final PDF report and CSV data, for its whole run. They are listed under Earlier stories on Story.</p>
+</div>
+</section>
+<section class="story-section story-start-step" aria-labelledby="start-danger-heading">
+<div class="story-section-text">
+<span class="story-step-number" aria-hidden="true">3</span>
+<h2 class="story-section-title type-interface-heading-2" id="start-danger-heading">Start the new story</h2>
+<p class="story-start-danger type-interface-body">{{ story_name }} is retired. Its whispers, transcripts, and languages are removed and its journeys cleared. Its final report and data are saved. This can’t be undone.</p>
+{% if footer_error %}
+<p class="story-start-error type-interface-body" role="alert">{{ footer_error }}</p>
+{% endif %}
+</div>
+</section>
+<div class="story-start-actions">
+{% if status_url %}
+<p class="type-interface-body" role="status" data-retirement-status="{{ status_url }}">
+  Preparing final report and data…
+</p>
+<noscript><a href="{{ status_url }}">Check progress</a></noscript>
+{% else %}
+{{ button("Cancel", "secondary", href="/story") }}
+{{ button("Start new story", "danger", type="submit") }}
+{% endif %}
+</div>
+</form>
+</div>
+{% endblock %}

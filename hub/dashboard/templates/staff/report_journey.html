@@ -1,0 +1,11 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import back_link %}
+{% block title %}Journey{% endblock %}
+{% block page %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+<section class="reports" data-journey="{{ key }}">
+{{ back_link("Back to Reports", "/reports?return=1") }}
+<div data-journey-content>{% include "staff/report_journey_detail.html" %}</div>
+</section>
+<script type="module" src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

@@ -1,12 +1,22 @@
-import json
-import re
+import os
+import sqlite3
 import zipfile
+from contextlib import closing
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import IO
+from uuid import uuid4
 
 from hub import __version__
+from hub.db.store import connect, migrate, mutation, open_current
+from hub.services import archives, backup, versions
+from hub.services.activity import log_activity
+from hub.services.assets import sync_directory
+from hub.services.generation import Generations, prepare_restore
+from hub.services.time import Moment
+from hub.services.visits import installation
 
-MANIFEST_ENTRY = "backup.json"
+MANIFEST_ENTRY = backup.MANIFEST
 
 
 class RestoreRefused(ValueError):
@@ -21,16 +31,21 @@ def current_version() -> str:
 
 
 def _version(value: object) -> tuple[int, ...]:
-    if not isinstance(value, str) or not re.fullmatch(r"\d+(\.\d+){0,2}", value):
+    if not isinstance(value, str):
         raise RestoreRefused("incomplete")
-    parts = [int(part) for part in value.split(".")]
-    return tuple(parts + [0] * (3 - len(parts)))
+    try:
+        return versions.key(value, loose=True)
+    except ValueError as error:
+        raise RestoreRefused("incomplete") from error
 
 
 def inspect_backup(upload: IO[bytes]) -> dict[str, object]:
     try:
         with zipfile.ZipFile(upload) as archive:
-            manifest = json.loads(archive.read(MANIFEST_ENTRY))
+            members = archives.entries(
+                archive, max_entries=backup.MAX_ENTRIES, max_bytes=backup.MAX_BYTES,
+            )
+            manifest = archives.read_manifest(archive, members[MANIFEST_ENTRY])
     except (zipfile.BadZipFile, KeyError, ValueError, OSError) as error:
         raise RestoreRefused("incomplete") from error
     if not isinstance(manifest, dict) or not isinstance(manifest.get("story"), str):
@@ -41,11 +56,20 @@ def inspect_backup(upload: IO[bytes]) -> dict[str, object]:
     version = manifest.get("version")
     if _version(version) > _version(current_version()):
         raise RestoreRefused("newer", str(version))
-    made = datetime.fromtimestamp(made_ms / 1000, timezone.utc)
+    try:
+        made = datetime.fromtimestamp(made_ms / 1000, timezone.utc)
+    except (OverflowError, OSError, ValueError) as error:
+        raise RestoreRefused("incomplete") from error
+    version_label = str(version)
+    if _version(version) < _version(current_version()):
+        version_label = (
+            f"{version}, brought up to {current_version()} as it is restored"
+        )
     return {
         "story": manifest["story"],
         "made": f"{made:%B} {made.day}, {made:%Y}",
         "version": version,
+        "version_label": version_label,
     }
 
 
@@ -60,3 +84,94 @@ def refused_message(reason: str, backup_version: str = "") -> str:
 
 
 RESTORE_FAILED_MESSAGE = "The restore didn’t finish. Nothing was changed. Try the backup again."
+
+
+def apply(
+    root: Path, source: Path, now: Moment, operation: str, actor: str | None = None,
+) -> None:
+    generations = Generations(root)
+    with source.open("rb") as upload:
+        inspect_backup(upload)
+
+    def prepare(old: Path, target: Path) -> None:
+        with closing(connect(old / backup.DATABASE, readonly=True)) as previous:
+            prior = installation(previous)
+            if prior["is_open"]:
+                raise ValueError("Close the exhibit before restoring a backup.")
+            enrolled = {
+                (row["id"], row["credential_id"]) for row in previous.execute(
+                    "SELECT id,credential_id FROM node WHERE revoked=0"
+                )
+            }
+        with source.open("rb") as upload:
+            backup.extract(upload, target)
+        runtime = old / "runtime"
+        if runtime.exists() or runtime.is_symlink():
+            if not (runtime / "bin" / "python").is_file():
+                raise ValueError("The current hub runtime is unavailable.")
+            (target / "runtime").symlink_to(
+                os.path.relpath(runtime.resolve(strict=True), target), target_is_directory=True,
+            )
+        with closing(connect(target / backup.DATABASE)) as staged:
+            staged.execute("PRAGMA trusted_schema=OFF")
+            backup.validate_database(staged)
+            migrate(staged)
+            if not staged.execute(
+                "SELECT 1 FROM staff_account WHERE role='administrator' AND active=1"
+            ).fetchone():
+                raise ValueError("The backup has no active administrator.")
+            _validate_assets(staged, target)
+            with mutation(staged):
+                staged.execute(
+                    "UPDATE installation SET installation_id=?,clock_confirmed=?,"
+                    " confirmed_os_boot=?,last_confirmed_ms=? WHERE id=1",
+                    (prior["installation_id"], prior["clock_confirmed"],
+                     prior["confirmed_os_boot"], prior["last_confirmed_ms"]),
+                )
+                nodes = staged.execute("SELECT id,credential_id FROM node WHERE revoked=0")
+                revoked = [(row["id"],) for row in nodes
+                           if (row["id"], row["credential_id"]) not in enrolled]
+                staged.executemany("UPDATE node SET revoked=1 WHERE id=?", revoked)
+                staged.execute("DELETE FROM object_join")
+                prepare_restore(staged, str(uuid4()), now)
+                actor_name = ""
+                if actor:
+                    person = previous.execute(
+                        "SELECT full_name FROM staff_account WHERE id=?", (actor,),
+                    ).fetchone()
+                    actor_name = str(person["full_name"]) if person is not None else ""
+                restored_actor = (
+                    actor if actor and staged.execute(
+                        "SELECT 1 FROM staff_account WHERE id=?", (actor,),
+                    ).fetchone() else None
+                )
+                log_activity(
+                    staged, now.wall_ms, "backup_restored",
+                    {"operation": operation, "actor": actor, "actor_name": actor_name},
+                    actor_id=restored_actor,
+                )
+            staged.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        target.chmod(0o2770)
+        (target / backup.DATABASE).chmod(0o660)
+        for item in (target / "assets").glob("*"):
+            item.chmod(0o640)
+        (target / "assets").chmod(0o2770)
+        sync_directory(target)
+
+    generations.activate(operation, prepare, _healthy, _healthy)
+
+
+def _validate_assets(db: sqlite3.Connection, root: Path) -> None:
+    assets = root / "assets"
+    assets.mkdir(exist_ok=True)
+    found = {path.name for path in assets.iterdir()}
+    expected = {row[0] for row in db.execute("SELECT digest FROM asset")}
+    if found != expected:
+        raise archives.ArchiveError("The backup is missing story files.")
+
+
+def _healthy(root: Path) -> None:
+    with closing(connect(root / backup.DATABASE, readonly=True)) as db:
+        open_current(db)
+        if installation(db)["is_open"] or db.execute("SELECT 1 FROM active_visit").fetchone():
+            raise ValueError("The restored installation must start closed.")

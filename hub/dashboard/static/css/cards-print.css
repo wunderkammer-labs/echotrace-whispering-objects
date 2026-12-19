@@ -1,0 +1,159 @@
+.sheet {
+  margin: 0;
+  background: white;
+}
+
+.sheet-print {
+  position: fixed;
+  top: var(--space-16);
+  right: var(--space-16);
+  z-index: 10;
+  padding: var(--space-12) var(--space-24);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-action-primary);
+  color: var(--color-text-on-brand);
+  font: var(--font-weight-semibold) var(--font-size-body) var(--font-family-sans);
+  cursor: pointer;
+}
+
+.sheet-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-48);
+  width: max-content;
+  margin: 0 auto;
+  padding: 0;
+  flex-direction: column;
+}
+
+.sheet .visitor-card {
+  width: 576px;
+  height: 384px;
+  gap: 0;
+  padding: 40px;
+  border: 1px solid var(--color-border-default);
+}
+
+.sheet-C .sheet-page {
+  flex-direction: row;
+  gap: 0;
+}
+
+.sheet-C .visitor-card {
+  width: 384px;
+  height: 576px;
+  padding: 32px 32px 28px;
+}
+
+.sheet .card-a .card-story {
+  margin: 0 0 6px;
+}
+
+.sheet .card-a .card-object {
+  margin: 0 0 5px;
+}
+
+.sheet .card-a .card-location {
+  margin: 0 0 17px;
+}
+
+.sheet .card-a .card-rule {
+  margin: 0 0 19px;
+}
+
+.sheet .card-a .card-body {
+  gap: 24px;
+}
+
+.sheet .card-a .card-instructions {
+  gap: 4px;
+  padding-top: 16px;
+}
+
+.sheet .card-a .card-logo {
+  height: 17.33px;
+  margin-top: 42px;
+}
+
+.sheet .card-b .card-top {
+  margin-bottom: 39px;
+}
+
+.sheet .card-b .card-object {
+  margin: 0 0 5px;
+}
+
+.sheet .card-b .card-location {
+  margin: 0 0 17px;
+}
+
+.sheet .card-b .card-body {
+  gap: 24px;
+}
+
+.sheet .card-b .card-instructions {
+  gap: 4px;
+  padding-top: 16px;
+}
+
+.sheet .card-logo {
+  height: 17.33px;
+}
+
+.sheet .card-c .card-top {
+  margin-bottom: 39px;
+}
+
+.sheet .card-c .card-object {
+  margin: 0 0 5px;
+  font-size: 36px;
+}
+
+.sheet .card-c .card-location {
+  margin: 0 0 38px;
+}
+
+.sheet .card-c .card-qr-upright {
+  margin: 0 auto 24px;
+}
+
+.sheet .card-c .card-heading {
+  margin: 0 0 4px;
+}
+
+.sheet .card-c .card-wifi {
+  margin: 0 0 12px;
+}
+
+.sheet .card-heading {
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.sheet .card-location {
+  line-height: 20px;
+}
+
+.sheet .card-wifi {
+  line-height: 24px;
+}
+
+.sheet .card-link {
+  line-height: 20px;
+}
+
+@page {
+  margin: 0.25in;
+}
+
+@media print {
+  .sheet-print, [data-print-status] {
+    display: none;
+  }
+
+  .sheet-page {
+    page-break-after: always;
+  }
+}

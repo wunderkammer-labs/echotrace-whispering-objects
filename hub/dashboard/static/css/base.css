@@ -1,4 +1,12 @@
 @font-face {
+  font-family: "League Gothic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/league-gothic.woff2") format("woff2");
+}
+
+@font-face {
   font-family: "Libre Franklin";
   font-style: normal;
   font-weight: 100 900;
@@ -34,6 +42,10 @@
   background-color: currentColor;
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .icon-16 {

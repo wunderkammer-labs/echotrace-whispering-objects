@@ -1,0 +1,23 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import button, field %}
+{% block title %}Story{% endblock %}
+{% block page %}
+<div class="story-first">
+<div class="page-head-row">
+<div class="page-header">
+<h1 class="page-title type-interface-display">Story</h1>
+</div>
+</div>
+<form class="story-first-form" method="post" action="/story">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<input type="hidden" name="operation" value="{{ operation }}">
+{{ field("Story name", "name", value=name,
+  helper=error or "The name shows across the dashboard, in Reports and on every visitor card.",
+  state="error" if error else none) }}
+<div class="story-first-actions">
+{{ button("Cancel", "ghost", href="/") }}
+{{ button("Create story", "primary", type="submit") }}
+</div>
+</form>
+</div>
+{% endblock %}

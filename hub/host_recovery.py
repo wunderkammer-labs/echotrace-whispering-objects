@@ -1,8 +1,10 @@
 import argparse
 import grp
+import logging
 import os
 import pwd
 import signal
+import sqlite3
 import subprocess
 import time
 from collections.abc import Callable
@@ -14,14 +16,18 @@ from threading import Event
 from hub.audit_queue import AUDIT_QUEUE, clock_recovered_this_boot, queue_audit
 from hub.db.store import connect
 from hub.local_control import ControlSocket
+from hub.object_authority import approve_next
 from hub.renewal import reload_transport, renew_if_due, rotate_leaves
-from hub.services.clock_recovery import CLOCK_REQUEST_MS, MAX_UTC_MS, MIN_UTC_MS
+from hub.services import restore_queue
+from hub.services.clock_recovery import CLOCK_REQUEST_MS
 from hub.services.generation import Generations
 from hub.services.visits import installation
 from hub.trust import Certificate
 from shared.mqtt_topics import integer
+from shared.recover import MAX_UTC_MS, MIN_UTC_MS
 
 ROOT = Path("/var/lib/echotrace")
+LOG = logging.getLogger(__name__)
 FALLBACK_INTERVAL_MS = 2_000
 
 
@@ -94,6 +100,18 @@ def action(request: dict[str, object]) -> dict[str, object]:
                 broker_group="mosquitto",
             )
             return {"ok": True, "renewed": renewed}
+        elif request == {"action": "restart-web"}:
+            active = restore_queue.active(ROOT)
+            if not active or restore_queue.reason(ROOT, active) != "update":
+                raise ValueError("No software switch is in progress")
+            subprocess.run(
+                ["systemctl", "restart", "echotrace-web.service"], capture_output=True,
+                check=True, timeout=15,
+            )
+            subprocess.run(
+                ["systemctl", "is-active", "--quiet", "echotrace-web.service"],
+                capture_output=True, check=True, timeout=3,
+            )
         else:
             raise ValueError("Unsupported host recovery operation")
     except subprocess.SubprocessError as exc:
@@ -181,9 +199,17 @@ def main() -> None:
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda _signum, _frame: stop.set())
     try:
+        next_join = 0.0
         while not stop.wait(0.025):
             listener.poll(action)
             fallback_listener.poll(fallback.handle, challenge=fallback.initiate)
+            now = time.monotonic()
+            if now >= next_join:
+                next_join = now + 5
+                try:
+                    approve_next(ROOT)
+                except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError):
+                    LOG.warning("Could not prepare an approved object’s credential.")
     finally:
         listener.close()
         fallback_listener.close()

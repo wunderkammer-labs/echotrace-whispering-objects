@@ -12,7 +12,10 @@ def path_literal(path: Path) -> str:
 
 def proxy_headers(channel: str) -> str:
     node = "$echotrace_node" if channel == "node" else '""'
-    cookie = "$http_cookie" if channel == "staff" else '""'
+    cookie = {
+        "staff": "$http_cookie",
+        "public": "$echotrace_visitor_cookie",
+    }.get(channel, '""')
     scheme = "http" if channel == "public" else "https"
     authorization = "$http_authorization" if channel == "staff" else '""'
     address = "$remote_addr" if channel == "staff" else '""'
@@ -39,6 +42,7 @@ def nginx_config(
     *,
     host: str = "0.0.0.0",
     ports: tuple[int, int, int] = (80, 443, 8443),
+    node_crl: Path | None = None,
 ) -> str:
     if (
         host not in {"127.0.0.1", "0.0.0.0"}
@@ -52,6 +56,8 @@ def nginx_config(
     public = proxy_headers("public")
     staff = proxy_headers("staff")
     node = proxy_headers("node")
+    join = proxy_headers("join")
+    crl = f"ssl_crl {path_literal(node_crl)};" if node_crl is not None else ""
     socket_target = path_literal(socket)
     return f"""
 pid {path_literal(root / "nginx.pid")};
@@ -65,7 +71,12 @@ http {{
     proxy_connect_timeout 2s;
     proxy_read_timeout 15s;
     ssl_protocols TLSv1.2 TLSv1.3;
+    limit_req_zone $binary_remote_addr zone=echotrace_join:1m rate=12r/m;
     upstream echotrace {{ server "unix:{socket_target[1:-1]}"; }}
+    map $cookie_echotrace_visit_language $echotrace_visitor_cookie {{
+        "" "";
+        default "echotrace_visit_language=$cookie_echotrace_visit_language";
+    }}
     map $ssl_client_s_dn $echotrace_node {{
         default "";
         ~^CN=(?<node_name>[a-z0-9-]+)$ $node_name;
@@ -76,6 +87,7 @@ http {{
         if ($host != echotrace.local) {{ return 421; }}
         if ($request_method !~ ^(GET|HEAD)$) {{ return 404; }}
         location /visit/ {{ {public} }}
+        location ~ "^/[0-9a-f]{{32}}$" {{ {public} }}
         location = / {{ return 308 https://echotrace.local/; }}
         location / {{ return 404; }}
     }}
@@ -84,6 +96,42 @@ http {{
         server_name echotrace.local;
         {cert} {key}
         if ($host != echotrace.local) {{ return 421; }}
+        location = /node/v1/join {{
+            if ($request_method != POST) {{ return 404; }}
+            client_max_body_size 4k;
+            limit_req zone=echotrace_join burst=3 nodelay;
+            limit_req_status 429;
+            {join}
+        }}
+        location ~ ^/(setup|system)/restore$ {{
+            client_max_body_size 8193m;
+            proxy_read_timeout 180s;
+            {staff}
+        }}
+        location = /system/update/upload {{
+            client_max_body_size 4097m;
+            proxy_read_timeout 180s;
+            {staff}
+        }}
+        location = /system/logo/upload {{
+            client_max_body_size 5m;
+            proxy_read_timeout 30s;
+            {staff}
+        }}
+        location ~ ^/story/objects/(new/)?[^/]+/content/audio$ {{
+            client_max_body_size 101m;
+            proxy_read_timeout 150s;
+            {staff}
+        }}
+        location ~ ^/story/objects/(new/)?[^/]+/picture(/url)?$ {{
+            client_max_body_size 26m;
+            proxy_read_timeout 75s;
+            {staff}
+        }}
+        location ~ ^/story/objects/(new/)?[^/]+/content/transcript$ {{
+            client_max_body_size 2m;
+            {staff}
+        }}
         location / {{ {staff} }}
     }}
     server {{
@@ -91,10 +139,12 @@ http {{
         server_name echotrace.local;
         {cert} {key}
         ssl_client_certificate {path_literal(node_ca)};
+        {crl}
         ssl_verify_client on;
         if ($host != echotrace.local) {{ return 421; }}
         if ($request_method !~ ^(GET|HEAD)$) {{ return 404; }}
         location /node/v1/content/ {{ {node} }}
+        location /node/v1/software/ {{ {node} }}
         location / {{ return 404; }}
     }}
 }}

@@ -1,12 +1,16 @@
 import json
 import sqlite3
 from datetime import datetime, timedelta
+from pathlib import Path
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from hub.db.store import mutation
 from hub.services.clock_state import reference_ms
-from hub.services.registry import Registry
+from hub.services.device_log import can_write
+from hub.services.device_log import write as log_device
+from hub.services.exhibit import available_asset, incomplete_objects, published_files
+from hub.services.registry import READY_MS, Registry
 from hub.services.time import Moment
 from hub.services.visits import installation
 
@@ -29,15 +33,33 @@ def signal_issue(
             (fact, installation(db)["story_id"], object_id, subject, kind, level, now.wall_ms),
         )
         db.execute("INSERT INTO active_issue VALUES (?,?)", (key, fact))
+        if key != "device_log_limit":
+            node = subject if db.execute(
+                "SELECT 1 FROM node WHERE id=?", (subject,)
+            ).fetchone() else None
+            log_device(
+                db, subject, "Error" if level == "fix_now" else "Warning",
+                "issue_raised", f"{kind} ({key})", now, node_id=node,
+            )
     if not active and prior is not None:
         db.execute("UPDATE issue_fact SET resolved_ms=? WHERE id=?", (now.wall_ms, prior[0]))
         db.execute("DELETE FROM active_issue WHERE key=?", (key,))
+        if key != "device_log_limit":
+            node = subject if db.execute(
+                "SELECT 1 FROM node WHERE id=?", (subject,)
+            ).fetchone() else None
+            log_device(
+                db, subject, "Information", "issue_resolved", f"{kind} ({key})", now,
+                node_id=node,
+            )
 
 
 GRACE_MS = 120_000
 CERTIFICATE_WARNING_MS = 30 * 86_400_000
 RECEIPT_GRACE_MS = 120_000
-RETENTION_DAYS = (("device_log", 90), ("activity_log", 365))
+DEVICE_LOG_LIMIT_BYTES = 500_000_000
+DEVICE_LOG_DAYS = 90
+ACTIVITY_LOG_DAYS = 365
 
 
 def held(since: dict[str, int], key: str, condition: bool, now: Moment) -> bool:
@@ -49,12 +71,20 @@ def held(since: dict[str, int], key: str, condition: bool, now: Moment) -> bool:
 
 
 class Diagnostics:
-    def __init__(self, db: sqlite3.Connection, registry: Registry, started_mono_ms: int) -> None:
+    def __init__(
+        self, db: sqlite3.Connection, registry: Registry, started_mono_ms: int,
+        assets: Path | None = None,
+    ) -> None:
         self.db = db
         self.registry = registry
         self.started_mono_ms = started_mono_ms
         self.since: dict[str, int] = {}
         self.certificate_expiry_ms: int | None = None
+        self.assets = assets
+        self.media_scope: tuple[str | None, int] | None = None
+        self.media_next_ms = 0
+        self.media_missing: set[str] = set()
+        self.node_online: dict[str, bool] = {}
 
     def held(self, key: str, condition: bool, now: Moment) -> bool:
         return held(self.since, key, condition, now)
@@ -87,7 +117,8 @@ class Diagnostics:
             )
             rows = self.db.execute(
                 """
-                SELECT o.id AS object_id,a.node_id,s.settings_epoch,s.release,n.expected_release
+                SELECT o.id AS object_id,o.role AS role,a.node_id,s.settings_epoch,s.release,
+                       n.expected_release,s.seen_mono_ms
                 FROM object o LEFT JOIN object_node a ON a.object_id=o.id
                 LEFT JOIN node n ON n.id=a.node_id
                 LEFT JOIN node_state s ON s.node_id=a.node_id AND s.hub_boot=?
@@ -95,10 +126,30 @@ class Diagnostics:
                 """,
                 (self.registry.hub_boot, state["story_id"]),
             ).fetchall()
+            incomplete = incomplete_objects(self.db, state["story_id"]) | self.missing_media(
+                state, now.mono_ms,
+            )
             for row in rows:
                 obj, node = row["object_id"], row["node_id"]
+                if node is not None:
+                    seen = row["seen_mono_ms"]
+                    online = seen is not None and now.mono_ms - READY_MS < seen <= now.mono_ms
+                    previous = self.node_online.get(node)
+                    self.node_online[node] = online
+                    if previous is True and not online:
+                        log_device(
+                            self.db, node, "Warning", "node_contact_lost",
+                            f"object {obj} stopped reporting", now, node_id=node,
+                        )
+                    elif previous is False and online:
+                        log_device(
+                            self.db, node, "Information", "node_contact_restored",
+                            f"object {obj} is reporting again", now, node_id=node,
+                        )
                 behind = row["settings_epoch"] not in (None, state["settings_epoch"])
-                stale = self.held(f"settings/{obj}", behind, now)
+                stale = self.held(f"settings/{obj}", behind, now) or (
+                    behind and self.active(f"settings/{obj}")
+                )
                 signal_issue(
                     self.db,
                     f"settings/{obj}",
@@ -110,8 +161,9 @@ class Diagnostics:
                     obj,
                 )
                 unassigned = node is None
-                silent = (
-                    not unassigned and not self.registry.ready(node, now.mono_ms) and not behind
+                silent = not unassigned and (
+                    not self.registry.ready(node, now.mono_ms, require_settings=False)
+                    or self.unanswered_readiness(obj, node)
                 )
                 signal_issue(
                     self.db,
@@ -119,7 +171,17 @@ class Diagnostics:
                     "object",
                     "not_responding",
                     "fix_now",
-                    settled and (silent or (unassigned and bool(state["is_open"]))),
+                    silent and (settled or self.active(f"silent/{obj}")),
+                    now,
+                    obj,
+                )
+                signal_issue(
+                    self.db,
+                    f"unassigned/{obj}",
+                    "object",
+                    "unassigned",
+                    "fix_now",
+                    unassigned and bool(state["is_open"]),
                     now,
                     obj,
                 )
@@ -134,6 +196,41 @@ class Diagnostics:
                     now,
                     obj,
                 )
+                signal_issue(
+                    self.db, f"content/{obj}", "object", "missing_content", "fix_now",
+                    obj in incomplete, now, obj,
+                )
+
+    def active(self, key: str) -> bool:
+        return bool(self.db.execute("SELECT 1 FROM active_issue WHERE key=?", (key,)).fetchone())
+
+    def unanswered_readiness(self, obj: str, node: str) -> bool:
+        row = self.db.execute(
+            "SELECT c.state,c.deadline_ms,n.seen_mono_ms FROM object_check c"
+            " JOIN node_state n ON n.node_id=c.node_id AND n.connection=c.scope"
+            " WHERE c.object_id=? AND c.node_id=? AND c.hub_boot=? AND c.purpose='readiness'"
+            " ORDER BY c.deadline_ms DESC,c.rowid DESC LIMIT 1",
+            (obj, node, self.registry.hub_boot),
+        ).fetchone()
+        return bool(
+            row and row["state"] in ("failed", "expired")
+            and (row["seen_mono_ms"] is None or row["seen_mono_ms"] <= row["deadline_ms"])
+        )
+
+    def missing_media(self, state: sqlite3.Row, now_ms: int) -> set[str]:
+        assets = self.assets
+        if assets is None:
+            return set()
+        scope = (state["story_id"], state["content_epoch"])
+        if self.media_scope != scope or now_ms >= self.media_next_ms:
+            self.media_scope = scope
+            self.media_next_ms = now_ms + 5000
+            self.media_missing = {
+                row["object_id"] for row in published_files(self.db, state["story_id"])
+                if not available_asset(assets, row["audio_digest"])
+                or not available_asset(assets, row["transcript_digest"])
+            }
+        return self.media_missing
 
     def prune_receipts(self, now: Moment) -> None:
         earlier_boots_done = now.mono_ms - self.started_mono_ms >= RECEIPT_GRACE_MS
@@ -144,18 +241,66 @@ class Diagnostics:
                     (now.boot, now.mono_ms, now.boot, earlier_boots_done),
                 )
 
+    def backup_reminder(self, now: Moment, reference: int) -> None:
+        last = self.db.execute(
+            "SELECT max(occurred_ms) FROM activity_log WHERE kind='backup_downloaded'"
+        ).fetchone()[0]
+        anchor = last or self.db.execute(
+            "SELECT min(occurred_ms) FROM activity_log"
+        ).fetchone()[0]
+        signal_issue(
+            self.db, "backup_due", "hub", "backup_due", "reminder",
+            anchor is not None and reference - anchor >= 30 * 86_400_000, now,
+        )
+
     def rotate_logs(self, now: Moment) -> None:
         reference = reference_ms(self.db, now)
-        if not reference:
-            return
-        local = datetime.fromtimestamp(
-            reference / 1000, ZoneInfo(installation(self.db)["timezone"])
+        if reference:
+            rotate_logs(self.db, now, reference)
+            with mutation(self.db):
+                self.backup_reminder(now, reference)
+
+
+def rotate_logs(
+    db: sqlite3.Connection, now: Moment, reference: int, limit_bytes: int = DEVICE_LOG_LIMIT_BYTES,
+) -> None:
+    local = datetime.fromtimestamp(
+        reference / 1000, ZoneInfo(installation(db)["timezone"])
+    )
+    midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    def boundary(days_ago: int) -> int:
+        return int((midnight - timedelta(days=days_ago)).timestamp() * 1000)
+
+    def size(first: int, last: int | None = None) -> int:
+        row = db.execute(
+            "SELECT coalesce(sum(24+length(cast(kind AS blob))+length(cast(details AS blob))"
+            "+coalesce(length(cast(node_id AS blob)),0)),0)"
+            " FROM device_log WHERE occurred_ms>=?" +
+            (" AND occurred_ms<?" if last is not None else ""),
+            (first, last) if last is not None else (first,),
+        ).fetchone()
+        return int(row[0])
+
+    with mutation(db):
+        oldest = boundary(DEVICE_LOG_DAYS - 1)
+        today = boundary(0)
+        db.execute("DELETE FROM activity_log WHERE occurred_ms<?", (boundary(ACTIVITY_LOG_DAYS),))
+        db.execute("DELETE FROM device_log WHERE occurred_ms<?", (oldest,))
+        total = size(oldest)
+        current = size(today)
+        if total >= limit_bytes:
+            for days_ago in range(DEVICE_LOG_DAYS - 1, 0, -1):
+                first, last = boundary(days_ago), boundary(days_ago - 1)
+                total -= size(first, last)
+                db.execute("DELETE FROM device_log WHERE occurred_ms>=? AND occurred_ms<?",
+                           (first, last))
+                if total < limit_bytes:
+                    break
+        signal_issue(
+            db, "device_log_limit", "hub", "device_log_limit", "check_today",
+            current >= limit_bytes, now,
         )
-        midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
-        with mutation(self.db):
-            for table, days in RETENTION_DAYS:
-                oldest = int((midnight - timedelta(days=days)).timestamp() * 1000)
-                self.db.execute(f"DELETE FROM {table} WHERE occurred_ms<?", (oldest,))
 
 
 def log_health(db: sqlite3.Connection, node: str, message: dict[str, object], now: Moment) -> None:
@@ -169,6 +314,8 @@ def log_health(db: sqlite3.Connection, node: str, message: dict[str, object], no
             "fault",
         )
     }
+    if not can_write(db):
+        return
     with mutation(db):
         db.execute(
             "INSERT INTO device_log(node_id,occurred_ms,kind,details) VALUES (?,?,'health',?)",

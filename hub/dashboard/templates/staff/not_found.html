@@ -1,0 +1,10 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import button %}
+{% block title %}Nothing here{% endblock %}
+{% block page %}
+<div class="page-header">
+<h1 class="page-title type-interface-display">Nothing here</h1>
+<p class="page-description type-interface-body-large">That page doesn’t exist. Check the address or go back to the Dashboard.</p>
+</div>
+{{ button("Back to Dashboard", href="/") }}
+{% endblock %}

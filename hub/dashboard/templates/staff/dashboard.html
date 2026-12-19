@@ -1,19 +1,41 @@
 {% extends "staff/shell.html" %}
-{% from "staff/macros.html" import callout %}
+{% from "staff/macros.html" import button, callout, quick_action, stat_cards %}
 {% block title %}Dashboard{% endblock %}
 {% block page %}
+<div class="page-head-row">
 <div class="page-header">
 <h1 class="page-title type-interface-display">Dashboard</h1>
-<p class="page-description type-interface-body-large"
-  >{% if not has_story %}Closed. There is no story yet.{% elif open %}Open since {{ opened_since }}. Everything is running.{% else %}Closed since {{ closed_since }}. Objects are silent and nothing is being logged.{% endif %}</p>
+<p class="page-description type-interface-body-large">{% if not has_story %}Closed. There is no story yet.{% elif open %}Open since {{ opened_since }}.{% if dashboard_health %} {{ dashboard_health }}{% endif %}{% elif closed_since %}Closed since {{ closed_since }}. Objects are silent and nothing is being logged.{% else %}Closed. Objects are silent and nothing is being logged.{% endif %}</p>
 </div>
-<section class="placeholder" aria-label="Dashboard content">
-<p class="type-interface-body">The dashboard's stats, quick actions and issue rows arrive in phase 8.
-This shell is the placeholder page phase 3a builds.</p>
+{% if not open %}{{ button("Open Exhibit", href="/routines/open-exhibit") }}{% endif %}
+</div>
+{{ stat_cards(cards, {"data-dashboard-stats": "", "data-open": "true" if open else "false"}) }}
+<section class="dashboard-section" aria-labelledby="quick-actions-heading">
+<h2 class="type-interface-heading-2" id="quick-actions-heading">Quick actions</h2>
+<div class="dashboard-actions">
+{% if open %}{{ quick_action("Check out a token", "coins", attrs={"data-dialog": "dashboard-check-out"}) }}{% endif %}
+{{ quick_action("Check in a token", "inbox", attrs={"data-dialog": "dashboard-check-in"}) }}
+{{ quick_action("Test an object", "volume-2", attrs={"data-dialog": "dashboard-test"}) }}
+{% if open %}
+{{ quick_action("Close Exhibit", "moon", href="/routines/close-exhibit") }}
+{% else %}
+{{ quick_action("View Reports", "chart-column", href="/reports") }}
+{{ quick_action("Visitor Cards", "playing-cards-fan", href="/visitor-cards") }}
+{% endif %}
+</div>
 </section>
 {% if not story_has_objects %}
 {{ callout("Start with your story",
   "Add the objects, their whispers and the languages on Story. Visitors hear nothing until you open the exhibit.",
   action="Open Story", href="/story", class="dashboard-note") }}
+{% else %}
+<section class="dashboard-section" aria-labelledby="dashboard-issue-heading">
+<h2 class="type-interface-heading-2" id="dashboard-issue-heading">Issues</h2>
+<div class="issue-area dashboard-issues" data-issue-area aria-live="polite">
+{% include "staff/issue_list.html" %}
+</div>
+</section>
 {% endif %}
+{% include "staff/dashboard_dialogs.html" %}
+<script type="module" src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

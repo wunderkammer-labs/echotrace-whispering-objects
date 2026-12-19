@@ -1,0 +1,513 @@
+{% from "staff/macros.html" import button, field, icon, radio_option, select, status_tag %}
+{% macro picture_cell(picture, object_id, errors, csrf, role="whisper", staged=None, form=None) %}
+<div class="record-picture" data-picture data-object-id="{{ object_id }}"
+  {% if picture %}data-picture-saved{% endif %}{% if staged %} data-picture-staged{% endif %}>
+{% if staged %}<input type="hidden" name="staged_picture" value="{{ staged.id }}">{% endif %}
+<p class="record-picture-label type-interface-body-strong">Picture</p>
+{% if picture or staged %}
+<div class="record-picture-saved">
+<img class="record-picture-thumb" src="{{ staged.url if staged else picture.url }}"
+  alt="Picture of this object: {{ picture.description if picture else 'description not written yet' }}">
+<div class="record-picture-info">
+<p class="record-picture-name type-interface-body">{{ staged.name if staged else picture.name }}</p>
+<p class="record-picture-dims type-interface-small">
+{%- if not staged -%}
+{{ picture.media_type.split("/")[1] | upper }}, {{ "{:,}".format(picture.width_px) }} × {{ "{:,}".format(picture.height_px) }} pixels
+{%- else -%}
+{{ staged.media_type.split("/")[1] | upper }}, {{ "{:.1f}".format(staged.size / 1_000_000) }} MB · not saved yet
+{%- endif -%}</p>
+<div class="record-picture-actions">
+<button class="button button-secondary button-medium" type="button" data-picture-open>
+<span class="type-interface-body-strong">Replace picture</span></button>
+<button class="link-button type-interface-body-strong" type="button" data-dialog="as-visitors-dialog">See it as visitors do</button>
+{% if staged %}
+<button class="link-button link-button-danger type-interface-body-strong" type="button"
+  data-picture-discard>Remove</button>
+{% else %}
+<button class="link-button link-button-danger type-interface-body-strong" type="submit"
+  form="picture-remove-{{ object_id }}">Remove</button>
+{% endif %}
+</div>
+</div>
+</div>
+<div class="field{% if errors.picture_description %} field-error{% endif %}">
+<label class="field-label type-interface-body-strong" for="field-picture_description">Image description</label>
+<input class="field-input type-interface-body" id="field-picture_description" type="text"
+  name="picture_description" aria-describedby="field-picture_description-helper"
+  {% if errors.picture_description %}aria-invalid="true"{% endif %}
+  value="{{ form.get('picture_description', picture.description if picture else '') if form else (picture.description if picture else '') }}">
+<p class="field-helper type-interface-small" id="field-picture_description-helper">
+Required with a picture. For visitors who use a screen reader.</p>
+{% if errors.picture_description %}
+<p class="field-helper type-interface-small"
+  >{{ icon("circle-x", "icon field-helper-icon") }}{{ errors.picture_description | first }}</p>
+{% endif %}
+</div>
+{% else %}
+<button class="button button-secondary button-medium" type="button" data-picture-open>
+<span class="type-interface-body-strong">Upload picture</span></button>
+{% if object_id %}
+<button class="link-button type-interface-body-strong" type="button"
+  data-dialog="as-visitors-dialog">See it as visitors do</button>
+{% endif %}
+<p class="record-picture-helper type-interface-small">Optional. {% if role == "mystery" %}Shown on the Mystery Object page while a token is placed.{% else %}Shown to visitors on the object’s page.{% endif %} JPEG or PNG, at least 1,200 pixels on its short side; use a picture your museum may show to visitors.</p>
+{% endif %}
+</div>
+{% endmacro %}
+{% macro picture_dialog(base, picture, csrf) %}
+<dialog class="dialog dialog-picture" id="picture-dialog" aria-labelledby="picture-dialog-title"
+  data-picture-dialog data-picture-base="{{ base }}" data-has-picture="{{ '1' if picture else '0' }}">
+<div class="dialog-form" data-picture-form>
+<button class="dialog-close" type="button" data-picture-cancel aria-label="Close"
+  >{{ icon("x", "icon dialog-close-icon") }}</button>
+<h2 class="dialog-title type-interface-heading-2" id="picture-dialog-title" data-picture-title>Upload picture</h2>
+<div class="picture-dropzone" data-picture-drop>
+{{ icon("upload", "icon picture-drop-icon") }}
+<p class="picture-drop-text type-interface-body">Drag the picture here, or
+<button class="link-button type-interface-body-strong" type="button" data-picture-choose>choose a file</button></p>
+<p class="picture-drop-helper type-interface-small">JPEG or PNG, at least 1,200 pixels on its short side.</p>
+</div>
+<div class="picture-file-row" data-picture-file hidden>
+<img class="picture-file-thumb" data-picture-thumb alt="" hidden>
+<span class="picture-file-blank" data-picture-blank hidden>{{ icon("image", "icon picture-file-blank-icon") }}</span>
+<div class="picture-file-text">
+<p class="picture-file-name type-interface-body-strong" data-picture-name></p>
+<p class="picture-file-meta type-interface-small" data-picture-meta>
+<span class="icon picture-file-spinner" data-picture-spinner hidden
+  style="--icon: url({{ url_for('static', filename='icons/spinner.svg') }})"></span>
+<span data-picture-status></span></p>
+<p class="picture-file-error type-interface-small" data-picture-error hidden
+  >{{ icon("circle-x", "icon") }}<span data-picture-error-text></span></p>
+</div>
+<span class="picture-file-check" data-picture-check hidden>{{ icon("circle-check", "icon") }}</span>
+</div>
+<div class="picture-divider" aria-hidden="true"><span></span>
+<p class="picture-divider-text type-interface-small">OR</p><span></span></div>
+<div class="picture-url-row">
+<label class="field-label type-interface-body-strong" for="picture-url">Import from URL</label>
+<div class="picture-url-controls">
+<input class="field-input type-interface-body" id="picture-url" type="url" placeholder="https://" autocomplete="off">
+<button class="picture-url-button type-interface-body-strong" type="button" data-picture-import disabled>Upload</button>
+</div>
+<p class="picture-url-error type-interface-small" data-picture-url-error hidden
+  >{{ icon("circle-x", "icon") }}<span data-picture-url-error-text></span></p>
+</div>
+<p class="picture-warning type-interface-small">
+{{ icon("triangle-alert", "icon picture-warning-icon") }}Use a picture your museum may show to visitors. It appears on this object’s page on visitors’ phones, on the museum’s own Wi-Fi.</p>
+<input type="file" accept="image/jpeg,image/png" class="visually-hidden" data-picture-input
+  aria-hidden="true" tabindex="-1">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="dialog-actions">
+<button class="link-button type-interface-body-strong" type="button" data-picture-cancel>Cancel</button>
+<button class="button button-primary button-medium" type="button" data-picture-use disabled>
+<span class="type-interface-body-strong">Use this picture</span></button>
+</div>
+</div>
+</dialog>
+{% endmacro %}
+{% macro duration(ms) -%}
+{{ "%d:%02d" | format(ms // 60000, (ms % 60000) // 1000) }}
+{%- endmacro %}
+{% macro language_table(rows, object_id="", purpose="", staged=None, base="", draft="") %}
+<div class="record-language-table">
+<table class="language-table">
+<caption class="visually-hidden">Content by language</caption>
+<thead>
+<tr>
+<th scope="col" class="type-interface-label">Language</th>
+<th scope="col" class="type-interface-label">Audio</th>
+<th scope="col" class="type-interface-label">Transcript</th>
+<th scope="col"><span class="visually-hidden">Row actions</span></th>
+</tr>
+</thead>
+<tbody>
+{% for row in rows %}
+<tr data-content-version="{{ row.version or '' }}">
+<td class="type-interface-body-strong">{{ row.name }}
+{{ status_tag("Published" if row.published else "Draft", "success" if row.published else "neutral") }}</td>
+<td class="type-interface-body" data-content-cell="audio"
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}">
+{% if object_id %}
+<p class="content-file-line" data-audio-line {% if not row.has_audio %}hidden{% endif %}>
+<button class="content-play" type="button" data-audio-play aria-label="Listen to the {{ row.name }} recording"
+  data-src="/story/objects/{{ object_id }}/content/audio?purpose={{ purpose }}&amp;language_id={{ row.id }}">
+{{ icon("play", "icon content-play-icon") }}{{ icon("stop", "icon content-play-icon content-play-stop") }}</button>
+<span data-audio-name>{{ row.audio_name or "" }}{% if row.audio_ms %} · {{ duration(row.audio_ms) }}{% endif %}</span>
+<button class="link-button type-interface-body-strong" type="button" data-content-upload
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}">Replace</button>
+</p>
+<p class="content-file-line" data-audio-empty {% if row.has_audio %}hidden{% endif %}>None
+<button class="link-button type-interface-body-strong" type="button" data-content-upload
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}">Upload</button>
+</p>
+<p class="content-progress type-interface-small" data-audio-progress hidden>
+{{ icon("spinner", "icon content-spinner") }}<span data-audio-progress-text></span></p>
+<p class="content-error type-interface-small" data-audio-error hidden>
+{{ icon("circle-x", "icon") }}<span data-audio-error-text></span></p>
+{% else %}
+{% set cell_audio = staged.get((purpose, "audio", row.id)) if staged else none %}
+<p class="content-file-line" data-audio-line {% if not cell_audio %}hidden{% endif %}>
+<button class="content-play" type="button" data-audio-play aria-label="Listen to the {{ row.name }} recording"
+  data-src="{% if cell_audio %}{{ base }}/audio?draft={{ draft }}&amp;staged={{ cell_audio.id }}&amp;purpose={{ purpose }}&amp;language_id={{ row.id }}{% endif %}">
+{{ icon("play", "icon content-play-icon") }}{{ icon("stop", "icon content-play-icon content-play-stop") }}</button>
+<span data-audio-name>{% if cell_audio %}{{ cell_audio.name or "" }}{% endif %}</span>
+<button class="link-button type-interface-body-strong" type="button" data-content-upload
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}">Replace</button>
+</p>
+<p class="content-file-line" data-audio-empty {% if cell_audio %}hidden{% endif %}>None
+<button class="link-button type-interface-body-strong" type="button" data-content-upload
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}">Upload</button>
+</p>
+{% if cell_audio %}
+<input type="hidden" name="staged_audio" value="{{ cell_audio.id }}|{{ purpose }}|{{ row.id }}">
+{% endif %}
+<p class="content-progress type-interface-small" data-audio-progress hidden>
+{{ icon("spinner", "icon content-spinner") }}<span data-audio-progress-text></span></p>
+<p class="content-error type-interface-small" data-audio-error hidden>
+{{ icon("circle-x", "icon") }}<span data-audio-error-text></span></p>
+{% endif %}
+</td>
+<td class="type-interface-body" data-content-cell="transcript"
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}">
+{% if object_id %}
+<p data-transcript-line {% if not row.has_transcript %}hidden{% endif %}>Added
+<button class="link-button type-interface-body-strong" type="button" data-content-edit
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}"
+  data-language="{{ row.name }}" data-direction="{{ row.direction }}" data-tag="{{ row.tag }}">Edit</button>
+</p>
+<p data-transcript-empty {% if row.has_transcript %}hidden{% endif %}>None
+<button class="link-button type-interface-body-strong" type="button" data-content-add
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}"
+  data-language="{{ row.name }}" data-direction="{{ row.direction }}" data-tag="{{ row.tag }}">Add</button>
+</p>
+<p class="content-error type-interface-small" data-transcript-error hidden>
+{{ icon("circle-x", "icon") }}<span data-transcript-error-text></span></p>
+{% else %}
+{% set cell_tr = staged.get((purpose, "transcript", row.id)) if staged else none %}
+<p data-transcript-line {% if not cell_tr %}hidden{% endif %}>Added
+<button class="link-button type-interface-body-strong" type="button" data-content-edit
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}"
+  data-staged="{{ cell_tr.id if cell_tr else "" }}"
+  data-language="{{ row.name }}" data-direction="{{ row.direction }}" data-tag="{{ row.tag }}">Edit</button>
+</p>
+<p data-transcript-empty {% if cell_tr %}hidden{% endif %}>None
+<button class="link-button type-interface-body-strong" type="button" data-content-add
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}"
+  data-language="{{ row.name }}" data-direction="{{ row.direction }}" data-tag="{{ row.tag }}">Add</button>
+</p>
+{% if cell_tr %}
+<input type="hidden" name="staged_transcript" value="{{ cell_tr.id }}|{{ purpose }}|{{ row.id }}">
+{% endif %}
+<p class="content-error type-interface-small" data-transcript-error hidden>
+{{ icon("circle-x", "icon") }}<span data-transcript-error-text></span></p>
+{% endif %}
+</td>
+<td class="type-interface-body">
+{% if object_id %}
+<div class="row-menu content-row-menu" data-menu
+  {% if not (row.has_audio or row.has_transcript) %}hidden{% endif %}
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}">
+<button class="row-menu-button" type="button" aria-haspopup="true" aria-expanded="false"
+  aria-label="Actions for {{ row.name }}" data-menu-button>{{ icon("ellipsis", "icon") }}</button>
+<div class="user-menu-panel row-menu-panel" hidden data-menu-panel>
+<button class="user-menu-item" type="button" data-content-remove="audio"
+  {% if not row.has_audio %}hidden{% endif %}>Remove audio</button>
+<button class="user-menu-item" type="button" data-content-remove="transcript"
+  {% if not row.has_transcript %}hidden{% endif %}>Remove transcript</button>
+</div>
+</div>
+{% else %}
+{% set cell_audio = staged.get((purpose, "audio", row.id)) if staged else none %}
+{% set cell_tr = staged.get((purpose, "transcript", row.id)) if staged else none %}
+<div class="row-menu content-row-menu" data-menu
+  {% if not (cell_audio or cell_tr) %}hidden{% endif %}
+  data-purpose="{{ purpose }}" data-language-id="{{ row.id }}"
+  data-staged-audio="{{ cell_audio.id if cell_audio else "" }}"
+  data-staged-transcript="{{ cell_tr.id if cell_tr else "" }}">
+<button class="row-menu-button" type="button" aria-haspopup="true" aria-expanded="false"
+  aria-label="Actions for {{ row.name }}" data-menu-button>{{ icon("ellipsis", "icon") }}</button>
+<div class="user-menu-panel row-menu-panel" hidden data-menu-panel>
+<button class="user-menu-item" type="button" data-content-remove="audio"
+  {% if not cell_audio %}hidden{% endif %}>Remove audio</button>
+<button class="user-menu-item" type="button" data-content-remove="transcript"
+  {% if not cell_tr %}hidden{% endif %}>Remove transcript</button>
+</div>
+</div>
+{% endif %}
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endmacro %}
+{% macro content_dialogs(object_id, csrf, base="") %}
+<input type="hidden" data-content-csrf data-object-id="{{ object_id }}" data-content-base="{{ base }}" value="{{ csrf }}">
+<input type="file" class="visually-hidden" data-content-audio-input
+  accept=".wav,.mp3,.flac,.m4a,audio/wav,audio/mpeg,audio/flac,audio/mp4,audio/aac"
+  aria-hidden="true" tabindex="-1">
+<dialog class="dialog" id="transcript-dialog" aria-labelledby="transcript-dialog-title"
+  aria-describedby="transcript-dialog-body" data-transcript-dialog>
+<div class="dialog-form">
+<h2 class="dialog-title type-interface-heading-2" id="transcript-dialog-title"
+  data-transcript-title>Add transcript</h2>
+<p class="dialog-body type-interface-body" id="transcript-dialog-body" data-transcript-context></p>
+<div class="field">
+<label class="field-label type-interface-body-strong" for="transcript-input">Transcript</label>
+<textarea class="field-input type-interface-body" id="transcript-input" rows="6"
+  data-transcript-input></textarea>
+<p class="field-helper type-interface-small">Typed and pasted text, or a UTF-8 .txt file.
+Keep the line breaks as the speaker said them.</p>
+</div>
+<p class="content-file-line type-interface-small">
+<button class="link-button type-interface-body-strong" type="button" data-transcript-choose>Upload a .txt file</button></p>
+<p class="content-file-line type-interface-small" data-transcript-file hidden
+  ><span data-transcript-file-name></span></p>
+<p class="content-error type-interface-small" data-transcript-error hidden>
+{{ icon("circle-x", "icon") }}<span data-transcript-error-text></span></p>
+<input type="file" accept=".txt,text/plain" class="visually-hidden" data-transcript-file-input
+  aria-hidden="true" tabindex="-1">
+<div class="dialog-actions">
+<button class="button button-ghost button-medium" type="button" data-transcript-cancel>
+<span class="type-interface-body-strong">Cancel</span></button>
+<button class="button button-primary button-medium" type="button" data-transcript-save>
+<span class="type-interface-body-strong">Save transcript</span></button>
+</div>
+</div>
+</dialog>
+<dialog class="dialog" id="content-remove-dialog" aria-labelledby="content-remove-dialog-title"
+  aria-describedby="content-remove-dialog-body" data-remove-dialog>
+<div class="dialog-form">
+<h2 class="dialog-title type-interface-heading-2" id="content-remove-dialog-title"
+  data-remove-title></h2>
+<p class="dialog-body type-interface-body" id="content-remove-dialog-body" data-remove-body></p>
+<div class="dialog-actions">
+<button class="button button-ghost button-medium" type="button" data-remove-cancel>
+<span class="type-interface-body-strong">Cancel</span></button>
+<button class="button button-primary button-medium" type="button" data-remove-confirm>
+<span class="type-interface-body-strong">Remove</span></button>
+</div>
+</div>
+</dialog>
+{% endmacro %}
+{% macro behavior_field(name, label, value, unit, errors) %}
+{% set error = errors.get(name, []) | first | default("") %}
+<div class="field{% if error %} field-error{% endif %}" data-behavior-field>
+<label class="field-label type-interface-body-strong" for="field-{{ name }}">{{ label }}
+<span class="visually-hidden"> in {{ unit }}</span></label>
+<div class="field-unit-wrap">
+<input class="field-input type-interface-body" id="field-{{ name }}" name="{{ name }}"
+  type="text" inputmode="{{ 'numeric' if name == 'volume' else 'decimal' }}"
+  value="{{ value }}" autocomplete="off" aria-describedby="error-{{ name }}"
+  {% if error %}aria-invalid="true"{% endif %}>
+<span class="field-unit type-interface-small" aria-hidden="true">{{ unit }}</span>
+</div>
+<p id="error-{{ name }}" class="field-helper type-interface-small" data-behavior-error
+  {% if not error %}hidden{% endif %}>{{ icon("circle-x", "icon field-helper-icon") }}<span>{{ error }}</span></p>
+</div>
+{% endmacro %}
+{% macro behavior_status(group, status) %}
+<p class="behavior-status type-interface-body-strong">
+<span data-behavior-status>{{ status[group] }}</span>
+<button class="link-button type-interface-body-strong" type="button" data-behavior-default
+  {% if not status[group ~ "_changed"] %}hidden{% endif %}>Use default</button>
+</p>
+{% endmacro %}
+{% macro behavior_section(behavior, status, meta, errors) %}
+<div class="behavior-grid">
+<div class="behavior-distances" data-behavior-group="distances"
+  data-defaults='{{ meta.distances | tojson }}'>
+<p class="behavior-group-title type-interface-body-strong">Listening distances</p>
+<div class="behavior-distances-row">
+{{ behavior_field("notice_m", "Notice", behavior.notice_m, "m", errors) }}
+{{ behavior_field("lean_m", "Lean in", behavior.lean_m, "m", errors) }}
+{{ behavior_field("listen_cm", "Listen", behavior.listen_cm, "cm", errors) }}
+</div>
+<p class="record-note type-interface-small">Notice is approximate because it comes from the token’s Bluetooth signal, which walls, cases and crowds weaken, while Lean in and Listen are measured by the object’s distance sensor.</p>
+{{ behavior_status("distances", status) }}
+</div>
+<div class="behavior-volume" data-behavior-group="volume" data-defaults='{{ meta.volume | tojson }}'>
+{{ behavior_field("volume", "Volume", behavior.volume, "%", errors) }}
+<p class="record-note type-interface-small">Volume depends on each object’s speaker and amplifier, so the same setting can sound different at another object. Always test it at the object before visitors arrive.</p>
+{{ behavior_status("volume", status) }}
+</div>
+<div class="behavior-light" data-behavior-group="light" data-defaults='{{ meta.light | tojson }}'>
+<label class="field-label type-interface-body-strong" for="field-light">Light shows playback</label>
+<span class="toggle">
+<input class="toggle-input" type="checkbox" role="switch" id="field-light" name="light" value="on"
+  {% if behavior.light == "on" %}checked{% endif %}>
+<span class="toggle-state toggle-state-off type-interface-body" aria-hidden="true">Off</span>
+<span class="toggle-state toggle-state-on type-interface-body" aria-hidden="true">On</span>
+</span>
+<p class="record-note type-interface-small" data-behavior-note
+  data-note-on="The light glows while the whisper plays, and changes once it counts as heard."
+  data-note-off="Visitors won’t see when this object is speaking or that they’ve heard it.">
+  {% if behavior.light == "on" %}The light glows while the whisper plays, and changes once it counts as heard.{% else %}Visitors won’t see when this object is speaking or that they’ve heard it.{% endif %}</p>
+{{ behavior_status("light", status) }}
+</div>
+</div>
+{% endmacro %}
+{% macro mystery_volume_field(value, errors) %}
+<div class="field{% if errors.volume %} field-error{% endif %}">
+<label class="field-label type-interface-body-strong" for="field-volume">Volume</label>
+<div class="field-unit-wrap">
+<input class="field-input type-interface-body" id="field-volume" name="volume" type="text"
+  inputmode="decimal" value="{{ value }}" autocomplete="off"
+  {% if errors.volume %}aria-invalid="true"{% endif %}>
+<span class="field-unit type-interface-small" aria-hidden="true">%</span>
+</div>
+{% if errors.volume %}
+<p class="field-helper type-interface-small">{{ icon("circle-x", "icon field-helper-icon") }}{{ errors.volume | first }}</p>
+{% else %}
+<p class="field-helper type-interface-small">Visitors listen up close, so start low. Always test it at the object before visitors arrive.</p>
+{% endif %}
+</div>
+{% endmacro %}
+{% macro node_section(nodes, node_current, role, volume=None, errors={}) %}
+{% set free = nodes | selectattr("held_by", "none") | list %}
+{% set ordered = free + (nodes | rejectattr("held_by", "none") | list) %}
+{% set node_options = [] %}
+{% for node in ordered %}
+{% set _ = node_options.append({"value": node.id, "label": node.id, "detail": "In use: " ~ node.held_by if node.held_by else "Free", "disabled": node.held_by is not none}) %}
+{% endfor %}
+<div{% if role == "mystery" %} class="record-form-grid"{% endif %}>
+<div class="field">
+{{ select("Node", "node_id", [("", node_options)], value=node_current, placeholder="No free node" if not free else "Choose a node", findable=False) }}
+{% if free %}
+<p class="field-helper type-interface-small">{% if role == "mystery" %}The node with the token reader, where visitors place their token. This may be the hub itself.{% else %}The Raspberry Pi in the gallery that is this object’s voice, from the nodes the hub can see.{% endif %}</p>
+{% else %}
+<p class="field-note-warning type-interface-small">
+{{ icon("triangle-alert", "icon field-note-warning-icon") }}
+All {{ nodes | length }} nodes the hub can see are in use. Add a node in the gallery, or free one by removing an object.</p>
+<p class="field-helper type-interface-small">The object can still be saved. It is marked Unassigned (below), stays silent, and is a Fix now issue while the exhibit is open.</p>
+{% endif %}
+</div>
+{% if role == "mystery" %}
+{{ mystery_volume_field(volume, errors) }}
+{% endif %}
+</div>
+{% endmacro %}
+{% macro completion_section(view, errors) %}
+<div class="completion-grid" data-completion data-total="{{ view.total }}">
+<fieldset class="radio-group">
+<legend class="visually-hidden">Completion rule</legend>
+{{ radio_option("completion_mode", "every", "Every whispering object", "The default. All " ~ view.total ~ " whispers in the story.", checked=view.mode == "every") }}
+{{ radio_option("completion_mode", "count", "A number of them", "Any of the whispers, as many as you set.", checked=view.mode == "count") }}
+{{ radio_option("completion_mode", "set", "Particular whispers", "Only the whispers you choose count.", checked=view.mode == "set") }}
+</fieldset>
+<div class="completion-side">
+<div class="field completion-count{% if errors.completion_count %} field-error{% endif %}"
+  data-completion-count-field{% if view.mode != "count" %} hidden{% endif %}>
+<label class="field-label type-interface-body-strong" for="field-completion_count">How many whispers</label>
+<div class="field-unit-wrap">
+<input class="field-input type-interface-body" id="field-completion_count" name="completion_count"
+  type="text" inputmode="numeric" value="{{ view.raw }}" autocomplete="off"
+  {% if errors.completion_count %}aria-invalid="true"{% endif %}>
+<span class="field-unit type-interface-small" aria-hidden="true">of {{ view.total }}</span>
+</div>
+<p class="field-helper type-interface-small" data-completion-count-help
+  {% if errors.completion_count %}hidden{% endif %}>From 1 to {{ view.total }}.</p>
+<p class="field-helper type-interface-small" data-completion-count-error
+  {% if not errors.completion_count %}hidden{% endif %}>{{ icon("circle-x", "icon field-helper-icon") }}Choose a number from 1 to {{ view.total }}.</p>
+</div>
+<div class="completion-list">
+<p class="completion-list-title type-interface-body-strong">Counts towards the conclusion</p>
+<ul class="completion-rows{% if view.mode != "set" %} completion-rows-plain{% endif %}" data-completion-rows>
+{% for whisper in view.whispers %}
+<li>
+<label class="completion-row">
+<input class="completion-check" type="checkbox" name="completion_whisper" value="{{ whisper.id }}" {% if whisper.id in view.chosen %}checked{% endif %}{% if view.mode != "set" %} disabled{% endif %}>
+<span class="type-interface-body">{{ whisper.name }}</span>
+</label>
+</li>
+{% endfor %}
+</ul>
+<p class="completion-list-foot type-interface-small" data-completion-foot
+  {% if errors.completion_whispers or (view.mode == "count" and not view.count) %}hidden{% endif %}
+  >{% if view.mode == "every" %}All {{ view.total }} count.{% elif view.mode == "count" %}Any {{ view.count }} of these {{ view.total }} count.{% else %}{{ view.chosen | length }} of {{ view.total }} chosen. Choose at least one.{% endif %}</p>
+<p class="completion-list-foot completion-list-error type-interface-small" data-completion-foot-error
+  {% if not errors.completion_whispers %}hidden{% endif %}>{{ icon("circle-x", "icon field-helper-icon") }}Choose at least one whisper.</p>
+</div>
+</div>
+</div>
+{% endmacro %}
+{% macro record_note(section_id, role) -%}
+{% if section_id in ("whisper", "conclusion") %}
+<p class="record-note type-interface-body">Object languages are set at the story level so each object has the same languages throughout the whole experience. Need another one? Add it in <a class="text-link" href="/story/languages">Story › Languages</a>.</p>
+{% elif section_id == "prompt" and role == "mystery" %}
+<p class="record-note type-interface-body">What the Mystery Object says to a visitor who hasn’t heard enough yet, when no more specific prompt applies. Every story has one, in every published language.</p>
+{% elif section_id == "prompt" %}
+<p class="record-note type-interface-body">Optional. What the Mystery Object says to a visitor who hasn’t heard this whisper yet. Without one, the general prompt plays.</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro record_sections(sections, form, errors, record=None, behavior=None, status=None,
+  meta=None, nodes=None, node_current="", tables=None, role="whisper", picture=None, csrf="",
+  staged=None, content_base="",
+  completion=None, volume=None, draft="", picture_stage=None) %}
+{% for section_id, heading, tab in sections %}
+<section class="record-section tab-section" id="{{ section_id }}" aria-labelledby="{{ section_id }}-heading">
+<h2 class="record-section-title type-interface-heading-2" id="{{ section_id }}-heading">{{ heading }}</h2>
+{{ record_note(section_id, role) }}
+<div class="record-panel">
+{% if section_id == "details" %}
+<div class="record-form-grid">
+{{ field("Object name", "name", value=form.name, state="error" if errors.name else None,
+  helper=errors.name | first if errors.name else None) }}
+{{ field("Location", "location", value=form.location) }}
+<div class="record-cell">
+{{ field("Catalogue or accession number", "catalogue_number", value=form.catalogue_number) }}
+{% if record %}
+<div class="visitor-card-block">
+<p class="visitor-card-label type-interface-body-strong">Visitor card</p>
+<p class="visitor-card-line type-interface-body">The card printed for this object. Its heading is edited in Visitor Cards.</p>
+{{ button("Edit its visitor card", "secondary", href="/visitor-cards?card=" ~ record.id) }}
+</div>
+{% endif %}
+</div>
+{{ picture_cell(picture, record.id if record else "", errors, csrf, role,
+  staged=picture_stage if not record else staged, form=form) }}
+</div>
+{% elif section_id == "whisper" %}
+{{ language_table(tables.whisper, object_id=record.id if record else "", purpose="whisper", staged=staged, base=content_base, draft=draft) }}
+{% elif section_id == "prompt" and role == "mystery" %}
+{{ language_table(tables.general, object_id=record.id if record else "", purpose="general", staged=staged, base=content_base, draft=draft) }}
+{% elif section_id == "completion" %}
+{{ completion_section(completion, errors) }}
+{% elif section_id == "prompt" %}
+{{ language_table(tables.prompt, object_id=record.id if record else "", purpose="prompt", staged=staged, base=content_base, draft=draft) }}
+{% elif section_id == "conclusion" %}
+{{ language_table(tables.conclusion, object_id=record.id if record else "", purpose="conclusion", staged=staged, base=content_base, draft=draft) }}
+{% elif section_id == "behavior" %}
+{{ behavior_section(behavior, status, meta, errors) }}
+{% elif section_id == "node" %}
+{{ node_section(nodes, node_current, role, volume=volume, errors=errors) }}
+{% endif %}
+</div>
+</section>
+{% endfor %}
+{% endmacro %}
+
+{% macro preview_dialog(record, picture, preview, role, visitor_phone=None) %}
+{% from "visitor/phone.html" import mystery_phone, transcript_phone %}
+{% set waiting = role == "mystery" and (not visitor_phone or visitor_phone.initial_state == "waiting") %}
+<dialog class="dialog dialog-preview" id="as-visitors-dialog" aria-labelledby="as-visitors-dialog-title"
+  aria-describedby="as-visitors-dialog-body">
+<div class="dialog-form">
+<h2 class="dialog-title type-interface-heading-2" id="as-visitors-dialog-title">How visitors see {{ record.name }}</h2>
+<p class="dialog-body type-interface-body" id="as-visitors-dialog-body">
+{% if waiting %}No conclusion yet.
+{% elif role == "mystery" %}Its conclusion page on a phone{% if preview.name %}, in {{ preview.name }}{% endif %}.
+{% else %}Its transcript page on a phone{% if preview.name %}, in {{ preview.name }}{% endif %}.{% endif %}</p>
+<div class="preview-phone" data-visitor-design="exhibit" tabindex="0" role="region" aria-label="Phone preview">
+{% if visitor_phone %}
+{% if role == "mystery" %}{{ mystery_phone(visitor_phone, preview_mode=True) }}{% else %}{{ transcript_phone(visitor_phone, preview_mode=True) }}{% endif %}
+{% endif %}
+</div>
+<div class="dialog-actions">
+<button class="button button-secondary button-medium" type="button" data-dialog-close>
+<span class="type-interface-body-strong">Close</span></button>
+</div>
+</div>
+</dialog>
+{% endmacro %}

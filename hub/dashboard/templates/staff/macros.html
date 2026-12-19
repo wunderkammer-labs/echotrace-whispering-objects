@@ -2,6 +2,14 @@
 <span class="{{ class }}" style="--icon: url({{ url_for('static', filename='icons/' ~ name ~ '.svg') }})" aria-hidden="true"></span>
 {%- endmacro %}
 
+{% macro page_summary(fields) -%}
+<p class="page-description page-summary type-interface-body-large">
+{% for label, value in fields %}
+<span class="page-summary-field">{{ label }}: <strong>{{ value }}</strong></span>
+{% endfor %}
+</p>
+{%- endmacro %}
+
 {% macro button(label, kind="primary", size="medium", href=None, disabled=False, loading=False, type="button", attrs={}) -%}
 {%- set text = {"small": "type-interface-tag", "large": "type-interface-heading-3"}.get(size, "type-interface-body-strong") -%}
 {%- set classes = ["button", "button-" ~ kind]
@@ -117,7 +125,7 @@
 </div>
 {%- endmacro %}
 
-{% macro dialog(id, title, body, action, kind="primary", cancel="Cancel", focus=None, post_to=None, csrf=None, attrs={}) -%}
+{% macro dialog(id, title, body, action, kind="primary", cancel="Cancel", focus=None, post_to=None, csrf=None, attrs={}, action_disabled=False, backup_first=False) -%}
 {%- set content = caller() if caller else "" -%}
 {%- set has_field = ["<input", "<textarea", "<select", "data-select"] | select("in", content) | first -%}
 {%- set focus = focus or ("content" if has_field else "cancel" if kind == "danger" else "action") -%}
@@ -127,12 +135,16 @@
 <h2 class="dialog-title type-interface-heading-2" id="{{ id }}-title">{{ title }}</h2>
 <p class="dialog-body type-interface-body" id="{{ id }}-body">{{ body }}</p>
 {{- content }}
+{%- if backup_first %}<p class="form-error" role="alert" data-backup-error hidden></p>{% endif %}
 <div class="dialog-actions">
+{%- if backup_first %}
+{{ button("Download a backup first", "secondary", attrs={"data-backup-download": ""}) }}
+{%- endif %}
 {%- set cancel_attrs = {"value": "cancel"} %}
 {%- if post_to %}{% set _ = cancel_attrs.update({"formmethod": "dialog"}) %}{% endif %}
 {%- if focus == "cancel" %}{% set _ = cancel_attrs.update({"autofocus": ""}) %}{% endif %}
 {{- button(cancel, "ghost", type="submit", attrs=cancel_attrs) -}}
-{{- button(action, kind, type="submit", attrs=dict({"value": "confirm"}, **({"autofocus": ""} if focus == "action" else {}))) -}}
+{{- button(action, kind, type="submit", disabled=action_disabled, attrs=dict({"value": "confirm"}, **({"autofocus": ""} if focus == "action" else {}))) -}}
 </div>
 </form>
 </dialog>
@@ -164,19 +176,27 @@
 </div>
 {%- endmacro %}
 
-{% macro select(label, name, groups, value=None, placeholder="", find="", noun=("item", "items"), disabled=False, attrs={}) -%}
+{% macro select(label, name, groups, value=None, placeholder="", find="", noun=("item", "items"), disabled=False, finder=False, findable=True, attrs={}) -%}
 {%- set select_id = "select-" ~ name -%}
 {%- set chosen = namespace(label=None) -%}
 {%- for heading, options in groups %}{% for option in options %}{% if option.value == value %}{% set chosen.label = option.label %}{% endif %}{% endfor %}{% endfor -%}
-<div class="select" data-select data-noun="{{ noun[0] }}" data-nouns="{{ noun[1] }}"{{ attrs | xmlattr }}>
+<div class="select{% if finder %} select-finder{% endif %}" data-select data-noun="{{ noun[0] }}" data-nouns="{{ noun[1] }}"{{ attrs | xmlattr }}>
 <span class="select-label type-interface-body-strong" id="{{ select_id }}-label">{{ label }}</span>
 <button class="select-trigger type-interface-body" id="{{ select_id }}" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="{{ select_id }}-label {{ select_id }}"{% if disabled %} disabled{% endif %}>
 <span class="select-value"{% if not chosen.label %} data-placeholder{% endif %}>{{ chosen.label or placeholder }}</span>
 {{- icon("chevron-down", "icon select-chevron") -}}
 </button>
+{%- if finder %}
+<div class="select-trigger card-finder-input-box type-interface-body" data-select-open-box hidden>
+<input class="select-find card-finder-input type-interface-body" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="{{ select_id }}-list" aria-label="{{ find }}" placeholder="{{ find }}" autocomplete="off" spellcheck="false">
+{{- icon("chevron-down", "icon select-chevron") -}}
+</div>
+{%- endif %}
 <input type="hidden" name="{{ name }}" value="{{ value or '' }}">
 <div class="select-menu" hidden>
+{%- if not finder and findable %}
 <input class="select-find type-interface-body" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="{{ select_id }}-list" aria-label="{{ find }}" placeholder="{{ find }}" autocomplete="off" spellcheck="false">
+{%- endif %}
 <div class="select-list" id="{{ select_id }}-list" role="listbox" aria-labelledby="{{ select_id }}-label">
 {%- for heading, options in groups %}
 {%- set group_index = loop.index %}
@@ -184,7 +204,10 @@
 {%- if heading %}<div class="select-heading" aria-hidden="true">{{ heading }}</div>{% endif %}
 {%- for option in options %}
 <div class="select-option type-interface-body" role="option" id="{{ select_id }}-{{ group_index }}-{{ loop.index }}" data-value="{{ option.value }}" data-find="{{ option.find or option.label }}" aria-selected="{{ 'true' if option.value == value else 'false' }}"{% if option.disabled %} aria-disabled="true"{% endif %}>
+<span class="select-option-main">
 <span class="select-option-label">{{ option.label }}</span>
+{%- if option.sub %}<span class="select-option-sub">{{ option.sub }}</span>{% endif %}
+</span>
 {%- if option.detail %}<span class="select-option-detail">{{ option.detail }}</span>{% endif -%}
 </div>
 {%- endfor %}
@@ -199,7 +222,8 @@
 
 {% macro quick_action(label, icon_name, href=None, attrs={}) -%}
 {%- set inner -%}
-{%- include "staff/icons/action/" ~ icon_name ~ ".svg" -%}
+{%- include ["staff/icons/action/" ~ icon_name ~ ".svg", "staff/icons/nav/" ~ icon_name ~ ".svg"] ignore missing -%}
+{%- if icon_name in ("inbox", "volume-2") %}{{ icon(icon_name, "icon quick-action-icon") }}{% endif -%}
 <span class="quick-action-label type-interface-large-label">{{ label }}</span>
 {{- icon("chevron-right", "icon quick-action-chevron") -}}
 {%- endset -%}
@@ -208,6 +232,18 @@
 {%- else -%}
 <button class="quick-action" type="button"{{ attrs | xmlattr }}>{{ inner }}</button>
 {%- endif -%}
+{%- endmacro %}
+
+{% macro stat_cards(cards, attrs={}) -%}
+<dl class="stat-cards{% if attrs.class %} {{ attrs.class }}{% endif %}"{% for key, value in attrs.items() if key != 'class' %} {{ {key: value} | xmlattr(false) }}{% endfor %}>
+{%- for label, value, context in cards %}
+<div class="stat-card">
+<dt class="type-interface-label">{{ label }}</dt>
+<dd class="stat-value type-interface-stat">{{ value }}</dd>
+<dd class="stat-context type-interface-small">{{ context }}</dd>
+</div>
+{%- endfor %}
+</dl>
 {%- endmacro %}
 
 {% macro status_tag(label, status="neutral", attrs={}) -%}
@@ -305,7 +341,7 @@
 {% macro page_footer(total, page_size=10) -%}
 <div class="page-footer">
 <p class="page-footer-range type-interface-body" role="status">
-{%- if total %}Showing 1–{{ [total, page_size] | min }} of {{ total }}{% else %}Showing 0 of 0{% endif -%}
+{%- if total == 1 %}Showing 1 of 1{% elif total %}Showing 1–{{ [total, page_size] | min }} of {{ total }}{% else %}Showing 0 of 0{% endif -%}
 </p>
 <div class="page-footer-buttons">
 {{- button("Previous", "secondary", disabled=True) -}}
@@ -345,3 +381,57 @@
 <p class="table-hint" hidden>Swipe the table sideways for every column.</p>
 </div>
 {%- endmacro %}
+
+{% macro visitor_card(card, template, qr_png, wifi_name, logo_digest, story_name, sizes="preview") -%}
+{%- set logo_src = "/visitor-media/print-logo/" ~ (logo_digest or "echotrace") -%}
+{%- set logo_alt = "Museum logo" if logo_digest else "echotrace logo" -%}
+{%- set link_text = card.link | replace("http://", "") -%}
+{%- if template == "C" -%}
+<div class="visitor-card card-c" data-card-template="C" lang="{{ card.language_tag }}" dir="{{ card.direction }}">
+<div class="card-top">
+<img class="card-logo" src="{{ logo_src }}" alt="{{ logo_alt }}">
+<span class="card-story type-interface-group-heading">{{ story_name }}</span>
+</div>
+<p class="card-object type-interface-display"><bdi>{{ card.name }}</bdi></p>
+<p class="card-location type-interface-body"><bdi>{{ card.location }}</bdi></p>
+<hr class="card-rule">
+<img class="card-qr card-qr-upright" src="data:image/png;base64,{{ qr_png }}" alt="Code linking to {{ link_text }}">
+<p class="card-heading type-interface-heading-3">{{ card.heading }}</p>
+<p class="card-wifi type-interface-body">{% if card.wifi_instructions %}{{ card.wifi_instructions.split("{wifi}")[0] }}<bdi>{{ wifi_name }}</bdi>{{ card.wifi_instructions.split("{wifi}")[1] }}{% endif %}</p>
+<p class="card-link type-interface-small">{{ link_text }}</p>
+</div>
+{%- elif template == "B" -%}
+<div class="visitor-card card-b" data-card-template="B" lang="{{ card.language_tag }}" dir="{{ card.direction }}">
+<div class="card-top">
+<img class="card-logo" src="{{ logo_src }}" alt="{{ logo_alt }}">
+<span class="card-story type-interface-group-heading">{{ story_name }}</span>
+</div>
+<p class="card-object type-interface-display"><bdi>{{ card.name }}</bdi></p>
+<p class="card-location type-interface-body"><bdi>{{ card.location }}</bdi></p>
+<div class="card-body">
+<img class="card-qr" src="data:image/png;base64,{{ qr_png }}" alt="Code linking to {{ link_text }}">
+<div class="card-instructions">
+<p class="card-heading type-interface-heading-3">{{ card.heading }}</p>
+<p class="card-wifi type-interface-body">{% if card.wifi_instructions %}{{ card.wifi_instructions.split("{wifi}")[0] }}<bdi>{{ wifi_name }}</bdi>{{ card.wifi_instructions.split("{wifi}")[1] }}{% endif %}</p>
+<p class="card-link type-interface-small">{{ link_text }}</p>
+</div>
+</div>
+</div>
+{%- else -%}
+<div class="visitor-card card-a" data-card-template="A" lang="{{ card.language_tag }}" dir="{{ card.direction }}">
+<p class="card-story type-interface-group-heading">{{ story_name }}</p>
+<p class="card-object type-interface-display"><bdi>{{ card.name }}</bdi></p>
+<p class="card-location type-interface-body"><bdi>{{ card.location }}</bdi></p>
+<hr class="card-rule">
+<div class="card-body">
+<img class="card-qr" src="data:image/png;base64,{{ qr_png }}" alt="Code linking to {{ link_text }}">
+<div class="card-instructions">
+<p class="card-heading type-interface-heading-3">{{ card.heading }}</p>
+<p class="card-wifi type-interface-body">{% if card.wifi_instructions %}{{ card.wifi_instructions.split("{wifi}")[0] }}<bdi>{{ wifi_name }}</bdi>{{ card.wifi_instructions.split("{wifi}")[1] }}{% endif %}</p>
+<p class="card-link type-interface-small">{{ link_text }}</p>
+<img class="card-logo" src="{{ logo_src }}" alt="{{ logo_alt }}">
+</div>
+</div>
+</div>
+{%- endif -%}
+{%- endmacro -%}

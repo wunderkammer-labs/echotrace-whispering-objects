@@ -9,6 +9,11 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/shell.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+<link rel="stylesheet" href="/visitor-static/visitor.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/visitor-cards.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/story.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/routines.css') }}">
+{% block head %}{% endblock %}
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -40,7 +45,11 @@
       data-badge-tablet="{{ badge['tablet'] }}"
       >{{ badge['desktop'] }}</span>
 </span>
-</a>
+ </a>
+<div class="connection-state" data-connection-state role="status" aria-live="polite" hidden>
+<span class="type-interface-body-strong">The hub can’t be reached.</span>
+<button class="button button-secondary button-small" type="button" data-connection-retry>Retry</button>
+</div>
 </div>
 <div class="topbar-right">
 <button class="user-menu" type="button" aria-controls="user-menu" aria-expanded="false">
@@ -84,10 +93,22 @@
 <main class="main" id="main">
 {% block page %}{% endblock %}
 </main>
+<dialog class="dialog" id="connection-blocked" aria-labelledby="connection-blocked-title">
+<div class="dialog-form">
+<h2 class="dialog-title type-interface-heading-2" id="connection-blocked-title">The hub can’t be reached</h2>
+<p class="dialog-body type-interface-body">Check the connection to the hub, then try again. Your action has not been sent.</p>
+<p class="form-error" data-connection-error role="alert" hidden></p>
+<div class="dialog-actions">
+<button class="button button-secondary" type="button" data-connection-cancel>Cancel</button>
+<button class="button button-primary" type="button" data-connection-retry>Retry</button>
+</div>
+</div>
+</dialog>
 {{ toast_region(toasts) }}
 </div>
 </div>
 <script src="{{ url_for('static', filename='js/poll.js') }}"></script>
 {% include "staff/scripts.html" %}
+{% block scripts %}{% endblock %}
 </body>
 </html>

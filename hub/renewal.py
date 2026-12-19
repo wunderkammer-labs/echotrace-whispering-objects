@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from hub.services.assets import sync_directory
+from hub.services.time import DAY_MS
 from hub.trust import Certificate, leaf
 
 
@@ -33,7 +34,8 @@ def rotate_leaves(
         raise ValueError("Unexpected installation certificate layout")
     candidate = root / str(uuid4())
     candidate.mkdir(mode=0o755)
-    leaf(candidate / "staff", "echotrace.local", staff_ca, server=True)
+    staff = leaf(candidate / "staff", "echotrace.local", staff_ca, server=True)
+    staff.key.parent.chmod(0o755)
     broker = leaf(candidate / "broker", "echotrace.local", broker_ca, server=True)
     if broker_group is not None:
         gid = grp.getgrnam(broker_group).gr_gid
@@ -62,8 +64,6 @@ def reload_transport() -> None:
 
 
 RENEW_DAYS = 60
-WARN_DAYS = 30
-DAY_MS = 86_400_000
 
 
 def expiry_ms(certificate: Path) -> int:

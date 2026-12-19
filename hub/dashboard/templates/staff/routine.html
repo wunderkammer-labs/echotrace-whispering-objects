@@ -1,0 +1,30 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import dialog %}
+{% set routine_title = "Open Exhibit" if kind == "open" else "Close Exhibit" %}
+{% block title %}{{ routine_title }}{% endblock %}
+{% block page %}
+<div class="routine" data-routine="{{ kind }}" data-csrf="{{ account['csrf'] }}"
+  data-auto-check="{{ 'true' if kind == 'open' or open else 'false' }}">
+<div class="page-header">
+<h1 class="page-title type-interface-display">{{ routine_title }}</h1>
+<p class="page-description type-interface-body-large">
+{% if open %}Open since {{ opened_since }}.{% if kind == 'close' %} Count the tokens, review today, then close.{% endif %}
+{% elif closed_since %}Closed since {{ closed_since }}.{% else %}Closed.{% endif %}
+{% if kind == 'open' and not open %}<span data-routine-time>Checking now.</span>{% endif %}
+</p>
+</div>
+<p class="notice type-interface-body" data-routine-error role="alert" hidden></p>
+<div class="routine-content" data-routine-content>
+{% include "staff/routine_" ~ kind ~ ".html" %}
+</div>
+{% if kind == "close" and open %}
+{% call dialog("close-exhibit-dialog", "Close for the day?",
+  "This checks in all active tokens and ends their journeys. Objects will go silent and nothing is logged until Open Exhibit.",
+  "Close Exhibit", focus="cancel", post_to="/routines/close-exhibit/confirm", csrf=account['csrf']) %}
+<p class="type-interface-body" data-dialog-coverage hidden></p>
+<p class="field-helper type-interface-small" data-dialog-warning role="alert" hidden></p>
+{% endcall %}
+{% endif %}
+</div>
+<script type="module" src="{{ url_for('static', filename='js/routine.js') }}"></script>
+{% endblock %}

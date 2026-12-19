@@ -4,6 +4,14 @@ from datetime import datetime
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
+MINUTE_MS = 60_000
+HOUR_MS = 60 * MINUTE_MS
+DAY_MS = 24 * HOUR_MS
+
+
+def local_moment(ms: int, timezone: str) -> datetime:
+    return datetime.fromtimestamp(ms / 1000, ZoneInfo(timezone))
+
 
 @dataclass(frozen=True)
 class Moment:
@@ -22,7 +30,7 @@ class Moment:
         return interval if interval >= 0 else None
 
     def local(self, timezone: str) -> tuple[str, int, int]:
-        local = datetime.fromtimestamp(self.wall_ms / 1000, ZoneInfo(timezone))
+        local = local_moment(self.wall_ms, timezone)
         offset = local.utcoffset()
         return (
             local.date().isoformat(),

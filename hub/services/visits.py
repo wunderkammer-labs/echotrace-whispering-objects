@@ -3,9 +3,8 @@ import sqlite3
 from hashlib import sha256
 from uuid import uuid4
 
-from hub.services.time import Moment
+from hub.services.time import DAY_MS, Moment
 
-DAY_MS = 86_400_000
 ENDED_CHECKOUT = "ended"
 
 
@@ -234,6 +233,10 @@ def release_token(
         (token,),
     ).fetchone()
     if journey is not None:
+        db.execute(
+            "UPDATE placement_fact SET removed_ms=? WHERE journey_id=? AND removed_ms IS NULL",
+            (now.wall_ms, journey["id"]),
+        )
         classify_visit(db, journey, "did_not_finish", reason, now)
         record(
             db,

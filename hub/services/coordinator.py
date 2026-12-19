@@ -1,10 +1,14 @@
 import sqlite3
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 from hub.db.store import mutation
+from hub.services import gallery_presence, routine_checks
+from hub.services.cards import sync_reminder
 from hub.services.checks import Checks
 from hub.services.clock_state import refresh_clock
+from hub.services.device_log import write as log_device
 from hub.services.diagnostics import Diagnostics, log_health
 from hub.services.event_sink import EventRefused, EventSink
 from hub.services.exhibit import Exhibit
@@ -12,13 +16,15 @@ from hub.services.issues import Issues
 from hub.services.pairing import receive as pairing_receive
 from hub.services.registry import Registry
 from hub.services.revocations import pending, reconciled
-from hub.services.time import Moment
+from hub.services.time import DAY_MS, HOUR_MS, MINUTE_MS, Moment
 from hub.services.visits import installation
 from shared.mqtt_topics import (
     NODE_CHANNELS,
     Envelope,
     Scope,
+    identifier,
     message,
+    named,
     parse_topic,
     stream,
     topic,
@@ -39,8 +45,7 @@ class Upkeep:
     certificate_expiry: Callable[[], int | None] = lambda: None
 
 
-MINUTE_MS = 60_000
-HOUR_MS = 3_600_000
+INSTRUCTION_MS = 60_000
 EPOCHS = ("settings_epoch", "content_epoch", "gate_rev", "eligibility_epoch")
 
 
@@ -54,13 +59,14 @@ class Coordinator:
         started_mono_ms: int = 0,
         clock_synchronised: Callable[[], bool] = lambda: False,
         upkeep: Upkeep = Upkeep(),
+        assets: Path | None = None,
     ) -> None:
         self.db = db
         self.exhibit = Exhibit(db, clock_recovery)
         self.registry = Registry(db, boot)
         self.events = EventSink(db, self.registry)
         self.checks = Checks(db, self.registry)
-        self.diagnostics = Diagnostics(db, self.registry, started_mono_ms)
+        self.diagnostics = Diagnostics(db, self.registry, started_mono_ms, assets)
         self.issues = Issues(db, self.registry, started_mono_ms)
         self.clock_synchronised = clock_synchronised
         self.upkeep = upkeep
@@ -96,9 +102,29 @@ class Coordinator:
             raise ValueError("Node needs a new connection")
         return Scope(installation(self.db)["recovery_id"], state["connection"], self.boot)
 
-    def sync(self, node: str, scope: Scope) -> None:
-        for page in pages(self.registry.snapshot(node, self.exhibit.admitting())):
+    def sync(self, node: str, scope: Scope, now: Moment | None = None) -> None:
+        state = self.registry.snapshot(node, self.exhibit.admitting())
+        pages_sent = list(pages(state))
+        for page in pages_sent:
             self.send(node, "sync", scope, page)
+        stamp = now or Moment(
+            int(self.db.execute(
+                "SELECT coalesce(last_confirmed_ms,0) FROM installation"
+            ).fetchone()[0]),
+            0,
+            self.boot,
+            True,
+        )
+        log_device(
+            self.db,
+            node,
+            "Information",
+            "settings_sent",
+            f"settings epoch {state.get('settings_epoch')}, "
+            f"content epoch {state.get('content_epoch')}",
+            stamp,
+            node_id=node,
+        )
 
     def receive(self, channel: str, payload: bytes, now: Moment, retained: bool = False) -> None:
         if retained:
@@ -107,13 +133,34 @@ class Coordinator:
         packet = Envelope.decode(payload)
         if node != packet.producer or kind not in NODE_CHANNELS:
             raise ValueError("Message producer does not match the node's topic")
-        if kind not in {"events", "pairing/result"} and packet.kind != kind.replace("/", "."):
+        if kind != "events" and packet.kind != kind.replace("/", "."):
             raise ValueError("Message kind does not match its topic")
         if kind == "hello":
+            prior = self.db.execute(
+                "SELECT boot,connection FROM node_state WHERE node_id=?", (node,),
+            ).fetchone()
             scope = self.registry.hello(packet, now)
-            self.sync(node, scope)
+            event = (
+                "node_connected"
+                if prior is None
+                else "node_restarted"
+                if prior["boot"] != packet.boot
+                else "node_reconnected"
+                if prior["connection"] != scope.connection
+                else ""
+            )
+            if event:
+                log_device(
+                    self.db, node, "Information", event,
+                    f"release {packet.body.get('release', 'unknown')}",
+                    now, node_id=node,
+                )
+            self.sync(node, scope, now)
         elif kind in {"applied", "health"}:
             health = kind == "health"
+            prior = self.db.execute(
+                "SELECT fault FROM node_state WHERE node_id=?", (node,),
+            ).fetchone()
             self.registry.update(packet, now, health)
             current = installation(self.db)
             if packet.body.get("gate_rev") == current["gate_rev"]:
@@ -121,12 +168,25 @@ class Coordinator:
                     reconciled(self.db, node)
             if health:
                 log_health(self.db, node, packet.body, now)
+                fault = packet.body.get("fault", "none")
+                if prior is None or prior["fault"] != fault:
+                    log_device(
+                        self.db, node, "Warning" if fault != "none" else "Information",
+                        "node_fault", f"fault {fault}", now, node_id=node,
+                    )
                 if any(packet.body.get(key) != current[key] for key in EPOCHS):
-                    self.sync(node, self.scope_for(node))
+                    self.sync(node, self.scope_for(node), now)
         elif kind == "lease/request":
             if self.exhibit.clock_recovery:
                 return
-            permission = self.registry.lease(packet, now, self.exhibit.admitting())
+            admitting = self.exhibit.admitting()
+            state = self.registry.bound(packet)
+            if admitting and "gallery" in packet.body:
+                try:
+                    gallery_presence.observe(self.db, packet, state, now)
+                except ValueError:
+                    pass
+            permission = self.registry.lease(packet, now, admitting)
             if permission is not None:
                 self.send(node, "lease/reply", self.scope_for(node), permission, qos=0)
         elif kind == "events":
@@ -134,19 +194,17 @@ class Coordinator:
         elif kind == "test/result":
             self.checks.check_result(packet, now.mono_ms)
         elif kind == "pairing/result":
-            tag = packet.body.get("tag")
+            state = self.registry.bound(packet)
+            if node not in self.mystery_readers():
+                raise ValueError("Only the assigned Mystery reader can register tags")
             attempt = packet.body.get("id")
-            if isinstance(tag, str) and tag:
-                found = self.db.execute(
-                    "SELECT object_id FROM object_node WHERE node_id=?", (node,)
-                ).fetchone()
-                pairing_receive(
-                    self.db,
-                    attempt if isinstance(attempt, str) else None,
-                    tag,
-                    now,
-                    found["object_id"] if found else None,
-                )
+            pairing_receive(
+                self.db,
+                identifier(attempt) if attempt is not None else None,
+                named(packet.body.get("tag")),
+                now,
+                state["object_id"],
+            )
         else:
             self.registry.bound(packet)
 
@@ -164,11 +222,47 @@ class Coordinator:
         except sqlite3.OperationalError:
             body["status"] = "retry"
         self.send(node, "events/ack", self.scope_for(node), body)
+        if event.kind == "placement" and body["status"] in ("accepted", "duplicate"):
+            self.answer_placement(node, event, now)
+
+    def answer_placement(self, node: str, event: Envelope, now: Moment) -> None:
+        placement_id = identifier(event.body.get("placement"))
+        row = self.db.execute(
+            "SELECT selected_revision_id,selected_kind,selected_language_id,instructed_ms"
+            " FROM placement_fact"
+            " WHERE id=? AND node_id=? AND removed_ms IS NULL AND outcome IS NULL",
+            (placement_id, node),
+        ).fetchone()
+        if row is None or row["selected_revision_id"] is None:
+            return
+        remaining = INSTRUCTION_MS - max(0, now.wall_ms - row["instructed_ms"])
+        if remaining <= 0:
+            return
+        self.send(
+            node,
+            "command/placement",
+            self.scope_for(node),
+            {
+                "id": placement_id,
+                "kind": row["selected_kind"],
+                "revision": row["selected_revision_id"],
+                "language": row["selected_language_id"],
+                "valid_ms": remaining,
+            },
+        )
 
     def tick(self, now: Moment) -> None:
         self.checks.expire_checks(now.mono_ms)
+        self.tick_routines(now)
+        self.dispatch_staff_tests(now)
         state = installation(self.db)
         with mutation(self.db):
+            self.db.execute(
+                "UPDATE placement_fact SET removed_ms=? WHERE removed_ms IS NULL"
+                " AND NOT EXISTS (SELECT 1 FROM node_state s WHERE s.node_id=placement_fact.node_id"
+                " AND s.hub_boot=? AND s.permit_until_ms>? AND coalesce(s.fault,'none')='none')",
+                (now.wall_ms, self.boot, now.mono_ms),
+            )
             notices = pending(self.db, now)
         self.sent_revocations.intersection_update(notice[0] for notice in notices)
         for notice, node, body in notices:
@@ -203,30 +297,40 @@ class Coordinator:
                 previous[-1],
             ):
                 self.send(node, "command/revoke", scope, {key: state[key] for key in keys[:2]})
-            self.sync(node, scope)
+            self.sync(node, scope, now)
 
     def send_pairing_requests(self, now: Moment) -> None:
-        attempts = self.db.execute(
-            "SELECT id FROM pairing_attempt WHERE sent_wall_ms IS NULL AND expires_wall_ms>?"
-            " ORDER BY requested_wall_ms",
+        attempt = self.db.execute(
+            "SELECT id,expires_wall_ms,sent_wall_ms FROM pairing_attempt"
+            " WHERE tag IS NULL AND expires_wall_ms>? ORDER BY requested_wall_ms,rowid LIMIT 1",
             (now.wall_ms,),
-        ).fetchall()
-        if not attempts:
+        ).fetchone()
+        if attempt is None:
             return
-        readers = self.db.execute(
-            "SELECT id FROM node WHERE revoked=0 AND role IN ('mystery','combined')"
-        ).fetchall()
-        for attempt in attempts:
-            for reader in readers:
-                try:
-                    scope = self.scope_for(reader["id"])
-                except ValueError:
-                    continue
-                self.send(reader["id"], "pairing/request", scope, {"id": attempt["id"]})
+        if attempt["sent_wall_ms"] is not None and now.wall_ms - attempt["sent_wall_ms"] < 2000:
+            return
+        for reader in self.mystery_readers():
+            try:
+                scope = self.scope_for(reader)
+            except ValueError:
+                continue
+            self.send(reader, "pairing/request", scope, {
+                "id": attempt["id"],
+                "valid_ms": min(60_000, attempt["expires_wall_ms"] - now.wall_ms),
+            })
             self.db.execute(
                 "UPDATE pairing_attempt SET sent_wall_ms=? WHERE id=?",
                 (now.wall_ms, attempt["id"]),
             )
+
+    def mystery_readers(self) -> list[str]:
+        rows = self.db.execute(
+            "SELECT a.node_id FROM object_node a JOIN object o ON o.id=a.object_id"
+            " JOIN node n ON n.id=a.node_id AND n.revoked=0"
+            " WHERE o.role='mystery' AND o.removed_ms IS NULL AND o.story_id=?",
+            (installation(self.db)["story_id"],),
+        ).fetchall()
+        return [str(row[0]) for row in rows]
 
     def maintain(self, now: Moment) -> None:
         if now.mono_ms >= self.next_minute_ms:
@@ -236,7 +340,11 @@ class Coordinator:
                 with mutation(self.db):
                     refresh_clock(self.db, now, synchronised)
             self.upkeep.import_audit(now)
+            sync_reminder(self.db, now)
             self.diagnostics.prune_receipts(now)
+            self.db.execute(
+                "DELETE FROM staff_test WHERE requested_wall_ms<?", (now.wall_ms - DAY_MS,)
+            )
             self.db.execute("PRAGMA wal_checkpoint(PASSIVE)")
         if now.mono_ms >= self.next_hour_ms:
             self.next_hour_ms = now.mono_ms + HOUR_MS
@@ -244,24 +352,56 @@ class Coordinator:
             self.upkeep.renew()
             self.diagnostics.certificate_expiry_ms = self.upkeep.certificate_expiry()
 
-    def check(self, object_id: str, purpose: str, now: Moment, batch_id: str) -> str:
+    def tick_routines(self, now: Moment) -> None:
+        routine_checks.tick(self.db, now, self.exhibit.clock_recovery, self.check)
+
+    def check(
+        self, object_id: str, purpose: str, now: Moment, batch_id: str,
+        deadline_ms: int | None = None,
+    ) -> str:
         self.exhibit.require_running()
-        check_id = self.checks.new_check(object_id, purpose, now.mono_ms, batch_id)
+        check_id = self.checks.new_check(
+            object_id, purpose, now.mono_ms, batch_id, deadline_ms=deadline_ms,
+        )
         node = str(
             self.db.execute(
                 "SELECT node_id FROM object_check WHERE id=?",
                 (check_id,),
             ).fetchone()[0]
         )
-        self.send(
-            node,
-            "command/test",
-            self.scope_for(node),
-            {
-                "check_id": check_id,
-                "intent": purpose,
-                "object": object_id,
-                "valid_ms": 10_000,
-            },
-        )
+        body: dict[str, object] = {
+            "check_id": check_id,
+            "intent": purpose,
+            "object": object_id,
+            "valid_ms": 10_000 if deadline_ms is None else deadline_ms - now.mono_ms,
+        }
+        if purpose == "audible":
+            recording = self.db.execute(
+                "SELECT c.id FROM content_revision c JOIN story s ON s.id=c.story_id"
+                " JOIN object o ON o.id=c.object_id WHERE o.id=? AND o.removed_ms IS NULL"
+                " AND c.purpose=CASE o.role WHEN 'mystery' THEN 'conclusion' ELSE 'whisper' END"
+                " AND c.current=1 AND c.audio_digest IS NOT NULL"
+                " AND c.language_id=s.main_language_id",
+                (object_id,),
+            ).fetchone()
+            if recording is not None:
+                body["version"] = recording["id"]
+        self.send(node, "command/test", self.scope_for(node), body)
         return check_id
+
+    def dispatch_staff_tests(self, now: Moment) -> None:
+        rows = self.db.execute(
+            "SELECT id, object_id, intent FROM staff_test WHERE dispatched_wall_ms IS NULL"
+            " ORDER BY requested_wall_ms, rowid LIMIT 5"
+        ).fetchall()
+        for row in rows:
+            check_id = None
+            try:
+                check_id = self.check(row["object_id"], row["intent"], now, str(row["id"]))
+            except ValueError:
+                pass
+            with mutation(self.db):
+                self.db.execute(
+                    "UPDATE staff_test SET dispatched_wall_ms=?, check_id=? WHERE id=?",
+                    (now.wall_ms, check_id, row["id"]),
+                )

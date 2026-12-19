@@ -1,0 +1,33 @@
+{% extends "staff/auth.html" %}
+{% from "staff/macros.html" import button %}
+{% block title %}The hub is restarting{% endblock %}
+{% block card %}
+{% if restart_status == "failed" %}
+<h1 class="auth-title type-interface-heading-2">{{ "The update didn’t finish" if restart_reason == "update" else "The restore didn’t finish" }}</h1>
+<p class="auth-lede type-interface-body">{{ "The hub is still on its previous version." if restart_reason == "update" else "Nothing was changed. Try the backup again." }}</p>
+{{ button("Log in", href="/login") }}
+{% else %}
+<div data-restart-card data-reason="{{ restart_reason }}" data-start-ms="{{ restart_started_ms }}" data-version="{{ restart_version }}" data-made="{{ restart_made }}" data-software="{{ software_version }}">
+<h1 class="auth-title type-interface-heading-2" data-restart-heading>The hub is restarting</h1>
+<p class="auth-lede type-interface-body" data-restart-lede>
+{% if restart_reason == "update" %}
+Installing version {{ restart_version }} on the hub and the nodes. This takes about 10 minutes.
+{% elif restart_made %}
+Restoring the backup made {{ restart_made }}. It replaces what was on the hub.
+{% else %}
+Restoring the backup. It replaces what was on the hub.
+{% endif %}
+</p>
+<div data-restart-normal>
+<p class="type-interface-body">Keep the hub switched on. When it is back, this page opens Log in.</p>
+</div>
+<div data-restart-longer hidden>
+<p class="type-interface-body" data-restart-longer-line></p>
+<p class="type-interface-body">Keep the hub switched on. <span data-restart-failure></span></p>
+</div>
+<p role="status" data-restart-status="20">Waiting for the hub…</p>
+<p hidden data-restart-exit>{{ button("Back to Log in", "secondary", href="/login") }}</p>
+</div>
+<script type="module" src="{{ url_for('static', filename='js/hub-restarting.js') }}"></script>
+{% endif %}
+{% endblock %}

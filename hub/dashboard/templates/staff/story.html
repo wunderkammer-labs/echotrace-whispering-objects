@@ -1,0 +1,302 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import button, dialog, language_chip, radio_option, role_tag, select, status_tag, data_table, icon, page_summary %}
+{% block title %}Story{% endblock %}
+{% block page %}
+<div class="story-page">
+{% set whispers = objects | selectattr("role", "equalto", "whisper") | list %}
+<div class="page-head-row">
+<div class="page-header">
+<h1 class="page-title type-interface-display">Story</h1>
+{{ page_summary([("Story", story.name), ("Objects", objects|length), ("Languages", languages|length), ("Live since", live_since)]) }}
+</div>
+<button class="button button-secondary type-interface-body-strong" type="button" data-dialog="rename-story-dialog">Rename story</button>
+</div>
+
+<section class="story-section" aria-labelledby="objects-heading">
+<div class="story-section-head">
+<h2 class="story-section-title type-interface-heading-2" id="objects-heading">Objects</h2>
+<div class="story-section-actions">
+{%- if whispers | length > 0 %}
+{{ button("Story order", "secondary", attrs={"data-dialog": "story-order-dialog"}) }}
+{%- elif objects %}
+<div class="story-order-unavailable">
+{{ button("Story order", "secondary", disabled=True, attrs={"aria-describedby": "story-order-reason"}) }}
+<p class="story-section-note type-interface-small" id="story-order-reason">Add a whispering object to set the order.</p>
+</div>
+{%- endif %}
+<div class="story-add" data-story-add>
+<button class="button button-primary type-interface-body-strong story-add-trigger" type="button" data-story-add-button aria-haspopup="true" aria-expanded="false" aria-controls="story-add-menu">Add object{{ icon("chevron-down", "icon story-add-chevron") }}</button>
+<div class="story-add-menu" id="story-add-menu" role="menu" aria-label="Add object" hidden>
+<a class="story-add-item" role="menuitem" href="/story/objects/new/whisper">
+<span class="story-add-item-label type-interface-body-strong">Whispering object</span>
+<span class="story-add-item-line type-interface-body">An object that plays a whisper.</span>
+</a>
+{%- if mystery_exists %}
+<span class="story-add-item story-add-item-disabled" aria-disabled="true">
+<span class="story-add-item-label type-interface-body-strong">Mystery Object</span>
+<span class="story-add-item-line type-interface-body story-add-item-note">Mystery Object currently exists</span>
+</span>
+{%- else %}
+<a class="story-add-item" role="menuitem" href="/story/objects/new/mystery">
+<span class="story-add-item-label type-interface-body-strong">Mystery Object</span>
+<span class="story-add-item-line type-interface-body">Gives the conclusion. One per story.</span>
+</a>
+{%- endif %}
+</div>
+</div>
+</div>
+</div>
+{% set many = objects|length >= 10 %}
+{% set attention_count = objects|selectattr("attention")|list|length %}
+{% set missing_count = objects|selectattr("missing_file")|list|length %}
+{% set object_chips = [("all", "All", objects|length), ("attention", "Needs attention", attention_count)] %}
+{% if languages | rejectattr("published") | list %}
+{% set object_chips = object_chips + [("missing-file", "Missing a file", missing_count)] %}
+{% endif %}
+{% set object_columns = [
+  {"label": "Object", "sortable": True},
+  {"label": "Role", "sortable": True},
+  {"label": "Status", "sortable": True},
+  {"label": "Languages", "sortable": True},
+  {"label": "Actions", "sortable": False, "hidden": True},
+] %}
+{% if objects %}
+{% call data_table("story-objects", "Story objects", object_columns, total=objects|length, noun="objects",
+  find={"label": "Find an object", "placeholder": "Name or location"} if many else none,
+  chips=object_chips if many else []) %}
+{%- for obj in objects %}
+<tr data-find="{{ obj.name }} {{ obj.location }}" data-chips="{{ ('attention ' if obj.attention else '') ~ ('missing-file' if obj.missing_file else '') }}">
+<td>
+<span class="story-cell-title type-interface-heading-3">{{ obj.name }}</span>
+<span class="story-cell-sub type-interface-body">{{ obj.location }}</span>
+</td>
+<td>{{ role_tag(obj.role) }}</td>
+<td>
+{%- if obj.status == "ready" %}{{ status_tag("Ready", "success") }}
+{%- elif obj.status == "not_responding" %}{{ status_tag("Not responding", "danger") }}
+{%- else %}{{ status_tag("Unassigned", "neutral") }}{% endif %}
+</td>
+<td><span class="story-languages">
+{%- for language in languages %}{{ language_chip(language.chip, "missing" if language.id in obj.missing_languages else "available", {"dir": "auto"}) }}
+{%- else %}–{% endfor %}</span></td>
+<td>
+<div class="story-row-actions">
+<form class="story-test-form" method="post" action="/story/objects/{{ obj.id }}/test-start">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+{{ button("Test object", "secondary", type="submit", disabled=obj.test_refusal is not none,
+  attrs={"aria-describedby": "story-test-" ~ obj.id} if obj.test_refusal else {}) }}
+</form>
+{% if obj.test_refusal %}
+<span id="story-test-{{ obj.id }}" class="story-test-reason type-interface-small">{{ obj.test_refusal }}</span>
+{% endif %}
+<a class="story-row-link" href="/story/objects/{{ obj.id }}" aria-label="Open {{ obj.name }}">{{ icon("chevron-right") }}</a>
+</div>
+</td>
+</tr>
+{%- endfor %}
+{% endcall %}
+{% else %}
+<div class="story-empty">
+<span class="story-empty-icon-box">
+<span class="icon story-empty-icon" style="--icon: url({{ url_for('static', filename='icons/inbox.svg') }})" aria-hidden="true"></span>
+</span>
+<h3 class="story-empty-title type-interface-heading-3">No objects yet</h3>
+<p class="story-empty-line type-interface-body">Add the first object to start the story. Each one needs a name, its place in the gallery and its whisper.</p>
+{{ button("Add object", "secondary", href="/story/objects/new/whisper") }}
+</div>
+{% endif %}
+</section>
+
+<section class="story-section" id="languages" aria-labelledby="languages-heading">
+<div class="story-section-head">
+<div class="story-section-text">
+<h2 class="story-section-title type-interface-heading-2" id="languages-heading">Languages</h2>
+<p class="story-section-note type-interface-body">Every whisper, prompt and transcript needs each one.</p>
+</div>
+<div class="story-section-actions">
+{{ button("Add language", "primary", attrs={"data-dialog": "add-language-dialog"}) }}
+</div>
+</div>
+{% set language_columns = [
+  {"label": "Language", "sortable": True},
+  {"label": "Status", "sortable": True},
+  {"label": "What's missing", "sortable": True},
+  {"label": "Listen", "sortable": False},
+  {"label": "Actions", "sortable": False, "hidden": True},
+] %}
+{% call data_table("story-languages", "Story languages", language_columns, total=languages|length, noun="languages") %}
+{%- for language in languages %}
+<tr>
+<td><bdi class="story-cell-title type-interface-heading-3">{{ language.name }}</bdi></td>
+<td>
+{%- if language.published %}Published
+{%- else %}{{ status_tag("Draft", "neutral") }}{% endif %}
+</td>
+<td><span class="type-interface-body">{{ language.missing }}</span></td>
+<td><span class="story-listen">
+{%- if not language.listen.conclusion and not language.listen.prompt %}
+<span class="story-listen-none type-interface-body-strong">–</span>
+{%- else %}
+{%- if language.listen.conclusion %}
+<button class="story-listen-link type-interface-body-strong" type="button" data-listen="{{ language.listen.conclusion }}" aria-pressed="false">{{ icon("play") }}Conclusion</button>
+{%- else %}
+<button class="story-listen-link type-interface-body-strong" type="button" disabled title="No conclusion recorded yet.">{{ icon("play") }}Conclusion</button>
+{%- endif %}
+{%- if language.listen.prompt %}
+<button class="story-listen-link type-interface-body-strong" type="button" data-listen="{{ language.listen.prompt }}" aria-pressed="false">{{ icon("play") }}Prompt</button>
+{%- else %}
+<button class="story-listen-link type-interface-body-strong" type="button" disabled title="No prompt recorded yet.">{{ icon("play") }}Prompt</button>
+{%- endif %}
+{%- endif %}
+</span></td>
+<td>
+<div class="story-row-actions">
+{%- if not language.published %}
+<form class="story-publish-form" method="post" action="/story/languages/{{ language.id }}/publish">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<input type="hidden" name="operation" value="{{ language_operation }}-{{ language.id }}">
+{{ button("Publish", "secondary", disabled=language.gaps | length > 0, type="submit",
+  attrs={"title": "Publish is available once every whisper, prompt and transcript has this language."}) }}
+</form>
+{%- endif %}
+{%- if language.menu != "main" %}
+<div class="row-menu" data-menu>
+<button class="row-menu-button" type="button" aria-haspopup="true" aria-expanded="false"
+  aria-label="Actions for {{ language.name }}" data-menu-button>{{ icon("ellipsis", "icon") }}</button>
+<div class="user-menu-panel row-menu-panel" hidden data-menu-panel>
+{%- if language.published %}
+<button class="user-menu-item" type="button" data-dialog="unpublish-language-{{ language.id }}">{{ icon("undo-2") }}Unpublish</button>
+<button class="user-menu-item" type="button" data-dialog="make-main-language-{{ language.id }}">{{ icon("languages") }}Make main language</button>
+{%- else %}
+<button class="user-menu-item user-menu-item-danger" type="button" data-dialog="remove-language-{{ language.id }}">{{ icon("trash") }}Remove language</button>
+{%- endif %}
+</div>
+</div>
+{%- endif %}
+</div>
+</td>
+</tr>
+{%- endfor %}
+{% endcall %}
+</section>
+
+<section class="story-section" aria-labelledby="earlier-heading">
+<div class="story-section-head">
+<div class="story-section-text">
+<h2 class="story-section-title type-interface-heading-2" id="earlier-heading">Earlier stories</h2>
+</div>
+</div>
+{% if earlier %}
+<p class="story-section-note type-interface-body">Stories this installation ran before the current one. Each keeps its final report and data; nothing else is kept.</p>
+<div class="story-earlier-list">
+{%- for row in earlier %}
+<div class="story-earlier-row">
+<div>
+<p class="story-earlier-name type-interface-heading-3">{{ row.name }}</p>
+<p class="story-earlier-dates type-interface-body">{{ row.dates }}</p>
+</div>
+<div class="story-earlier-links">
+<a class="story-earlier-link type-interface-body-strong" data-earlier-link data-type="application/pdf" download="{{ row.pdf_filename }}" href="/story/earlier/{{ row.id }}/pdf">PDF report</a>
+<a class="story-earlier-link type-interface-body-strong" data-earlier-link data-type="application/zip" download="{{ row.csv_filename }}" href="/story/earlier/{{ row.id }}/csv">CSV data</a>
+</div>
+</div>
+{%- endfor %}
+</div>
+{% else %}
+<p class="story-section-note type-interface-body">No earlier stories yet. Each story you retire is kept here with its report.</p>
+{% endif %}
+</section>
+
+<div class="story-start">
+{% if not administrator %}
+{{ button("Start a new story", "primary", disabled=True) }}
+<p class="story-section-note type-interface-body">Only administrators can start a new story.</p>
+{% elif open %}
+{{ button("Start a new story", "primary", disabled=True) }}
+<p class="story-section-note type-interface-body">Close the exhibit to start a new story.</p>
+{% else %}
+{{ button("Start a new story", "primary", href="/story/start-new") }}
+<p class="story-section-note type-interface-body">Echotrace only supports one story at a time. Creating a new one retires the current one. Don’t worry, you’ll still have access to reports and user data from retired stories.</p>
+{% endif %}
+</div>
+
+{% call dialog("rename-story-dialog", "Rename story", "The name shows across the dashboard, in Reports and on every visitor card.", "Save", post_to="/story/rename", csrf=account['csrf'], attrs=({"data-open": ""} if rename_open else {})) %}
+<div class="field{% if rename_error %} field-error{% endif %}" data-rename-field>
+<label class="field-label type-interface-body-strong" for="field-rename-name">Story name</label>
+<input class="field-input type-interface-body" id="field-rename-name" name="name" type="text" value="{{ story.name }}"
+  autocomplete="off" aria-describedby="field-rename-name-helper" data-rename-input data-original="{{ story.name }}"
+  {%- if rename_error %} aria-invalid="true"{% endif %}>
+<p class="field-helper type-interface-small" id="field-rename-name-helper" data-rename-helper{% if not rename_error %} hidden{% endif %}>
+<span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/triangle-alert.svg') }})" data-rename-warning-icon aria-hidden="true"{% if rename_error %} hidden{% endif %}></span>
+<span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" data-rename-error-icon aria-hidden="true"{% if not rename_error %} hidden{% endif %}></span>
+<span data-rename-helper-text>{{ rename_error }}</span>
+</p>
+</div>
+<input type="hidden" name="operation" value="{{ rename_operation }}">
+<input type="hidden" name="story" value="{{ story.id }}">
+<input type="hidden" name="revision" value="{{ story.revision }}">
+{% endcall %}
+</div>
+{% call dialog("story-order-dialog", "Story order", "When a visitor is missing several whispers, the Mystery Object prompts them towards the first one in this order. Drag a row, or move it with its arrows.", "Save order", post_to="/story/order", csrf=account['csrf'], focus="cancel") %}
+<ul class="story-order-list" data-story-order-list>
+<li class="story-order-slot" data-story-order-slot aria-hidden="true" hidden></li>
+{%- for obj in whispers %}
+<li class="story-order-row" data-story-order-row>
+<span class="icon icon-16 story-order-grip" style="--icon: url({{ url_for('static', filename='icons/grip-vertical.svg') }})"></span>
+<span class="story-order-number type-interface-body" data-story-order-number>{{ loop.index }}</span>
+<span class="story-order-names">
+<span class="story-cell-title type-interface-heading-3">{{ obj.name }}</span>
+<span class="story-cell-sub type-interface-body">{{ obj.location }}</span>
+</span>
+<span class="story-order-moves">
+<button class="button button-secondary story-order-move" type="button" data-story-order-move="up" aria-label="Move {{ obj.name }} up">{{ icon("arrow-up") }}</button>
+<button class="button button-secondary story-order-move" type="button" data-story-order-move="down" aria-label="Move {{ obj.name }} down">{{ icon("arrow-down") }}</button>
+</span>
+<input type="hidden" name="ids" value="{{ obj.id }}">
+</li>
+{%- endfor %}
+</ul>
+<p class="story-order-note type-interface-body">The Mystery Object isn’t in the order.</p>
+<p class="visually-hidden" role="status" data-story-order-status></p>
+<input type="hidden" name="operation" value="{{ order_operation }}">
+<input type="hidden" name="story" value="{{ story.id }}">
+<input type="hidden" name="revision" value="{{ story.revision }}">
+{% endcall %}
+
+{% for language in languages %}
+{%- if language.menu == "published" %}
+{% call dialog("unpublish-language-" ~ language.id, "Unpublish " ~ language.name ~ "?", language.unpublish_body, "Unpublish", kind="danger", focus="cancel", post_to="/story/languages/" ~ language.id ~ "/unpublish", csrf=account['csrf']) %}
+<input type="hidden" name="operation" value="{{ language_operation }}-{{ language.id }}">
+{% endcall %}
+{% call dialog("make-main-language-" ~ language.id, "Make " ~ language.name ~ " the main language?", "Visitors whose phone’s language isn’t published hear " ~ language.name ~ ", and it is listed first in the language menus. " ~ main_name ~ " stays published.", "Make main language", focus="cancel", post_to="/story/languages/" ~ language.id ~ "/make-main", csrf=account['csrf']) %}
+<input type="hidden" name="operation" value="{{ language_operation }}-{{ language.id }}">
+{% endcall %}
+{%- elif language.menu == "draft" %}
+{% call dialog("remove-language-" ~ language.id, "Remove " ~ language.name ~ "?", language.remove_body, "Remove language", kind="danger", focus="cancel", post_to="/story/languages/" ~ language.id ~ "/remove", csrf=account['csrf']) %}
+<input type="hidden" name="operation" value="{{ language_operation }}-{{ language.id }}">
+{% endcall %}
+{%- endif %}
+{%- endfor %}
+
+<dialog class="dialog" id="add-language-dialog" aria-labelledby="add-language-dialog-title" aria-describedby="add-language-dialog-body">
+<form class="dialog-form" method="post" action="/story/languages/add">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<h2 class="dialog-title type-interface-heading-2" id="add-language-dialog-title">Add language</h2>
+<p class="dialog-body type-interface-body" id="add-language-dialog-body">It starts as a draft. Visitors won’t hear it until you publish it.</p>
+<div data-language-picker>
+{{ select("Language", "tag", [("Common", common_options)], placeholder="Choose a language", find="Find a language", noun=("language", "languages"), attrs={"data-remote-filter": ""}) }}
+<input type="hidden" name="name" value="" data-language-name>
+<fieldset class="radio-group story-direction" data-language-direction hidden>
+<legend class="radio-group-label type-interface-body-strong">Text direction</legend>
+{{ radio_option("direction", "ltr", "Left to right", "", checked=True) }}
+{{ radio_option("direction", "rtl", "Right to left", "") }}
+</fieldset>
+</div>
+<input type="hidden" name="operation" value="{{ language_operation }}">
+<div class="dialog-actions">
+{{ button("Cancel", "ghost", type="button", attrs={"data-dialog-close": ""}) }}
+{{ button("Add as draft", "primary", disabled=True, type="submit", attrs={"data-language-submit": ""}) }}
+</div>
+</form>
+</dialog>
+{% endblock %}

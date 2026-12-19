@@ -1,0 +1,114 @@
+{% macro logo(view) -%}
+<img class="visitor-logo" src="{{ view.logo_url }}" alt="{{ view.logo_alt }}">
+{%- endmacro %}
+
+{% macro chevron() -%}
+<svg class="visitor-chevron" viewBox="0 0 10 5" aria-hidden="true"><path d="M1 1l4 3 4-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{%- endmacro %}
+
+{% macro close_icon() -%}
+<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+{%- endmacro %}
+
+{% macro tick() -%}
+<svg viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5l4 4 8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{%- endmacro %}
+
+{% macro transcript_text(view, kind="") -%}
+{% set paragraphs = view.paragraphs %}
+{% if paragraphs %}
+{% if view.lead and (kind in ("", "conclusion")) %}
+<p class="visitor-lead">{{ paragraphs[0] }}</p>
+{% for paragraph in paragraphs[1:] %}<p class="visitor-body">{{ paragraph }}</p>{% endfor %}
+{% else %}
+{% for paragraph in paragraphs %}<p class="visitor-body">{{ paragraph }}</p>{% endfor %}
+{% endif %}
+{% endif %}
+{%- endmacro %}
+
+{% macro transcript_phone(view, preview_mode=False) -%}
+<div class="visitor-phone visitor-transcript-page{% if preview_mode %} visitor-phone-preview{% endif %}" data-visitor-design="exhibit"
+  style="--visitor-body-font: {{ view.body_font }}; --visitor-display-font: {{ view.display_font }};"
+  lang="{{ view.language.tag }}" dir="{{ view.language.direction }}"
+  data-nonlatin="{{ 'false' if view.latin else 'true' }}">
+<header class="visitor-masthead">
+<div class="visitor-masthead-row">
+{{ logo(view) }}
+{% if preview_mode %}
+<span class="visitor-language-control" aria-label="Language: {{ view.language.label }}"><bdi>{{ view.language.label }}</bdi>{{ chevron() }}</span>
+{% else %}
+<details class="visitor-language-menu">
+<summary class="visitor-language-control" aria-label="Language: {{ view.language.label }}"><bdi>{{ view.language.label }}</bdi>{{ chevron() }}</summary>
+<div class="visitor-language-overlay" data-language-overlay>
+<section class="visitor-language-sheet" role="dialog" aria-modal="true" aria-labelledby="visitor-language-title" tabindex="-1" data-language-sheet>
+<span class="visitor-sheet-grabber" aria-hidden="true"></span>
+<div class="visitor-sheet-header">
+<h2 class="visitor-sheet-title" id="visitor-language-title">Choose a language</h2>
+<button class="visitor-sheet-close" type="button" data-language-close aria-label="Close language list">{{ close_icon() }}</button>
+</div>
+<ul class="visitor-language-list">
+{% for language in view.languages %}
+<li><a class="visitor-language-option{% if language.id == view.language.id %} is-current{% endif %}" href="?language={{ language.id }}"
+  hreflang="{{ language.tag }}" lang="{{ language.tag }}" dir="{{ language.direction }}"
+  {% if language.id == view.language.id %}aria-current="true"{% endif %}><bdi>{{ language.label }}</bdi>{% if language.id == view.language.id %}{{ tick() }}{% endif %}</a></li>
+{% endfor %}
+</ul>
+</section>
+</div>
+</details>
+{% endif %}
+</div>
+<p class="visitor-location"><bdi>{{ view.object.location }}</bdi></p>
+<h1 class="visitor-title"><bdi>{{ view.object.name }}</bdi></h1>
+</header>
+{% if view.picture %}
+<img class="visitor-picture" src="{{ view.picture.url }}" alt="{{ view.picture.description }}"
+  {% if view.picture.width %}width="{{ view.picture.width }}" height="{{ view.picture.height }}"{% endif %}>
+{% endif %}
+<div class="visitor-transcript">{{ transcript_text(view) }}</div>
+<footer class="visitor-band visitor-band-guidance">
+{% if view.closed %}
+<p class="visitor-band-text"><bdi>The exhibit is closed, so the objects are quiet. You can still read.</bdi></p>
+{% elif view.light %}
+<span class="visitor-band-dot" aria-hidden="true"></span>
+<p class="visitor-band-text"><bdi>{{ view.guidance_light }}</bdi></p>
+{% else %}
+<p class="visitor-band-text"><bdi>{{ view.guidance_off }}</bdi></p>
+{% endif %}
+</footer>
+</div>
+{%- endmacro %}
+
+{% macro mystery_phone(view, preview_mode=False) -%}
+<div class="visitor-phone visitor-mystery{% if preview_mode %} visitor-phone-preview{% endif %}" data-visitor-design="exhibit"
+  style="--visitor-body-font: {{ view.body_font }}; --visitor-display-font: {{ view.display_font }};"
+  lang="{{ view.language.tag if view.initial_state == 'placed' else 'en' }}" dir="{{ view.language.direction if view.initial_state == 'placed' else 'ltr' }}"
+  data-state="{{ view.initial_state }}" data-feed-url="{{ view.feed_url }}" data-wifi="{{ view.wifi_name }}"
+  data-nonlatin="{{ 'false' if view.latin else 'true' }}">
+<div class="visitor-mystery-view visitor-mystery-closed" data-view="closed"{% if view.initial_state != 'closed' %} hidden{% endif %}>
+{{ logo(view) }}
+<h1 class="visitor-mystery-heading">The exhibit is closed</h1>
+<p class="visitor-mystery-line">The Mystery Object reads tokens again when the exhibit opens.</p>
+</div>
+<div class="visitor-mystery-view visitor-mystery-waiting" data-view="waiting"{% if view.initial_state != 'waiting' %} hidden{% endif %}>
+{{ logo(view) }}
+<h1 class="visitor-mystery-waiting-text">Place your token in the Mystery Object</h1>
+</div>
+<div class="visitor-mystery-view visitor-mystery-placed" data-view="placed"{% if view.initial_state != 'placed' %} hidden{% endif %}>
+<header class="visitor-masthead">
+<div class="visitor-masthead-row">{{ logo(view) }}</div>
+<p class="visitor-location"><bdi>{{ view.object.location }}</bdi></p>
+<h1 class="visitor-title"><bdi>{{ view.object.name }}</bdi></h1>
+</header>
+{% if view.picture %}
+<img class="visitor-picture" src="{{ view.picture.url }}" alt="{{ view.picture.description }}"
+  {% if view.picture.width %}width="{{ view.picture.width }}" height="{{ view.picture.height }}"{% endif %}>
+{% endif %}
+<div class="visitor-transcript visitor-mystery-transcript" data-mystery-text>{{ transcript_text(view, view.placed_kind) }}</div>
+</div>
+<footer class="visitor-band visitor-band-mystery" data-mystery-band role="status" aria-live="polite" aria-atomic="true" hidden>
+<span class="visitor-band-dot" aria-hidden="true" data-mystery-band-dot></span>
+<p class="visitor-band-text"><bdi data-mystery-band-text></bdi></p>
+</footer>
+</div>
+{%- endmacro %}

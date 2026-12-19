@@ -2,6 +2,7 @@ import os
 import secrets
 import shutil
 import subprocess
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -181,12 +182,14 @@ def certificate_record(certificate: Path) -> tuple[str, str]:
     return values["serial"].upper(), expiry.strftime("%y%m%d%H%M%SZ")
 
 
-def revocation_list(authority: Certificate, revoked: dict[str, Path], output: Path) -> None:
+def revocation_list(
+    authority: Certificate, revoked: Iterable[tuple[str, Path]], output: Path,
+) -> None:
     revoked_at = datetime.now(timezone.utc).strftime("%y%m%d%H%M%SZ")
     with TemporaryDirectory() as scratch:
         work = Path(scratch)
         lines = []
-        for node, certificate in sorted(revoked.items()):
+        for node, certificate in sorted(revoked):
             if not NODE_ID.fullmatch(node):
                 raise ValueError("Invalid node identity")
             serial, expiry = certificate_record(certificate)

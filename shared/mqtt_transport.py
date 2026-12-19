@@ -76,6 +76,19 @@ class BrokerLink:
     ) -> None:
         self.connected.clear()
 
+    def replace_subscriptions(self, paths: Iterable[str]) -> None:
+        subscriptions = [(path, 1) for path in paths]
+        if subscriptions == self.subscriptions:
+            return
+        old = set(self.subscriptions)
+        new = set(subscriptions)
+        self.subscriptions = subscriptions
+        if self.connected.is_set():
+            if removed := sorted(path for path, _ in old - new):
+                self.client.unsubscribe(removed)
+            if added := sorted(new - old):
+                self.client.subscribe(added)
+
     def _received(self, client: mqtt.Client, userdata: object, message: mqtt.MQTTMessage) -> None:
         if len(message.payload) <= MAX_PAYLOAD:
             try:

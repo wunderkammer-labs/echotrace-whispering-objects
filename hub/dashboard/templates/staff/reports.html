@@ -1,0 +1,11 @@
+{% extends "staff/shell.html" %}
+{% block title %}Reports{% endblock %}
+{% block page %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+<div class="reports" data-reports data-csrf="{{ account.csrf }}">
+<div data-report-content>
+{% include "staff/report_content.html" %}
+</div>
+</div>
+<script type="module" src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

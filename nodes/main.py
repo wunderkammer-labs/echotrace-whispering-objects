@@ -1,4 +1,5 @@
 import argparse
+import os
 import resource
 import shutil
 import signal
@@ -7,8 +8,9 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from queue import Empty
-from threading import Event
+from threading import Event, Thread
 
+from hub.services.generation import Generations
 from nodes.audio import Mixer, open_output
 from nodes.beacons import Reading
 from nodes.ble import BleScan
@@ -18,12 +20,15 @@ from nodes.fetch import ContentPoller, ContentWorker, MediaFetch
 from nodes.health import fault, temperature_mc
 from nodes.light import build as build_light
 from nodes.playback import HEARD_SHARE
+from nodes.provision import join
+from nodes.reader import FakeReader, RecoveringReader
 from nodes.runtime import Runtime
 from nodes.sense import Beacons, Sense
 from nodes.sensing import DistanceSource, Injected, open_source
+from nodes.software_update import apply as apply_software
 from nodes.sound import Sound
 from nodes.zones import ZoneSettings
-from shared.mqtt_topics import HUB_CHANNELS, fields, named, topic
+from shared.mqtt_topics import HUB_CHANNELS, ROLES, fields, named, topic
 from shared.mqtt_transport import BrokerLink
 from shared.runtime_config import broker_config, read_config
 
@@ -74,6 +79,12 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
         [topic(identity, c) for c in HUB_CHANNELS],
     )
     endpoint = NodeEndpoint(identity, link.publish)
+    role = cfg.get("role")
+    if role is not None:
+        role = named(role, maximum=16)
+        if role not in ROLES:
+            raise ValueError("Unknown node role")
+        endpoint.role = role
     fetcher_used = fetcher(cfg)
     cache_root = cfg.get("cache")
     cache_path = (
@@ -98,8 +109,23 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
         sound,
         cache,
         heard_share,
+        role=str(endpoint.role or "whisper"),
     )
     endpoint.audible = runtime.audible
+    endpoint.on_placement = runtime.play
+    endpoint.gallery_samples = runtime.gallery_samples
+    endpoint.gallery_reset = runtime.reset_gallery
+    reader: FakeReader | RecoveringReader | None = None
+    reader_fault = False
+    tagged: Callable[[], str | None] | None = None
+    if endpoint.role == "mystery":
+        if feeder is not None:
+            candidate = getattr(feeder, "tag", None)
+            tagged = candidate if callable(candidate) else None
+        if tagged is not None:
+            reader = FakeReader()
+        else:
+            reader = RecoveringReader(section(cfg, "reader"))
     scanner = section(cfg, "scanner")
     scan = None if feeder is not None or scanner.get("device") == "none" else BleScan()
     if scan is not None:
@@ -115,10 +141,30 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
         worker.start()
     next_health = started
     next_lease = started
+    update_thread: Thread | None = None
+    next_update = started
+    updated = Event()
+    update_root = cfg.get("update_root")
+
+    def update() -> None:
+        if fetcher_used is not None and isinstance(update_root, str) and apply_software(
+            Path(update_root), fetcher_used.base_url, fetcher_used.context,
+        ):
+            updated.set()
+            stop.set()
+
     link.start()
     try:
         while not stop.is_set():
             now = time.monotonic_ns() // 1_000_000
+            if (
+                update_root and fetcher_used is not None and link.connected.is_set()
+                and not endpoint.exhibit_open and now >= next_update
+                and (update_thread is None or not update_thread.is_alive())
+            ):
+                next_update = now + 120_000
+                update_thread = Thread(target=update, name="object-update", daemon=True)
+                update_thread.start()
             try:
                 if not link.connected.is_set():
                     endpoint.connected = False
@@ -138,9 +184,10 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
                         memory_used_bytes=usage * (1 if sys.platform == "darwin" else 1024),
                         temp_mc=temperature_mc(),
                         fault=fault(
-                            audio=audio_fault,
+                            audio=audio_fault or sound.failed,
                             sensor=sensing_fault(sensor_fault, sense, scan),
                             storage_free=free if free > 0 else -1,
+                            reader=reader_fault,
                         ),
                     )
                 if endpoint.lease.connected and now >= next_lease:
@@ -149,7 +196,7 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
                 if endpoint.lease.connected:
                     endpoint.events.ready(now)
                 path, data, retained = link.incoming.get(timeout=0.05)
-                endpoint.receive(path, data, now, retained)
+                endpoint.receive(path, data, time.monotonic_ns() // 1_000_000, retained)
             except (Empty, ValueError, ConnectionError):
                 pass
             runtime.sense(sense.drain())
@@ -158,6 +205,24 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
             if worker is not None:
                 worker.want(endpoint.manifest, endpoint.epochs.get("content_epoch"))
                 endpoint.verified = list(worker.verified)
+            if reader is not None:
+                if tagged is not None and isinstance(reader, FakeReader):
+                    reader.tag = tagged()
+                tag = reader.poll()
+                if isinstance(reader, RecoveringReader) and reader_fault != reader.fault:
+                    reader_fault = reader.fault
+                    next_health = 0
+                now = time.monotonic_ns() // 1_000_000
+                try:
+                    endpoint.read_tag(tag, now)
+                except (ValueError, ConnectionError):
+                    pass
+                runtime.reader(tag, now)
+            now = time.monotonic_ns() // 1_000_000
+            try:
+                endpoint.tick_check(now)
+            except ConnectionError:
+                endpoint.cancel_check()
             runtime.tick(now)
     finally:
         sense.stop()
@@ -165,15 +230,35 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
             worker.stop()
         if scan is not None:
             scan.stop()
+        if reader is not None:
+            reader.close()
         link.close()
         sound.close()
+    if updated.is_set():
+        launch = "/usr/lib/echotrace/launch"
+        os.execv(launch, [launch, "node"])
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, required=True)
     args = parser.parse_args()
-    serve(read_config(args.config), args.config.parent)
+    config = read_config(args.config)
+    if isinstance(update_root := config.get("update_root"), str):
+        store = Generations(Path(update_root))
+        with store.maintenance():
+            selected = store.path(store.recover()) / "runtime"
+        if Path(sys.prefix).resolve() != selected.resolve():
+            launch = "/usr/lib/echotrace/launch"
+            os.execv(launch, [launch, "node"])
+    provisioning = section(config, "join")
+    if provisioning:
+        stop = Event()
+        for name in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(name, lambda _signum, _frame: stop.set())
+        if not join(named(config["node_id"]), provisioning, broker_config(config["broker"]), stop):
+            return
+    serve(config, args.config.parent)
 
 
 if __name__ == "__main__":

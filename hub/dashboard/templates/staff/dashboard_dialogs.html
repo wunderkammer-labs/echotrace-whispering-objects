@@ -1,0 +1,32 @@
+{% from "staff/macros.html" import button, dialog, field, icon, select %}
+{% macro check_line() %}
+<p class="field-helper type-interface-small" data-dashboard-line role="status" hidden></p>
+{% endmacro %}
+{% if open %}
+{% call dialog("dashboard-check-out", "Check out a token", "Hand it to the visitor and set their language.",
+  "Check out", post_to="/tokens/check-out", csrf=account['csrf'], action_disabled=true,
+  attrs={"data-dashboard-dialog": "check-out"}) %}
+<input type="hidden" name="surface" value="dashboard">
+{{ field("Token number", "check-out-number", attrs={"autofocus": "", "autocomplete": "off"}) }}
+{{ check_line() }}
+<div class="dashboard-token-notice" data-token-notice hidden>
+{{ icon("triangle-alert", "icon icon-16") }}
+<div><strong data-token-notice-title></strong><p data-token-notice-body></p></div>
+{{ button("Check in token", "secondary", type="button", attrs={"data-dashboard-catch": ""}) }}
+{{ button("Register tokens", "secondary", href="/tokens/register", attrs={"data-dashboard-register": ""}) }}
+</div>
+{{ select("Visitor language", "language", language_groups, value=main_language, findable=false) }}
+{% endcall %}
+{% endif %}
+{% call dialog("dashboard-check-in", "Check in a token", "Ends its journey so it's ready for the next visitor.",
+  "Check in", post_to="/tokens/check-in", csrf=account['csrf'], action_disabled=true,
+  attrs={"data-dashboard-dialog": "check-in"}) %}
+<input type="hidden" name="surface" value="dashboard">
+{{ field("Token number", "check-in-number", attrs={"autofocus": "", "autocomplete": "off"}) }}
+{{ check_line() }}
+{% endcall %}
+{% call dialog("dashboard-test", "Test an object",
+  "A whispering object plays its whisper where it stands. The Mystery Object plays its conclusion through its private audio, so nobody nearby hears it.",
+  "Test", csrf=account['csrf'], action_disabled=true, attrs={"data-dashboard-dialog": "test"}) %}
+{{ select("Object", "object", [("", object_options)], placeholder="Choose an object", find="Find by name or location", noun=("object", "objects")) }}
+{% endcall %}

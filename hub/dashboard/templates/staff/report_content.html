@@ -1,0 +1,176 @@
+{% from "staff/macros.html" import button, icon, stat_cards, status_tag %}
+{% from "staff/report_macros.html" import languages, paging, chips, chart, value %}
+<div class="page-head-row">
+<div class="page-header">
+<h1 class="page-title type-interface-display">Reports</h1>
+{% if story %}
+<p class="page-description type-interface-body-large">{{ story.name }}{% if live_since %}, live since {{ live_since }}{% endif %}. Showing {{ language_label }}. Every figure is anonymous.</p>
+{% endif %}
+</div>
+{% if choices %}
+<details class="report-menu" data-report-export>
+<summary class="button button-secondary">
+<span data-export-idle>Export {{ icon("chevron-down", "icon icon-16") }}</span>
+<span data-export-status role="status" hidden><span class="report-export-spinner" aria-hidden="true"></span><span></span></span>
+</summary>
+<div class="report-popover">
+<button type="button" data-report-download="pdf">{{ icon("story-save-report", "icon icon-16") }} PDF report</button>
+<button type="button" data-report-download="csv">{{ icon("inbox", "icon icon-16") }} CSV data</button>
+</div>
+</details>
+{% endif %}
+</div>
+
+{% if story %}
+<div class="report-filters">
+<div class="report-quick">
+<span class="type-interface-body-strong">Quick picks</span>
+<div class="report-controls">
+{% for key, title in presets %}
+<button type="button" class="report-chip" aria-pressed="{{ 'true' if window.name == key else 'false' }}" data-param="range" data-value="{{ key }}">{{ title }}</button>
+{% endfor %}
+</div>
+</div>
+<div class="report-dates">
+{% for key, day in (("From", window.first), ("To", window.last)) %}
+<div><span class="type-interface-body-strong">{{ key }}</span><button type="button" class="button button-secondary report-date-button" data-report-dates="{{ key }}" aria-haspopup="dialog" aria-expanded="false" aria-label="{{ key }}, {{ date_label(day) }}">{{ date_label(day) }} {{ icon("chevron-down", "icon icon-16") }}</button></div>
+{% endfor %}
+<div><span class="type-interface-body-strong">Languages</span>{{ languages(language_label | capitalize, "language", choices, selected) }}</div>
+</div>
+</div>
+<dialog class="report-date-picker" data-date-dialog aria-labelledby="report-date-title">
+<form>
+<h2 class="report-sr" id="report-date-title">Choose dates</h2>
+<div class="report-calendar" data-report-calendar data-from="{{ window.first.isoformat() }}" data-to="{{ window.last.isoformat() }}" data-today="{{ today.isoformat() }}"></div>
+<div class="report-calendar-footer">
+<strong data-report-date-range></strong>
+{{ button("Apply", "secondary", type="submit") }}
+</div>
+</form>
+</dialog>
+{% endif %}
+
+{% if not choices %}
+<div class="report-empty">
+<span class="report-empty-icon">{{ icon("inbox") }}</span>
+<strong>No journeys yet</strong>
+<p>Reports fill in once the first token is checked out.</p>
+</div>
+{% else %}
+<section class="report-section">
+<h2 class="type-interface-heading-2">Engagement</h2>
+{{ stat_cards(engagement.cards) }}
+{% if engagement.languages %}
+<p class="report-note">{% if engagement.languages | length == 1 %}Showing {{ engagement.languages[0][0] }} only.{% else %}Languages used: {% for name, percent in engagement.languages %}{{ name }} {{ percent }}%{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
+{% endif %}
+</section>
+{% if not has_journeys %}
+<div class="report-empty">
+<span class="report-empty-icon">{{ icon("inbox") }}</span>
+<strong>{{ "No journeys today yet" if window.name == "today" else "No journeys in this range" }}</strong>
+{% if window.name == "today" %}
+<p>{% if opened_today %}The exhibit opened at {{ opened_today }}. {% endif %}The figures fill in once the first token is checked out.</p>
+{% endif %}
+</div>
+{% endif %}
+{% if has_journeys %}
+<div class="report-section">
+{{ chart("Journeys over time", "Journeys each " ~ charts.period ~ ", and how many finished. Point at, tap or tab to a column for its figures.", charts.journeys, true) }}
+</div>
+{% if charts.hours %}
+<div class="report-section">
+{{ chart("Busiest times", "Journeys started in each hour of the day. Busiest: " ~ charts.busiest ~ ".", charts.hours) }}
+</div>
+{% endif %}
+<section class="report-section">
+<h2 class="type-interface-heading-2">The story</h2>
+<div class="report-panel">
+<h3 class="type-interface-heading-2">Mystery Object</h3>
+<p class="report-note">What happened at the Mystery Object, for the {{ ended }} journeys that have ended.</p>
+{% set outcomes = [("first_time", "Conclusion first time"), ("after_prompt", "Conclusion after a prompt"), ("prompted_gone", "Prompted, did not come back"), ("never", "No prompt or conclusion")] %}
+<div class="report-split" aria-hidden="true">{% for key, _ in outcomes %}<span style="flex: {{ split[key] }}"></span>{% endfor %}</div>
+<div class="report-split-legend">{% for key, label in outcomes %}<div><strong>{{ split[key] }}{% if ended %} ({{ (100 * split[key] / ended) | round | int }}%){% endif %}</strong><span>{{ label }}</span></div>{% endfor %}</div>
+</div>
+</section>
+
+{% endif %}
+{% if has_journeys or (object_table.differs and object_table.has_journeys) %}
+<section class="report-section" id="report-objects">
+<h2 class="type-interface-heading-2">Objects</h2>
+<p class="report-note">Each whispering object across the journeys in this range. The Mystery Object’s figures are above in its own card.</p>
+{% if object_table.differs %}<p>Objects: {{ object_table.language_label }}. The rest of the page shows {{ language_label }}. <button type="button" class="report-link" data-param="object-language" data-value="">Use page languages</button></p>{% endif %}
+<div class="report-toolbar">
+<label>Find an object <input class="field-input" data-report-find value="{{ object_table.find }}" placeholder="Find an object"></label>
+{{ chips(object_table, "object") }}
+{{ languages(object_table.language_label | capitalize if object_table.languages else "Same as page", "object-language", choices, object_table.languages, true) }}
+</div>
+{% if object_table.find or object_table.chip != "all" or object_table.languages %}
+<p class="report-note">{{ object_table.total }} of {{ object_table.all }} objects match{% if object_table.find %} “{{ object_table.find }}”{% endif %}{% if object_table.chip != "all" %} {{ object_table.chips[object_table.chip] }}{% endif %}{% if object_table.languages %}, in {{ object_table.language_label }}{% endif %}. <button type="button" class="report-link" data-clear-objects>Clear filters</button></p>
+{% endif %}
+{% if object_table.chip == "overlooked" %}<p class="report-note">Below 50% on at least one figure after 20 journeys came near.</p>
+{% elif object_table.chip == "wait" %}<p class="report-note">A visitor waited in more than half of playbacks.</p>
+{% elif object_table.chip == "problems" %}<p class="report-note">At least one Fix now issue prevented the whisper while the exhibit was open.</p>{% endif %}
+<div class="report-table-wrap">
+<div class="report-table-scroll" data-report-scroll tabindex="0" role="region" aria-label="Objects table">
+<table class="report-table">
+<thead><tr>{% for key, label in object_table.columns %}
+<th scope="col"{% if object_table.order == key %} aria-sort="{{ 'descending' if object_table.reverse else 'ascending' }}"{% endif %}><button type="button" data-sort-object="{{ key }}">{{ label }}{% if object_table.order == key %} {{ "↓" if object_table.reverse else "↑" }}{% endif %}</button></th>
+{% endfor %}<th scope="col"><span class="report-sr">Object record</span></th></tr></thead>
+<tbody>{% for row in object_table.rows %}
+<tr><th scope="row">{{ row.name }}<small>{{ row.location }}</small>
+{% if row.wait or row.problems or not row.enough %}<small>{{ ["Often a wait" if row.wait else "", "Had problems" if row.problems else "", "Not enough journeys yet" if not row.enough else ""] | reject("equalto", "") | join(" · ") }}</small>{% endif %}
+{% if row.updated %}<small>Whisper updated {{ row.updated }}</small>{% endif %}</th>
+{% for key in ("heard", "stopped", "through") %}<td{% if key in row.failing %} class="report-overlooked"{% endif %}>{{ value(row[key]) }}</td>{% endfor %}
+<td>{{ row.next or "–" }}</td><td>{{ value(row.missing) }}</td><td>{{ value(row.last) }}</td>
+<td><a class="report-chevron" href="/story/objects/{{ row.id }}" aria-label="Open {{ row.name }}">{{ icon("chevron-right") }}</a></td></tr>
+{% else %}<tr><td colspan="8">No objects match. <button type="button" class="report-link" data-clear-objects>Clear filters</button></td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{{ paging(object_table, "object") }}
+</div>
+<p class="report-note" data-report-swipe hidden>Swipe the table sideways for every column.</p>
+</section>
+
+{% endif %}
+{% if has_journeys %}
+<section class="report-section">
+<h2 class="type-interface-heading-2">Reliability</h2>
+<div class="report-reliability">
+{% set history_href = url_for("reports.issue_history", range=window.name, from=window.first, to=window.last, fixed=1) if issue_count else "" %}
+{{ chart("Issues over time", ("Issues raised each " ~ charts.period ~ ". " ~ issue_count ~ " in this range.") if issue_count else "No issues in this range.", charts.issues if issue_count else [], issues_href=history_href) }}
+<section class="report-panel"><h3 class="type-interface-heading-2">Unavailable, open hours</h3>
+<p class="report-note">How long each object could not be heard while the exhibit was open.</p>
+<dl>{% for row in outages %}<div><dt>{{ row.name }}</dt><dd><span class="report-meter" aria-hidden="true"><span style="width:{{ row.outage * 100 / outages[0].outage }}%"></span></span>{{ row.outage }} min</dd></div>{% endfor %}</dl>
+<p class="report-note">Every other object: none.</p></section>
+</div>
+</section>
+
+{% endif %}
+{% if has_journeys or (journey_table.differs and journey_table.has_journeys) %}
+<section class="report-section" id="report-journeys">
+<h2 class="type-interface-heading-2">Each journey</h2>
+{% if journey_table.differs %}<p>Journeys: {{ journey_table.language_label }}. The rest of the page shows {{ language_label }}. <button type="button" class="report-link" data-param="journey-language" data-value="">Use page languages</button></p>{% endif %}
+<div class="report-toolbar">
+{{ chips(journey_table, "journey") }}
+{% if journey_table.chip != "all" or journey_table.languages %}<button type="button" class="report-link" data-clear-journeys>Clear filters</button>{% endif %}
+{{ languages(journey_table.language_label | capitalize if journey_table.languages else "Same as page", "journey-language", choices, journey_table.languages, true) }}
+</div>
+<div class="report-table-wrap">
+<div class="report-table-scroll" data-report-scroll tabindex="0" role="region" aria-label="Journeys table">
+<table class="report-table">
+<thead><tr><th scope="col">Date and length</th><th scope="col">Language</th><th scope="col">Objects, in order</th><th scope="col">Prompts received</th><th scope="col">Result</th><th scope="col"><span class="report-sr">Journey details</span></th></tr></thead>
+<tbody>{% for row in journey_table.rows %}
+<tr><th scope="row">{{ row.date }}<small>{{ row.time }} · {{ row.length }}</small></th>
+<td>{{ row.language }}</td><td>{{ row.trail[:4] | join(", ") or "None yet" }}{% if row.trail | length > 4 %} and {{ row.trail | length - 4 }} more{% endif %}</td>
+<td>{{ row.prompts | join(", ") or "–" }}</td><td>{{ status_tag(row.result_label, "success" if row.result == "finished" else "neutral") }}</td>
+<td><a class="report-chevron" data-report-return href="/reports/journeys/{{ row.id }}" aria-label="Open journey from {{ row.date }} at {{ row.time }}">{{ icon("chevron-right") }}</a></td></tr>
+{% else %}<tr><td colspan="6">No journeys match.</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{{ paging(journey_table, "journey") }}
+</div>
+<p class="report-note" data-report-swipe hidden>Swipe the table sideways for every column.</p>
+</section>
+<p class="report-note report-explanation">A journey is one visit by one token. Every journey record is anonymous. Unavailable visit lengths are left out of duration figures.</p>
+{% endif %}
+{% endif %}

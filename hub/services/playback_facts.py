@@ -1,5 +1,7 @@
 import sqlite3
 
+from hub.db.store import mutation
+from hub.services.selection import decide
 from hub.services.time import Moment
 from hub.services.visits import classify_visit
 from shared.mqtt_topics import identifier
@@ -30,10 +32,37 @@ def placement(
         if not changed:
             raise ValueError("Placement is no longer active")
     else:
-        db.execute(
-            "INSERT INTO placement_fact(id,journey_id,node_id,placed_ms) VALUES (?,?,?,?)",
-            (placement_id, context["journey"], context["node_id"], now.wall_ms),
-        )
+        revision = None
+        language = None
+        kind = None
+        choice = decide(db, context["journey"])
+        if choice is not None:
+            kind = "conclusion" if choice["kind"] == "conclusion" else "prompt"
+            revision = choice["revision"]
+            language = choice["language"]
+        with mutation(db):
+            db.execute(
+                "UPDATE placement_fact SET removed_ms=? WHERE node_id=? AND removed_ms IS NULL",
+                (now.wall_ms, context["node_id"]),
+            )
+            db.execute(
+                """
+                INSERT INTO placement_fact(id,journey_id,node_id,placed_ms,instructed_ms,
+                    selected_revision_id,selected_kind,selected_language_id,outcome)
+                VALUES (?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    placement_id,
+                    context["journey"],
+                    context["node_id"],
+                    now.wall_ms,
+                    None if kind is None else now.wall_ms,
+                    revision,
+                    kind,
+                    language,
+                    None if kind is not None else "silent",
+                ),
+            )
 
 
 def current_placement(db: sqlite3.Connection, key: str, context: sqlite3.Row) -> None:
@@ -61,10 +90,15 @@ def begin_playback(
     details = db.execute(
         """
         SELECT c.object_id,c.purpose FROM content_revision c JOIN language l ON l.id=c.language_id
-        WHERE c.id=? AND c.language_id=? AND c.story_id=? AND c.current=1 AND l.published=1
+        WHERE c.id=? AND c.language_id=? AND c.story_id=? AND l.published=1
+          AND (c.current=1 OR EXISTS (SELECT 1 FROM placement_fact f
+            WHERE f.selected_revision_id=c.id AND f.id=? AND f.removed_ms IS NULL))
           AND c.audio_digest IS NOT NULL AND c.transcript_digest IS NOT NULL
         """,
-        (revision, language, context["story_id"]),
+        (
+            revision, language, context["story_id"],
+            body.get("placement") if kind != "whisper" else None,
+        ),
     ).fetchone()
     purpose = details["purpose"] if details is not None else None
     if purpose not in ({"prompt", "general"} if kind == "prompt" else {kind}):
@@ -117,15 +151,21 @@ def record_ending(
     key = identifier(body.get("placement"))
     current_placement(db, key, context)
     changed = db.execute(
-        "UPDATE placement_fact SET outcome=?,prompt_object_id=? WHERE id=? AND outcome IS NULL",
+        "UPDATE placement_fact SET outcome=?,prompt_object_id=?,playback_id=?"
+        " WHERE id=? AND outcome IS NULL"
+        " AND selected_kind=? AND selected_revision_id=? AND selected_language_id=?",
         (
             kind,
             source_object if kind == "prompt" and source_object != context["object_id"] else None,
+            body["playback"],
             key,
+            kind,
+            body["version"],
+            body["language"],
         ),
     ).rowcount
     if not changed:
-        raise ValueError("Placement already has an outcome")
+        raise ValueError("Placement already has an outcome or mismatched selection")
     if kind == "conclusion":
         journey = db.execute("SELECT * FROM journey WHERE id=?", (context["journey"],)).fetchone()
         classify_visit(db, journey, "finished", "conclusion", now)
@@ -180,6 +220,14 @@ def continue_playback(
     ).fetchone()
     if fact is None:
         raise ValueError("This playback is no longer available")
+    if fact["kind"] != "whisper":
+        link = db.execute(
+            "SELECT 1 FROM placement_fact WHERE id=? AND playback_id=? AND journey_id=?"
+            " AND node_id=? AND removed_ms IS NULL",
+            (identifier(body.get("placement")), playback, context["journey"], context["node_id"]),
+        ).fetchone()
+        if link is None or kind != "playback.ended":
+            raise ValueError("Private playback does not match its placement")
     if kind == "playback.late_arrival":
         if fact["listener"] is not None:
             raise ValueError("The visitor was already listening")

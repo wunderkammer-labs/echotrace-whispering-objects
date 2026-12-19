@@ -152,3 +152,6 @@ TOKEN_MIGRATION = """
 ALTER TABLE token ADD COLUMN status_ms INTEGER;
 ALTER TABLE token ADD COLUMN last_seen_object_id TEXT REFERENCES object(id);
 """
+LOGO_NAME_MIGRATION = """
+ALTER TABLE installation ADD COLUMN logo_name TEXT;
+"""

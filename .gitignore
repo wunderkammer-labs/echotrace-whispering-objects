@@ -81,3 +81,4 @@ CONTRIBUTING.md
 docs/*
 !docs/images/
 !docs/design_tokens.json
+.cache/

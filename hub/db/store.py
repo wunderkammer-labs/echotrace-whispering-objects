@@ -6,10 +6,19 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
+from hub.db.archive_revision import ARCHIVE_REVISION
+from hub.db.authoring import ASSET_CLEANUP, AUTHORING, AUTHORING_IDS
+from hub.db.cards import CARD_LANGUAGE_COPY, CARD_LANGUAGE_HEADINGS, CARD_PRINT_STATE
 from hub.db.catalogue import CATALOGUE
-from hub.db.installation import INSTALLATION, TOKEN_MIGRATION
+from hub.db.installation import INSTALLATION, LOGO_NAME_MIGRATION, TOKEN_MIGRATION
+from hub.db.language_history import LANGUAGE_HISTORY
+from hub.db.mystery import MYSTERY, PLACEMENT_PLAYBACK
+from hub.db.object_join import OBJECT_JOIN
 from hub.db.pairing import PAIRING
-from hub.db.reporting import REPORTING
+from hub.db.reporting import OPERATING_INDICES, REPORTING, WHISPER_UPDATES
+from hub.db.routines import ROUTINES
+from hub.db.staff_tests import STAFF_TEST_INTENT, STAFF_TEST_QUEUE
+from hub.db.story_revision import STORY_REVISION
 
 
 @dataclass(frozen=True)
@@ -26,6 +35,24 @@ MIGRATIONS = (
     Migration(1, CATALOGUE + INSTALLATION + REPORTING),
     Migration(2, TOKEN_MIGRATION),
     Migration(3, PAIRING),
+    Migration(4, MYSTERY),
+    Migration(5, PLACEMENT_PLAYBACK),
+    Migration(6, AUTHORING),
+    Migration(7, STAFF_TEST_QUEUE),
+    Migration(8, CARD_PRINT_STATE),
+    Migration(9, AUTHORING_IDS),
+    Migration(10, ASSET_CLEANUP),
+    Migration(11, CARD_LANGUAGE_COPY),
+    Migration(12, STAFF_TEST_INTENT),
+    Migration(13, CARD_LANGUAGE_HEADINGS),
+    Migration(14, STORY_REVISION),
+    Migration(15, ARCHIVE_REVISION),
+    Migration(16, LANGUAGE_HISTORY),
+    Migration(17, ROUTINES),
+    Migration(18, OPERATING_INDICES),
+    Migration(19, WHISPER_UPDATES),
+    Migration(20, OBJECT_JOIN),
+    Migration(21, LOGO_NAME_MIGRATION),
 )
 WAL_LIMIT_BYTES = 4 * 1024 * 1024
 

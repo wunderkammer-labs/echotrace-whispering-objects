@@ -2,7 +2,7 @@
 {% if issue_rows %}
 <ul class="issue-list">
 {% for row in issue_rows %}
-<li class="issue-row" data-level="{{ row.level }}" data-key="{{ row.key }}">
+<li class="issue-row" id="issue-{{ row.key | replace('/', '-') }}" data-level="{{ row.level }}" data-key="{{ row.key }}">
 <div class="issue-content">
 <p class="issue-severity type-interface-label">
 <span class="icon icon-16" aria-hidden="true"
@@ -13,13 +13,27 @@
 {% endif %}
 </div>
 <div class="issue-actions">
+{% if row.action_note %}<p class="type-interface-body">{{ row.action_note }}</p>{% endif %}
 {% for action in row.actions %}
+{% if not action.href and row.object_id %}
+{{ button(action.label, "primary", type="button", attrs={"data-issue-reconnect": row.object_id, "data-csrf": account['csrf']}) }}
+{% else %}
 {{ button(action.label, "primary" if action.primary else "secondary", href=action.href) }}
+{% endif %}
 {% endfor %}
 </div>
 </li>
 {% endfor %}
 </ul>
+{% if issue_paging and issue_total > 10 %}
+<nav class="issue-page-nav" aria-label="Issues pages">
+<span>Showing {{ issue_start }}–{{ issue_end }} of {{ issue_total }}</span>
+<div>
+{{ button("Previous", "secondary", href="/issues?page=" ~ (issue_page - 1) if issue_page > 1 else none, disabled=issue_page == 1) }}
+{{ button("Next", "secondary", href="/issues?page=" ~ (issue_page + 1) if issue_end < issue_total else none, disabled=issue_end >= issue_total) }}
+</div>
+</nav>
+{% endif %}
 {% else %}
 <div class="all-clear">
 <span class="all-clear-tile" aria-hidden="true">

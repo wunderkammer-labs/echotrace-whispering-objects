@@ -1,5 +1,5 @@
 {% extends "staff/shell.html" %}
-{% from "staff/macros.html" import button, data_table, dialog, field, icon, select, status_tag %}
+{% from "staff/macros.html" import button, data_table, dialog, field, icon, select, status_tag, page_summary %}
 {% block title %}Tokens{% endblock %}
 {% block page %}
 {% set out_form = request.args.get("check-out", "") %}
@@ -20,7 +20,7 @@
 <div class="page-head-row">
 <div class="page-header">
 <h1 class="page-title type-interface-display">Tokens</h1>
-<p class="page-description token-counts type-interface-body-large">Checked out: {{ counts.out }}   •   At the desk: {{ counts.desk }}   •   Lost: {{ counts.lost }}</p>
+{{ page_summary([("Checked out", counts.out), ("At the desk", counts.desk), ("Lost", counts.lost)]) }}
 </div>
 {{ button("Register a token", "secondary", href="/tokens/register") }}
 </div>

@@ -36,9 +36,9 @@ class Injected:
 
 class Vl53L1X:
     def __init__(self, i2c_bus: int = 1, address: int = DEFAULT_ADDRESS) -> None:
-        import vl53l1x  # type: ignore[import-not-found]
+        from VL53L1X import VL53L1X  # type: ignore[import-not-found]
 
-        self.sensor = vl53l1x.VL53L1X(i2c_bus=i2c_bus, i2c_address=address)
+        self.sensor = VL53L1X(i2c_bus=i2c_bus, i2c_address=address)
         self.sensor.open()
         self.sensor.start_ranging(2)
         self.opened = True

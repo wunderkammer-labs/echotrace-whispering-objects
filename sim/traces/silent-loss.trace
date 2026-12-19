@@ -1,8 +1,0 @@
-# Packets stop arriving without the link noticing; the lease deadline silences the node.
-0 global open exhibit=1
-0 node-01 content lang=en seconds=10 version=00000000-0000-0000-0000-0000000000a1
-0 node-01 distance mm=500
-0 node-01 beacon t1 rssi=-55
-200 node-01 checkout t1 journey=66666666-6666-6666-6666-666666666666 generation=1 lang=en
-3000 node-01 link state=silent
-12000 global end ms=12000

@@ -1,0 +1,27 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import back_link, button, status_tag %}
+{% block title %}Issue history{% endblock %}
+{% block page %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+<section class="reports">
+{{ back_link("Back to Reports", "/reports?return=1") }}
+<div class="page-header"><h1 class="page-title type-interface-display">Issue history</h1>
+<p class="page-description">{{ table.total }} issues raised from {{ dates }}. {% if unresolved %}{{ unresolved }} still open.{% else %}All {{ table.total }} are resolved.{% endif %}</p></div>
+<div class="report-table-wrap"><div class="report-table-scroll" data-report-scroll tabindex="0" role="region" aria-label="Issue history">
+<table class="report-table">
+<thead><tr>{% for key, label in columns %}
+<th scope="col"{% if key == order %} aria-sort="{{ 'descending' if reverse else 'ascending' }}"{% endif %}><a href="{{ url_for('reports.issue_history', range=request.args.get('range', 'last-7'), from=request.args.get('from'), to=request.args.get('to'), fixed=request.args.get('fixed'), sort=key, direction='asc' if key == order and reverse else 'desc') }}">{{ label }}{% if key == order %} {{ "↓" if reverse else "↑" }}{% endif %}</a></th>
+{% endfor %}</tr></thead>
+<tbody>{% for row in table.rows %}
+<tr><td>{{ row.raised }}<small>{{ row.raised_time }}</small></td>
+<td>{{ status_tag(row.severity, {"fix_now":"danger","check_today":"warning","reminder":"info"}[row.level]) }}</td>
+<td>{{ row.subject_label }}</td><td>{{ row.wording }}</td><td>{{ row.resolved }}<small>{{ row.resolved_time }}</small></td></tr>
+{% else %}<tr><td colspan="5">No issues in this range.</td></tr>{% endfor %}</tbody>
+</table></div><div class="report-paging"><span>Showing {{ table.start }}–{{ table.end }} of {{ table.total }}</span>
+<div class="report-controls">{% for label, page, disabled in (("Previous", table.page - 1, table.page == 1), ("Next", table.page + 1, table.end >= table.total)) %}
+{{ button(label, "secondary", href=url_for('reports.issue_history', range=request.args.get('range', 'last-7'), from=request.args.get('from'), to=request.args.get('to'), fixed=request.args.get('fixed'), sort=order, direction='desc' if reverse else 'asc', page=page), disabled=disabled) }}
+{% endfor %}</div></div></div>
+<p class="report-note" data-report-swipe hidden>Swipe the table sideways for every column.</p>
+</section>
+<script type="module" src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

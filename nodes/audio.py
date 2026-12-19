@@ -3,8 +3,9 @@ from array import array
 from pathlib import Path
 from typing import Any, Protocol
 
+from shared.audio_format import SAMPLE_RATE
+
 BLOCK_MS = 20
-RATE = 22_050
 WIDTH = 2
 CHANNELS = 1
 MAX_SAMPLE = 32_767
@@ -34,7 +35,7 @@ class FileOutput:
         self.writer = wave.open(str(path), "wb")
         self.writer.setnchannels(CHANNELS)
         self.writer.setsampwidth(WIDTH)
-        self.writer.setframerate(RATE)
+        self.writer.setframerate(SAMPLE_RATE)
 
     def write(self, block: bytes) -> None:
         self.writer.writeframes(block)
@@ -48,7 +49,7 @@ class SoundDeviceOutput:
         import sounddevice  # type: ignore[import-not-found]
 
         self.stream = sounddevice.RawOutputStream(
-            samplerate=RATE, channels=CHANNELS, dtype="int16", device=device
+            samplerate=SAMPLE_RATE, channels=CHANNELS, dtype="int16", device=device
         )
         self.stream.start()
 
@@ -79,7 +80,7 @@ class Clip:
         if (
             self.reader.getnchannels() != CHANNELS
             or self.reader.getsampwidth() != WIDTH
-            or self.reader.getframerate() != RATE
+            or self.reader.getframerate() != SAMPLE_RATE
         ):
             self.reader.close()
             raise ValueError("Expected mono 16-bit PCM at 22,050 Hz")
@@ -92,7 +93,7 @@ class Clip:
 
     @property
     def duration_ms(self) -> int:
-        return round(self.frames * 1000 / RATE)
+        return round(self.frames * 1000 / SAMPLE_RATE)
 
     def rewind(self) -> None:
         self.reader.rewind()
@@ -120,7 +121,7 @@ class Mixer:
         self.output = output
         self.volume = volume
         self.block_ms = BLOCK_MS
-        self.frames = RATE * BLOCK_MS // 1000
+        self.frames = SAMPLE_RATE * BLOCK_MS // 1000
         self.murmur: Source | None = None
         self.murmur_gain = 0.0
         self.murmur_target = 0.0
@@ -148,6 +149,7 @@ class Mixer:
         self.whisper = whisper
         self.speaking = True
         self.fade_left_ms = 0
+        self.fade_ms = 0
 
     def stop(self, fade_ms: int = 5000) -> None:
         if not self.speaking or self.fade_left_ms:

@@ -1,0 +1,125 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import back_link, button, dialog, form_message, icon, role_tag, section_tabs, status_tag %}
+{% from "staff/object_form.html" import record_sections, picture_dialog, content_dialogs, preview_dialog %}
+{% block title %}{{ record.name }}{% endblock %}
+{% block head %}{% if visitor_phone %}<style>{{ visitor_phone.font_faces_css | safe }}</style>{% endif %}{% endblock %}
+{% block page %}
+{{ back_link("Back to Story", "/story") }}
+<div class="page-header">
+<div class="page-head-row">
+<div class="page-title-row">
+<h1 class="page-title type-interface-display">{{ record.name }}</h1>
+{{ role_tag(record.role | capitalize) }}
+{% if not node_current %}{{ status_tag("Unassigned", "warning") }}{% endif %}
+</div>
+<div class="page-test">
+{% if testing %}
+<div class="test-running" role="status" data-test-request="{{ testing }}">
+{{ icon("spinner", "icon content-spinner") }}
+<span class="type-interface-body">Playing at the object…</span>
+</div>
+{{ button("Test object", "secondary", attrs={"data-test-object": "", "hidden": ""}) }}
+{% elif test_refusal or not node_current %}
+{{ button("Test object", "secondary", disabled=True, attrs=({"aria-describedby": "test-refusal"} if test_refusal else {})) }}
+{% if test_refusal %}<p class="test-refusal type-interface-body" id="test-refusal">{{ test_refusal }}</p>{% endif %}
+{% else %}
+{{ button("Test object", "secondary", attrs={"data-test-object": ""}) }}
+{% endif %}
+</div>
+</div>
+{% if record.location %}
+<p class="page-description type-interface-body-large">{{ record.location }}</p>
+{% endif %}
+</div>
+{% if issue_rows %}
+<ul class="record-banners">
+{% for row in issue_rows %}
+<li class="record-banner" data-level="{{ row.level }}">
+<span class="icon" aria-hidden="true"
+      style="--icon: url({{ url_for('static', filename='icons/' ~ row.icon ~ '.svg') }})"></span>
+<div class="record-banner-text">
+<p class="record-banner-title type-interface-body-strong">{{ row.title }}</p>
+<p class="record-banner-body type-interface-body">{% if row.body %}{{ row.severity }}. {{ row.body }}{% else %}{{ row.severity }}.{% endif %}</p>
+</div>
+<div class="record-banner-actions">
+{% for action in row.actions if not action.href.startswith("/story/objects/") %}
+{% if action.label == "Try reconnect" %}
+{{ button(action.label, "secondary", attrs={"data-reconnect": ""}) }}
+{% else %}
+{{ button(action.label, "secondary", href=action.href) }}
+{% endif %}
+{% endfor %}
+</div>
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+{{ section_tabs(tabs) }}
+<form id="object-form" method="post" action="/story/objects/{{ record.id }}" data-unsaved="leave-dialog" data-unsaved-bar="unsaved-bar"{% if staged %} data-unsaved-staged="{{ picture_base }}/discard"{% endif %}>
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<input type="hidden" name="draft" value="{{ draft }}">
+<input type="hidden" name="revision" value="{{ record.revision }}">
+{% if page_error %}{{ form_message(page_error) }}{% endif %}
+{{ record_sections(page.sections, form, errors, record, behavior=behavior, status=behavior_status,
+  meta=behavior_defaults, nodes=nodes, node_current=node_current, tables=tables, role=role, picture=picture,
+  csrf=account["csrf"], completion=completion, volume=volume, staged=staged) }}
+<div class="unsaved-bar" id="unsaved-bar"{% if not staged %} hidden{% endif %}>
+<div class="unsaved-bar-text">
+<p class="unsaved-bar-title type-interface-body-strong">Unsaved changes</p>
+<p class="unsaved-bar-line type-interface-body">Save to use them on {{ record.name }}, or Cancel to go back to what was saved.</p>
+</div>
+<div class="unsaved-bar-actions">
+<button class="button button-secondary button-medium" type="button" data-unsaved-cancel><span class="type-interface-body-strong">Cancel</span></button>
+<button class="button button-primary button-medium" type="submit"><span class="type-interface-body-strong">Save changes</span></button>
+</div>
+</div>
+</form>
+{% if role == "whisper" %}
+{% set remove_open_tail = "Close the exhibit to remove an object." if exhibit_open else "Only while the exhibit is Closed." %}
+<section class="record-section" id="remove" aria-labelledby="remove-heading">
+<h2 class="record-section-title type-interface-heading-2" id="remove-heading">Remove object from the story</h2>
+<div class="record-panel remove-row">
+<p class="remove-label type-interface-label">Remove object</p>
+<div class="remove-text">
+<p class="remove-title type-interface-body-strong">{{ record.name }} leaves the story.</p>
+<p class="remove-body type-interface-body">Its whisper and transcript files are deleted in every language, its node is freed for another object and its card is no longer printed. Its past figures stay in Reports. {{ remove_open_tail }}</p>
+</div>
+{% if exhibit_open %}
+{{ button("Remove object", "danger", disabled=True) }}
+{% else %}
+{{ button("Remove object", "danger", attrs={"data-dialog": "remove-dialog"}) }}
+{% endif %}
+</div>
+</section>
+{% endif %}
+<form id="picture-remove-{{ record.id }}" method="post"
+  action="/story/objects/{{ record.id }}/picture/remove">
+<input type="hidden" name="csrf" value="{{ account["csrf"] }}">
+<input type="hidden" name="revision" value="{{ record.revision }}">
+</form>
+{{ picture_dialog(picture_base, picture, account["csrf"]) }}
+{{ content_dialogs(record.id, account["csrf"], "/story/objects/" ~ record.id ~ "/content") }}
+{{ preview_dialog(record, picture, preview, role, visitor_phone) }}
+{% if role == "whisper" %}
+{% call dialog("remove-dialog", "Remove " ~ record.name ~ " from the story?",
+  "Removing an object deletes its whisper and transcript files in every language, frees its node ("
+  ~ node_current ~ ") for another object, and stops its visitor card from printing. Its past figures stay in Reports. This can't be undone.",
+  "Remove object", "danger", post_to="/story/objects/" ~ record.id ~ "/remove", csrf=account["csrf"], focus="cancel") %}
+{% if remaining_required %}
+<p class="dialog-body type-interface-body">These whispers will still be required for the conclusion.</p>
+<ul class="type-interface-body">
+{% for whisper in remaining_required %}
+<li>{{ whisper.name }}<input type="hidden" name="remaining_required" value="{{ whisper.id }}"></li>
+{% endfor %}
+</ul>
+{% endif %}
+{% endcall %}
+{% endif %}
+{% set unsaved_line = " have not been saved. If you leave now, they are lost." %}
+{% call dialog("leave-dialog", "Leave without saving?", "Your changes to " ~ record.name ~ unsaved_line, "Leave without saving", "danger",
+  cancel="Keep editing", attrs={"data-name-from": "field-name", "data-name-prefix": "Your changes to ",
+  "data-name-rest": unsaved_line, "data-name-fallback": "This record"}) %}{% endcall %}
+{% call dialog("save-test-dialog", "Save your changes first?",
+  "Test object checks the saved settings for " ~ record.name ~ ". Save your changes to test them.",
+  "Save and test", "primary") %}{% endcall %}
+{% endblock %}

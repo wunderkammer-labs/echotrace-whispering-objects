@@ -1,0 +1,31 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import back_link, button, dialog, section_tabs %}
+{% from "staff/object_form.html" import record_sections, content_dialogs, picture_dialog %}
+{% block title %}{{ page.title }}{% endblock %}
+{% block page %}
+{{ back_link("Back to Story", "/story") }}
+<div class="page-header">
+<h1 class="page-title type-interface-display">{{ page.title }}</h1>
+<p class="page-description type-interface-body-large">{{ page.description }}</p>
+</div>
+{{ section_tabs(tabs) }}
+<form id="object-form" method="post" action="/story/objects/new/{{ role }}" data-unsaved="leave-dialog" data-draft-discard="{{ request.path }}/discard-draft">
+<input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<input type="hidden" name="operation" value="{{ operation }}">
+<input type="hidden" name="draft" value="{{ draft }}">
+{{ record_sections(page.sections, form, errors, behavior=behavior, status=behavior_status,
+  meta=behavior_defaults, nodes=nodes, node_current=node_current, tables=tables, role=role,
+  completion=completion, volume=volume, staged=staged,
+  content_base="/story/objects/new/" ~ role ~ "/content", draft=draft, picture_stage=picture_stage) }}
+<div class="form-actions">
+{{ button("Cancel", "secondary", href="/story") }}
+{{ button("Add object", type="submit") }}
+</div>
+</form>
+{{ picture_dialog(picture_base, none, account["csrf"]) }}
+{{ content_dialogs("", account["csrf"], "/story/objects/new/" ~ role ~ "/content") }}
+{% set unadded = " hasn’t been added. If you leave now, what you’ve entered and the files you uploaded are lost." %}
+{% call dialog("leave-dialog", "Leave without saving?", "This object" ~ unadded, "Leave without saving", "danger",
+  cancel="Keep editing", attrs={"data-name-from": "field-name", "data-name-rest": unadded,
+  "data-name-fallback": "This object"}) %}{% endcall %}
+{% endblock %}

@@ -4,15 +4,26 @@ from dataclasses import asdict, dataclass
 from uuid import UUID, uuid4
 
 MAX_PAYLOAD = 65536
+LEASE_MS = 5_000
 VERSIONS = (1,)
 NODE_CHANNELS = frozenset(
     {"hello", "applied", "health", "lease/request", "test/result", "events", "pairing/result"}
 )
 HUB_CHANNELS = frozenset(
-    {"sync", "lease/reply", "command/revoke", "command/test", "events/ack", "pairing/request"}
+    {
+        "sync",
+        "lease/reply",
+        "command/revoke",
+        "command/test",
+        "command/placement",
+        "events/ack",
+        "pairing/request",
+    }
 )
 NODE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,47}")
 RESERVED_IDS = frozenset({"hub"})
+ROLES = frozenset({"whisper", "mystery"})
+PLACEMENT_KINDS = frozenset({"prompt", "conclusion"})
 STREAMS = {
     "hello": "control",
     "applied": "control",
@@ -21,6 +32,7 @@ STREAMS = {
     "sync": "control",
     "command/revoke": "control",
     "command/test": "control",
+    "command/placement": "control",
     "pairing/request": "control",
     "health": "health",
     "lease/request": "lease",
@@ -80,7 +92,7 @@ def parse_topic(value: str) -> tuple[str, str]:
 
 
 def node_acl(node: str, reader: bool = False) -> list[str]:
-    incoming = HUB_CHANNELS if reader else HUB_CHANNELS - {"pairing/request"}
+    incoming = HUB_CHANNELS if reader else HUB_CHANNELS - {"pairing/request", "command/placement"}
     outgoing = NODE_CHANNELS if reader else NODE_CHANNELS - {"pairing/result"}
     return [
         *(f"topic read {topic(node, channel)}" for channel in sorted(incoming)),

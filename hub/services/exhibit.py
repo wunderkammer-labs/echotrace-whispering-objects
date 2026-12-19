@@ -1,8 +1,10 @@
 import sqlite3
+from pathlib import Path
 from uuid import uuid4
 
 from hub.db.store import mutation
 from hub.services.activity import log_activity
+from hub.services.assets import asset_path
 from hub.services.clock_state import mark_confirmed
 from hub.services.revocations import queue_close
 from hub.services.time import Moment
@@ -22,6 +24,7 @@ def ready_to_open(db: sqlite3.Connection, story: str) -> bool:
         """
         SELECT s.main_language_id FROM story s
         JOIN object o ON o.story_id=s.id AND o.role='mystery' AND o.removed_ms IS NULL
+        JOIN object w ON w.story_id=s.id AND w.role='whisper' AND w.removed_ms IS NULL
         JOIN language l ON l.id=s.main_language_id AND l.published=1
         WHERE s.id=?
         """,
@@ -29,31 +32,130 @@ def ready_to_open(db: sqlite3.Connection, story: str) -> bool:
     ).fetchone()
     if found is None:
         return False
-    missing = db.execute(
-        """
-        WITH requirements(id,story_id,purpose,one_language) AS (
-            SELECT id,story_id,'whisper',NULL FROM object
-                WHERE removed_ms IS NULL AND role='whisper'
-            UNION ALL
-            SELECT id,story_id,'general',NULL FROM object
-                WHERE removed_ms IS NULL AND role='mystery'
-            UNION ALL
-            SELECT id,story_id,'conclusion',NULL FROM object
-                WHERE removed_ms IS NULL AND role='mystery'
-            UNION ALL
-            SELECT DISTINCT o.id,o.story_id,'prompt',c.language_id FROM content_revision c
-            JOIN object o ON o.id=c.object_id WHERE c.purpose='prompt' AND c.current=1
-                AND o.removed_ms IS NULL
-        )
-        SELECT 1 FROM requirements r JOIN language l ON l.story_id=r.story_id AND l.published=1
+    return not incomplete_objects(db, story)
+
+
+REQUIREMENTS = """
+    WITH requirements(id,story_id,purpose,one_language) AS (
+        SELECT id,story_id,'whisper',NULL FROM object
+            WHERE removed_ms IS NULL AND role='whisper'
+        UNION ALL
+        SELECT id,story_id,'general',NULL FROM object
+            WHERE removed_ms IS NULL AND role='mystery'
+        UNION ALL
+        SELECT id,story_id,'conclusion',NULL FROM object
+            WHERE removed_ms IS NULL AND role='mystery'
+        UNION ALL
+        SELECT DISTINCT o.id,o.story_id,'prompt',c.language_id FROM content_revision c
+        JOIN object o ON o.id=c.object_id WHERE c.purpose='prompt' AND c.current=1
+            AND o.removed_ms IS NULL
+    )
+"""
+
+
+def _gaps(
+    db: sqlite3.Connection,
+    story: str,
+    language_id: str | None = None,
+    published_only: bool = True,
+) -> list[sqlite3.Row]:
+    sql = (
+        REQUIREMENTS
+        + """
+        SELECT l.id AS language_id,r.id AS object_id,o.name AS object_name,r.purpose,l.published,
+               c.audio_digest IS NOT NULL AS has_audio,
+               c.transcript_digest IS NOT NULL AS has_transcript
+        FROM requirements r
+        JOIN language l ON l.story_id=r.story_id AND l.removed_ms IS NULL
           AND (r.one_language IS NULL OR l.id=r.one_language)
+        JOIN object o ON o.id=r.id
         LEFT JOIN content_revision c ON c.object_id=r.id AND c.language_id=l.id
           AND c.purpose=r.purpose AND c.current=1
-        WHERE r.story_id=? AND (c.audio_digest IS NULL OR c.transcript_digest IS NULL) LIMIT 1
-        """,
-        (story,),
-    ).fetchone()
-    return missing is None
+        WHERE r.story_id=? AND (c.audio_digest IS NULL OR c.transcript_digest IS NULL)
+        """
+    )
+    params: list[object] = [story]
+    if published_only:
+        sql += " AND l.published=1"
+    if language_id is not None:
+        sql += " AND l.id=?"
+        params.append(language_id)
+    return db.execute(sql + " ORDER BY o.position,r.purpose,l.id", params).fetchall()
+
+
+def incomplete_objects(
+    db: sqlite3.Connection, story: str, language_id: str | None = None
+) -> set[str]:
+    return {row["object_id"] for row in _gaps(db, story, language_id)}
+
+
+def published_files(db: sqlite3.Connection, story: str | None) -> list[sqlite3.Row]:
+    return db.execute(
+        REQUIREMENTS + """
+        SELECT o.id AS object_id,l.name AS language,r.purpose,c.audio_digest,c.transcript_digest
+        FROM requirements r
+        JOIN language l ON l.story_id=r.story_id AND l.published=1 AND l.removed_ms IS NULL
+          AND (r.one_language IS NULL OR l.id=r.one_language)
+        JOIN object o ON o.id=r.id
+        LEFT JOIN content_revision c ON c.object_id=r.id AND c.language_id=l.id
+          AND c.purpose=r.purpose AND c.current=1
+        WHERE r.story_id=? ORDER BY o.position,l.name,r.purpose
+        """, (story,),
+    ).fetchall()
+
+
+def available_asset(path: Path, digest: str | None) -> bool:
+    if digest is None:
+        return False
+    try:
+        return asset_path(path, digest).is_file()
+    except (ValueError, OSError):
+        return False
+
+
+def missing_object_ids(db: sqlite3.Connection, story: str) -> set[str]:
+    return {row["object_id"] for row in _gaps(db, story, published_only=False)}
+
+
+def draft_whisper_gaps(db: sqlite3.Connection, story: str) -> set[str]:
+    return {
+        row["object_id"] for row in _gaps(db, story, published_only=False)
+        if not row["published"] and row["purpose"] == "whisper"
+    }
+
+
+def missing_by_language(db: sqlite3.Connection, story: str) -> dict[str, list[tuple[str, str]]]:
+    grouped: dict[str, list[tuple[str, str]]] = {}
+    for row in _gaps(db, story, published_only=False):
+        grouped.setdefault(row["language_id"], []).append(
+            (row["object_name"], row["purpose"])
+        )
+    return grouped
+
+
+def gaps(db: sqlite3.Connection, story: str) -> dict[str, list[sqlite3.Row]]:
+    grouped: dict[str, list[sqlite3.Row]] = {}
+    for row in _gaps(db, story, published_only=False):
+        grouped.setdefault(row["language_id"], []).append(row)
+    return grouped
+
+
+def withdraw_published_language(
+    db: sqlite3.Connection, story_id: str, language_id: str, fallback: str
+) -> int:
+    changed = db.execute(
+        "UPDATE language SET published=0 WHERE id=? AND story_id=? AND published=1",
+        (language_id, story_id),
+    ).rowcount
+    if not changed:
+        return 0
+    epoch = advance_eligibility(db)
+    visits = db.execute(
+        "UPDATE active_visit SET language_id=?,eligibility_epoch=? WHERE language_id=?",
+        (fallback, epoch, language_id),
+    ).rowcount
+    db.execute("UPDATE installation SET content_epoch=content_epoch+1 WHERE id=1")
+    return visits
 
 
 class Exhibit:
@@ -78,9 +180,12 @@ class Exhibit:
         if self.clock_recovery:
             raise ValueError("The exhibit is paused for clock recovery")
 
-    def open(self, operation: str, now: Moment) -> str:
+    def open(
+        self, operation: str, now: Moment, *, intent: object = None, anyway: bool = False,
+        account: str | None = None,
+    ) -> str:
         with mutation(self.db):
-            result = previous_operation(self.db, operation, "open", None)
+            result = previous_operation(self.db, operation, "open", intent)
             if result is not None:
                 return result
             self.require_running()
@@ -99,12 +204,16 @@ class Exhibit:
             )
             self.db.execute("UPDATE installation SET is_open=1,gate_rev=gate_rev+1 WHERE id=1")
             record(self.db, str(uuid4()), "open", story, now, now, current["timezone"])
-            log_activity(self.db, now.wall_ms, "exhibit_opened")
-            remember_operation(self.db, operation, "open", None, session, now)
+            activity = "exhibit_opened_anyway" if anyway else "exhibit_opened"
+            log_activity(self.db, now.wall_ms, activity, actor_id=account)
+            remember_operation(self.db, operation, "open", intent, session, now)
             return session
 
-    def close(self, operation: str, seen_or_returned: frozenset[str], now: Moment) -> str:
-        body = sorted(seen_or_returned)
+    def close(
+        self, operation: str, seen_or_returned: frozenset[str], now: Moment,
+        *, intent: object = None, account: str | None = None,
+    ) -> str:
+        body = sorted(seen_or_returned) if intent is None else intent
         with mutation(self.db):
             result = previous_operation(self.db, operation, "close", body)
             if result is not None:
@@ -124,11 +233,14 @@ class Exhibit:
                 (now.wall_ms,),
             )
             self.db.execute("UPDATE installation SET is_open=0,gate_rev=gate_rev+1 WHERE id=1")
+            self.db.execute("DELETE FROM gallery_coverage")
             queue_close(self.db, now)
             record(
                 self.db, str(uuid4()), "close", current["story_id"], now, now, current["timezone"]
             )
-            log_activity(self.db, now.wall_ms, "exhibit_closed", {"lost": len(out) - returned})
+            log_activity(self.db, now.wall_ms, "exhibit_closed", {
+                "lost": len(out) - returned, "checked_in": returned,
+            }, actor_id=account)
             remember_operation(self.db, operation, "close", body, "closed", now)
             return "closed"
 
@@ -163,14 +275,4 @@ class Exhibit:
             ).fetchone()
             if main is None or main[0] in (None, language):
                 raise ValueError("The main language must remain published")
-            changed = self.db.execute(
-                "UPDATE language SET published=0 WHERE id=? AND story_id=? AND published=1",
-                (language, story),
-            ).rowcount
-            if changed:
-                epoch = advance_eligibility(self.db)
-                self.db.execute(
-                    "UPDATE active_visit SET language_id=?,eligibility_epoch=? WHERE language_id=?",
-                    (main[0], epoch, language),
-                )
-                self.db.execute("UPDATE installation SET content_epoch=content_epoch+1 WHERE id=1")
+            withdraw_published_language(self.db, story, language, main[0])

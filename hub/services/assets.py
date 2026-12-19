@@ -1,10 +1,12 @@
+import errno
 import os
 import re
+import shutil
 import sqlite3
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import BinaryIO
+from typing import IO
 
 CONTENT_ID = re.compile(r"[0-9a-f]{64}")
 
@@ -34,8 +36,10 @@ def sha256_file(path: Path) -> str:
     return checksum.hexdigest()
 
 
-def write_asset(root: Path, source: BinaryIO, limit: int) -> tuple[str, int]:
+def write_asset(root: Path, source: IO[bytes], limit: int) -> tuple[str, int]:
     root.mkdir(parents=True, exist_ok=True, mode=0o750)
+    if shutil.disk_usage(root).free < min(limit, 1_000_000):
+        raise OSError(errno.ENOSPC, "The hub’s storage is full.")
     checksum = sha256()
     length = 0
     with NamedTemporaryFile(dir=root, prefix=".pending-", delete=False) as staged:

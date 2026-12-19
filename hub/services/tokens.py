@@ -4,19 +4,19 @@ from datetime import datetime
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
+from hub.db.store import mutation
 from hub.services.activity import log_activity
+from hub.services.device_log import write as log_device
 from hub.services.exhibit import Exhibit
 from hub.services.issues import TOKEN_UNSEEN_MS
 from hub.services.sightings import HubRadio, battery_level
-from hub.services.time import Moment
-from hub.services.visits import installation
+from hub.services.time import HOUR_MS, MINUTE_MS, Moment
+from hub.services.visits import installation, previous_operation, record
 
 STATUS_LABEL = {"out": "Out", "desk": "At the desk", "lost": "Lost"}
 BATTERY_WORDS = {"ok": "OK", "low": "Low", "very_low": "Very low"}
 BATTERY_RANK = {"ok": 0, "low": 1, "very_low": 2}
 STATUS_RANK = {"out": 0, "lost": 1, "desk": 2}
-MINUTE_MS = 60_000
-HOUR_MS = 3_600_000
 STRONG_RSSI = -70
 
 
@@ -198,12 +198,26 @@ class Tokens:
         return row is not None and row["state"] == "desk"
 
     def check_in(self, number: str, operation: str, now: Moment) -> None:
-        row = self._registered(number)
-        if row["state"] == "desk":
-            return
-        refuse(self._check_in_refusal(row))
-        self.exhibit.release(operation, row["id"], "checkin", now)
-        log_activity(self.db, now.wall_ms, "token_checked_in", {"number": row["number"]})
+        with mutation(self.db):
+            row = self._registered(number)
+            if row["state"] == "desk":
+                return
+            refuse(self._check_in_refusal(row))
+            token = row["id"]
+            if previous_operation(self.db, operation, "checkin", token) is not None:
+                return
+            active = self.db.execute(
+                "SELECT 1 FROM active_visit WHERE token_id=?", (token,)
+            ).fetchone()
+            self.exhibit.release(operation, token, "checkin", now)
+            if active is None:
+                current = installation(self.db)
+                if current["story_id"] is not None:
+                    record(
+                        self.db, str(uuid4()), "checkin", current["story_id"],
+                        now, now, current["timezone"],
+                    )
+            log_activity(self.db, now.wall_ms, "token_checked_in", {"number": row["number"]})
 
     def checks(self, number: str) -> dict[str, dict[str, str] | None]:
         clean = number.strip()
@@ -294,7 +308,7 @@ class Tokens:
     def absorb(self, radio: HubRadio, now: Moment) -> None:
         for sighting in radio.known.values():
             row = self.db.execute(
-                "SELECT t.id, t.battery FROM token t"
+                "SELECT t.id, t.number, t.battery FROM token t"
                 " JOIN token_pairing p ON p.token_id=t.id WHERE p.beacon_id=?",
                 (sighting.beacon,),
             ).fetchone()
@@ -307,6 +321,13 @@ class Tokens:
             self.db.execute(
                 "UPDATE token SET last_seen_ms=?, battery=? WHERE id=?",
                 (seen, battery, row["id"]),
+            )
+            log_device(
+                self.db, f"Token {row['number']}",
+                "Warning" if battery in ("low", "very_low") else "Information",
+                "token_detected",
+                f"rssi {sighting.rssi}; battery {battery or 'unknown'}",
+                now,
             )
 
     def rows(self, now: Moment) -> list[dict[str, object]]:
@@ -339,7 +360,12 @@ class Tokens:
                 ).fetchall()
                 heard = sum(row["heard"] for row in progress)
                 missing = [row["name"] for row in progress if not row["heard"]]
-            if token["state"] == "lost":
+            if token["reconcile"]:
+                journey = [
+                    "Restored from backup",
+                    "Check it in, mark it lost or retire it before using it again.",
+                ]
+            elif token["state"] == "lost":
                 journey = ["Journey ended"]
             else:
                 journey = journey_lines(
@@ -359,7 +385,7 @@ class Tokens:
                     "SELECT name FROM object WHERE id=?", (token["last_seen_object_id"],)
                 ).fetchone()
                 last_name = found["name"] if found else None
-            attention = token["battery"] in ("low", "very_low") or (
+            attention = token["reconcile"] or token["battery"] in ("low", "very_low") or (
                 token["state"] == "out" and chip is not None
             )
             seen_sub = None
@@ -392,6 +418,7 @@ class Tokens:
                         None if token["battery"] is None else BATTERY_RANK[token["battery"]]
                     ),
                     "attention": attention,
+                    "reconcile": bool(token["reconcile"]),
                 }
             )
         return rows

@@ -16,9 +16,14 @@ from hub.services.visits import classify_visit
 
 
 def durable_text(path: Path, text: str) -> None:
+    write_text(path, text, mode=0o640)
+
+
+def write_text(path: Path, text: str, *, mode: int) -> None:
     with NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as handle:
         temporary = Path(handle.name)
         try:
+            os.fchmod(handle.fileno(), mode)
             handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
@@ -46,9 +51,13 @@ class Generations:
 
     @contextmanager
     def maintenance(self, *, shared: bool = False) -> Iterator[None]:
-        with (self.root / "maintenance.lock").open("a+b") as lock:
-            fcntl.flock(lock, (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
+        path = self.root / "maintenance.lock"
+        descriptor = os.open(path, os.O_RDONLY | os.O_CREAT, 0o640)
+        try:
+            fcntl.flock(descriptor, (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
             yield
+        finally:
+            os.close(descriptor)
 
     def selected(self) -> str:
         current = self.pointer.read_text().strip()
@@ -119,7 +128,7 @@ def stage_data(
     source: Path,
     staged: Path,
     required_digests: list[str],
-    plan: Sequence[Migration] = MIGRATIONS,
+    plan: Sequence[Migration] | None = MIGRATIONS,
 ) -> None:
     staged.mkdir()
     estimate = (source / "hub.db").stat().st_size
@@ -143,7 +152,8 @@ def stage_data(
     snapshot = connect(staged / "hub.db")
     try:
         original.backup(snapshot)
-        migrate(snapshot, plan)
+        if plan is not None:
+            migrate(snapshot, plan)
         snapshot.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     finally:
         original.close()
@@ -157,6 +167,9 @@ def prepare_restore(db: sqlite3.Connection, recovery_id: str, now: Moment) -> No
     with mutation(db):
         for row in db.execute("SELECT * FROM journey WHERE result='in_progress'").fetchall():
             classify_visit(db, row, "did_not_finish", "restore", now)
+        db.execute(
+            "UPDATE placement_fact SET removed_ms=? WHERE removed_ms IS NULL", (now.wall_ms,)
+        )
         db.execute("DELETE FROM active_visit")
         db.execute("DELETE FROM node_state")
         db.execute("DELETE FROM object_check")

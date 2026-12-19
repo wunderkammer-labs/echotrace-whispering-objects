@@ -1,0 +1,18 @@
+{% from "staff/macros.html" import button %}
+{% macro part(number, id, title, description="") -%}
+<div class="routine-part-heading">
+<span class="routine-number type-interface-body-strong" aria-hidden="true">{{ number }}</span>
+<div><h2 class="type-interface-heading-2" id="{{ id }}">{{ title }}</h2>
+{% if description %}<p class="type-interface-body">{{ description }}</p>{% endif %}</div>
+</div>
+{%- endmacro %}
+
+{% macro footer(count) -%}
+<div class="routine-pagination" data-routine-pages>
+<span class="type-interface-body" data-routine-count>Showing {{ '1–' if count > 1 else '' }}{{ [count, 10] | min }} of {{ count }}</span>
+<div class="routine-buttons">
+{{ button("Previous", "secondary", type="button", disabled=true, attrs={"data-routine-previous": ""}) }}
+{{ button("Next", "secondary", type="button", disabled=count <= 10, attrs={"data-routine-next": ""}) }}
+</div>
+</div>
+{%- endmacro %}

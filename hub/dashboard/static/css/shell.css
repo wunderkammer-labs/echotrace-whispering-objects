@@ -104,6 +104,18 @@ body {
   color: var(--color-status-danger);
 }
 
+.connection-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--color-status-warning);
+  white-space: nowrap;
+}
+
+.connection-state[hidden] {
+  display: none;
+}
+
 .topbar-right {
   display: flex;
   align-items: center;
@@ -225,6 +237,37 @@ body {
   color: var(--color-text-secondary);
 }
 
+.page-summary {
+  --summary-divider-gap: 10px;
+  --summary-divider-width: 1px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) calc(2 * var(--summary-divider-gap) + var(--summary-divider-width));
+  overflow: clip;
+}
+
+.page-summary-field {
+  position: relative;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The summary clips the rule before the first field on each flex line. */
+.page-summary-field::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(-1 * (var(--summary-divider-gap) + var(--summary-divider-width)));
+  inset-block-start: 0.375em;
+  inline-size: var(--summary-divider-width);
+  block-size: 0.875em;
+  background-color: color-mix(in srgb, var(--color-border-strong) 90%, var(--color-text-primary));
+}
+
+.page-summary-field strong {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
 .skip-link {
   position: absolute;
   left: -9999px;
@@ -314,6 +357,19 @@ body {
   flex: none;
   display: flex;
   gap: var(--space-12);
+}
+
+.issue-page-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-24);
+  margin-top: var(--space-16);
+  border: var(--border-width-default) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
 }
 
 [data-staff-theme="high-contrast"] .issue-row,
@@ -548,6 +604,10 @@ body {
   background: var(--color-border-default);
 }
 
+@media (min-width: 821px) and (max-width: 1100px) {
+  .account-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
 .username-row {
   display: flex;
   align-items: flex-start;
@@ -556,6 +616,35 @@ body {
 
 .username-row .field {
   flex: 1;
+}
+
+@media (max-width: 640px) {
+  .topbar, .topbar-left {
+    flex-wrap: wrap;
+    gap: var(--space-8);
+  }
+
+  .topbar {
+    height: auto;
+    padding-block: var(--space-8);
+  }
+
+  .topbar-right {
+    margin-inline-start: auto;
+    max-width: 100%;
+  }
+
+  .user-menu {
+    height: auto;
+    min-height: var(--size-control-md);
+    max-width: 100%;
+    text-align: start;
+  }
+
+  .user-name { overflow-wrap: anywhere; }
+  .main { padding-inline: var(--space-16); }
+  .page-head-row, .username-row { flex-wrap: wrap; }
+  .account-columns { grid-template-columns: minmax(0, 1fr); }
 }
 
 .username-row > .button {

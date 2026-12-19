@@ -1,0 +1,4 @@
+{% extends "visitor/base.html" %}
+{% from "visitor/phone.html" import transcript_phone %}
+{% block title %}{{ view.object.name }} · {{ view.story_name }}{% endblock %}
+{% block content %}{{ transcript_phone(view) }}{% endblock %}

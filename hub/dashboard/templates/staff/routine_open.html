@@ -1,0 +1,55 @@
+{% from "staff/macros.html" import button, icon, status_tag %}
+{% from "staff/routine_shared.html" import part, footer %}
+<section class="routine-part" aria-labelledby="open-objects-heading">
+<div class="routine-row">
+{{ part(1, "open-objects-heading", "Check the objects", copy.summary) }}
+{% if view.complete %}
+{{ button("Check objects", "secondary", type="button", attrs={"data-routine-check": ""}) }}
+{% else %}
+{{ button("Checking…", "secondary", type="button", disabled=true, loading=true, attrs={"data-routine-check": ""}) }}
+{% endif %}
+</div>
+<div class="routine-list" data-routine-list>
+{% for obj in view.objects %}
+{% set missing_files = obj.files | rejectattr('audio') | list or obj.files | rejectattr('transcript') | list %}
+{% set label = 'Missing a file' if missing_files else obj.state %}
+{% set tone = 'success' if label == 'Ready' else 'info' if label == 'Checking' else 'warning' if label == 'Older settings' else 'danger' %}
+<details class="routine-object" data-routine-item data-object="{{ obj.id }}"{% if loop.index0 >= 10 %} hidden{% endif %}>
+<summary>
+{{ icon('circle-check' if tone == 'success' else 'circle-x' if tone == 'danger' else 'circle-dashed', 'icon routine-state-icon routine-state-' ~ tone) }}
+<div class="routine-object-name"><strong class="type-interface-heading-3">{{ obj.name }}</strong><span class="type-interface-body">{{ obj.location }}</span></div>
+{{ status_tag(label, tone) }}
+{{ icon("chevron-right", "icon routine-object-arrow") }}
+</summary>
+<div class="routine-object-checks">
+<dl>
+{% for check in checks[obj.id] %}
+<div class="routine-check{% if check.ok is sameas false %} routine-check-bad{% elif check.ok is none %} routine-check-unknown{% endif %}">
+<dt>{{ icon("circle-check" if check.ok is sameas true else "circle-x" if check.ok is sameas false else "circle-dashed", "icon routine-check-icon") }}{{ check.label }}</dt>
+<dd>{{ check.text }}</dd>
+</div>
+{% endfor %}
+</dl>
+<div class="routine-buttons">
+{% if missing_files %}{{ button("Open Story", "secondary", size="small", href="/story") }}{% endif %}
+{% if obj.state == 'Not responding' %}{{ button("Open issue", "secondary", size="small", href="/issues?issue=silent/" ~ obj.id ~ "#issue-silent-" ~ obj.id) }}{% endif %}
+{% if obj.state in ('Not responding', 'Older settings') %}
+{{ button("Try reconnect", "secondary", size="small", type="button", attrs={"data-issue-reconnect": obj.id, "data-csrf": account['csrf']}) }}
+{% elif obj.state == 'Unassigned' %}{{ button("Open Story", "secondary", size="small", href="/story/objects/" ~ obj.id ~ "#node") }}{% endif %}
+</div>
+</div>
+</details>
+{% endfor %}
+{{ footer(view.objects | length) }}
+</div>
+</section>
+<section class="routine-final" aria-labelledby="open-final-heading">
+{{ part(2, "open-final-heading", "Open the exhibit") }}
+<div class="routine-final-row">
+<div><h3 class="type-interface-heading-3">{{ copy.title }}</h3><p class="type-interface-body">{{ copy.body }}</p></div>
+<div class="routine-buttons">
+{% if open %}{{ button("Go to Close Exhibit", "secondary", href="/routines/close-exhibit") }}
+{% else %}{{ button("Open anyway" if view.allowed and view.anyway else "Open Exhibit", type="button", disabled=not proof, attrs={"data-routine-confirm": ""}) }}{% endif %}
+</div>
+</div>
+</section>

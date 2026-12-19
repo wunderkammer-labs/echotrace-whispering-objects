@@ -1,0 +1,10 @@
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path transform="matrix(1 0 0 1 10 1.656)" d="M0 0L0 6.688" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round"/>
+  <path transform="matrix(1 0 0 1 6.667 11.656)" d="M6.666 3.344C6.666 1.5 5.174 0 3.333 0C1.492 0 0 1.5 0 3.344" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round"/>
+  <path transform="matrix(1 0 0 1 6.667 1.656)" d="M0 3.344L3.333 0L6.666 3.344" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round"/>
+  <path transform="matrix(1 0 0 1 1.667 18.344)" d="M16.666 0L0 0" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round"/>
+  <path transform="matrix(1 0 0 1 14.717 9.109)" d="M1.175 0L0 1.172" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round"/>
+  <path transform="matrix(1 0 0 1 16.667 15)" d="M0 0L1.666 0" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round"/>
+  <path transform="matrix(1 0 0 1 1.667 15)" d="M0 0L1.666 0" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round"/>
+  <path transform="matrix(1 0 0 1 4.108 9.109)" d="M0 0L1.175 1.172" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round"/>
+</svg>

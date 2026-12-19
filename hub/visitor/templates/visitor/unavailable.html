@@ -1,0 +1,16 @@
+{% extends "visitor/base.html" %}
+{% from "visitor/phone.html" import logo %}
+{% block title %}Nothing to read here{% endblock %}
+{% block content %}
+<div class="visitor-phone visitor-unavailable" data-visitor-design="exhibit" lang="en" dir="ltr">
+<header class="visitor-unavailable-header">
+{{ logo(view) }}
+<h1 class="visitor-unavailable-heading">Nothing to read here</h1>
+</header>
+<div class="visitor-unavailable-content">
+<p class="visitor-lead">This card may be from an exhibition that has ended, or the link was typed wrong.</p>
+<p class="visitor-body">The cards beside the objects in {% if view.story %}<bdi>{{ view.story }}</bdi>{% else %}this exhibition{% endif %} open their transcripts.</p>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}{% endblock %}

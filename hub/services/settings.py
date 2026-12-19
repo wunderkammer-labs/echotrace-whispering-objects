@@ -3,13 +3,16 @@ from dataclasses import dataclass
 
 from hub.db.store import mutation
 
+MYSTERY_VOLUME_START = 50
+OBJECT_VOLUME_START = 70
+
 
 @dataclass(frozen=True)
 class ObjectSettings:
     notice_mm: int
     lean_mm: int
     listen_mm: int
-    volume: int | None
+    volume: int
     light: bool
 
 
@@ -34,16 +37,23 @@ def set_defaults(db: sqlite3.Connection, settings: ObjectSettings) -> None:
             db.execute("UPDATE installation SET settings_epoch=settings_epoch+1 WHERE id=1")
 
 
-def object_settings(db: sqlite3.Connection, object_id: str) -> ObjectSettings:
+def object_settings(
+    db: sqlite3.Connection, object_id: str, mystery: bool = False
+) -> ObjectSettings:
     row = db.execute(
         """
         SELECT coalesce(o.notice_mm,d.notice_mm),coalesce(o.lean_mm,d.lean_mm),
-               coalesce(o.listen_mm,d.listen_mm),coalesce(o.volume,d.volume),coalesce(o.light,d.light)
+               coalesce(o.listen_mm,d.listen_mm),o.volume AS own_volume,
+               coalesce(o.volume,d.volume) AS volume,coalesce(o.light,d.light)
         FROM object_defaults AS d LEFT JOIN object_override AS o ON o.object_id=? WHERE d.id=1
         """,
         (object_id,),
     ).fetchone()
-    return ObjectSettings(row[0], row[1], row[2], row[3], bool(row[4]))
+    # The Mystery Object's volume is its own starting value, never the Object defaults.
+    volume = row["own_volume"] if mystery else row["volume"]
+    if volume is None:
+        volume = MYSTERY_VOLUME_START if mystery else OBJECT_VOLUME_START
+    return ObjectSettings(row[0], row[1], row[2], volume, bool(row[5]))
 
 
 def set_override(db: sqlite3.Connection, object_id: str, settings: ObjectSettings) -> None:

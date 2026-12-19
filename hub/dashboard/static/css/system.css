@@ -1,0 +1,95 @@
+.system-section > h2 { margin-block: 0 var(--space-4); }
+.system-help { color: var(--color-text-secondary); }
+.system-settings-panel {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  margin-block: var(--space-16) var(--space-24);
+}
+.system-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: var(--space-24);
+  padding: var(--space-20) var(--space-24);
+}
+.system-setting + .system-setting { border-top: 1px solid var(--color-border-default); }
+.system-setting h3, .system-setting p { margin: 0; }
+.system-setting > div { position: relative; min-height: 40px; }
+.system-setting > div:has(> .system-edit) > p { padding-inline-end: 120px; }
+.system-edit:not([open]) > summary { position: absolute; inset: 0 0 auto auto; }
+.system-edit summary { list-style: none; cursor: pointer; }
+.system-edit summary::-webkit-details-marker { display: none; }
+.system-form {
+  display: flex;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+  align-items: end;
+  margin-block-start: var(--space-12);
+}
+.system-form label { display: grid; gap: var(--space-4); }
+.system-form > p { flex-basis: 100%; }
+@media (max-width: 820px) {
+  .system-setting { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+}
+.report-chip[aria-current="true"] {
+  background: var(--color-bg-brand-subtle);
+  color: var(--color-text-brand-strong);
+}
+a.report-chip { text-decoration: none; }
+.system-logo-panel { padding: var(--space-24); }
+.system-logo-panel h3 { margin: 0 0 var(--space-16); }
+.system-logo-previews {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-24);
+}
+.system-logo-previews figure { margin: 0; }
+.system-logo-previews figcaption { display: grid; margin-block-start: var(--space-8); }
+.system-logo-sample {
+  background: white;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  min-height: 168px;
+  display: grid;
+  place-items: center;
+}
+.system-logo-sample img { width: 65%; height: 90px; object-fit: contain; }
+.system-logo-dark { background: #161615; }
+.system-logo-actions {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  border-top: 1px solid var(--color-border-default);
+  margin-block-start: var(--space-16);
+  padding-block-start: var(--space-16);
+}
+.system-logo-actions > div { flex: 1; }
+.system-logo-actions p { margin: 0; }
+.system-logo-drop {
+  width: 100%;
+  padding: var(--space-24);
+  border: 1px dashed var(--color-border-default);
+  border-radius: var(--radius-md);
+}
+.system-logo-drop.is-dragging { background: var(--color-bg-brand-subtle); }
+.system-logo-progress { margin-block: var(--space-12); padding: var(--space-12); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+.system-logo-progress.is-ready { border-color: var(--color-border-success-subtle, var(--color-border-default)); background: var(--color-bg-success-subtle); }
+.system-logo-progress.is-refused { border-color: var(--color-border-danger-subtle); background: var(--color-bg-danger-subtle); }
+.system-logo-progress p { margin: 0 0 var(--space-4); }
+.system-logo-progress-track progress { width: 100%; height: 8px; }
+.system-logo-ready { display: flex; gap: var(--space-8); align-items: center; }
+.system-logo-ready img { max-width: 96px; max-height: 48px; object-fit: contain; }
+.system-device-log-control .system-form[hidden] { display: none; }
+.system-device-log-control .report-controls { margin-bottom: var(--space-8); }
+
+@media (max-width: 640px) {
+  .system-form > *, .system-form .field-input { min-width: 0; max-width: 100%; }
+  .system-links { flex-wrap: wrap; }
+}
+.system-links { display: flex; gap: var(--space-24); margin-top: var(--space-24); }
+.system-links a { display: inline-flex; align-items: center; gap: var(--space-4); }
+.dialog-actions > [data-backup-download] { margin-inline-end: auto; }
+@media (max-width: 820px) {
+  .system-logo-previews { grid-template-columns: 1fr; }
+  .system-logo-actions { flex-wrap: wrap; }
+}
