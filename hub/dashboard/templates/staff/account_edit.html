@@ -1,9 +1,6 @@
 {% extends "staff/shell.html" %}
 {% from "staff/macros.html" import action_row, alert_banner, back_link, button, dialog, field, form_message, role_choice %}
-{% block title %}{{ person.full_name }}{% call dialog("leave-dialog", "Leave without saving?",
-  "Your changes to " ~ person.full_name ~ "’s account have not been saved. If you leave now, they are lost.",
-  "Leave without saving", "danger", cancel="Keep editing") %}{% endcall %}
-{% endblock %}
+{% block title %}{{ person.full_name }}{% endblock %}
 {% block page %}
 {% set address = "/system/accounts/" ~ person.username %}
 {{ back_link("Back to System", "/system#staff-accounts") }}

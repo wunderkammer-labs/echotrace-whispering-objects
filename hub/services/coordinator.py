@@ -43,9 +43,11 @@ class Upkeep:
     import_audit: Callable[[Moment], None] = nothing_to_import
     renew: Callable[[], object] = lambda: None
     certificate_expiry: Callable[[], int | None] = lambda: None
+    recovery_sync: Callable[[Moment], None] = nothing_to_import
 
 
 INSTRUCTION_MS = 60_000
+RECOVERY_SYNC_MS = 2_000
 EPOCHS = ("settings_epoch", "content_epoch", "gate_rev", "eligibility_epoch")
 
 
@@ -72,6 +74,7 @@ class Coordinator:
         self.upkeep = upkeep
         self.next_minute_ms = started_mono_ms
         self.next_hour_ms = started_mono_ms
+        self.next_recovery_ms = started_mono_ms
         self.publish = publish
         self.boot = boot
         self.sequences: dict[str, int] = {}
@@ -333,6 +336,9 @@ class Coordinator:
         return [str(row[0]) for row in rows]
 
     def maintain(self, now: Moment) -> None:
+        if now.mono_ms >= self.next_recovery_ms:
+            self.next_recovery_ms = now.mono_ms + RECOVERY_SYNC_MS
+            self.upkeep.recovery_sync(now)
         if now.mono_ms >= self.next_minute_ms:
             self.next_minute_ms = now.mono_ms + MINUTE_MS
             if not self.exhibit.clock_recovery:

@@ -164,7 +164,7 @@ A preview of the object's transcript page as it appears on a visitor's phone.
 
 <a href="docs/images/readme/add-mystery-object.png"><img src="docs/images/readme/add-mystery-object.png" alt="Add Mystery Object page"></a>
 
-Set how many whispers a visitor must hear to receive the conclusion, then add the conclusion and the general prompt in each language.
+Choose what visitors must hear to receive the conclusion. Add audio and a separate transcript for both the conclusion and the general prompt in each language.
 
 ### The Mystery Object's page
 

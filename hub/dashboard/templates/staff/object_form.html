@@ -374,7 +374,7 @@ Keep the line breaks as the speaker said them.</p>
 <div class="field">
 {{ select("Node", "node_id", [("", node_options)], value=node_current, placeholder="No free node" if not free else "Choose a node", findable=False) }}
 {% if free %}
-<p class="field-helper type-interface-small">{% if role == "mystery" %}The node with the token reader, where visitors place their token. This may be the hub itself.{% else %}The Raspberry Pi in the gallery that is this object’s voice, from the nodes the hub can see.{% endif %}</p>
+<p class="field-helper type-interface-small">{% if role == "mystery" %}The Raspberry Pi in the Mystery Object, where visitors place their token.{% else %}The Raspberry Pi in the gallery that is this object’s voice, from the nodes the hub can see.{% endif %}</p>
 {% else %}
 <p class="field-note-warning type-interface-small">
 {{ icon("triangle-alert", "icon field-note-warning-icon") }}

@@ -62,6 +62,8 @@ def _fetch() -> str:
                      "X-GitHub-Api-Version": "2026-03-10"},
         )
         response = client.getresponse()
+        if response.status == 404:
+            raise ValueError("No stable release is available.")
         if response.status != 200:
             raise ValueError("GitHub did not return a release.")
         payload = response.read(1_048_577)

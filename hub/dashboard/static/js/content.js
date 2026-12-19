@@ -68,6 +68,13 @@ if (token) {
     parts.errorText.textContent = message ?? "";
   };
 
+  const setTranscriptDialogError = (message) => {
+    const error = transcriptDialog.querySelector("[data-transcript-error]");
+    const errorText = transcriptDialog.querySelector("[data-transcript-error-text]");
+    error.hidden = !message;
+    errorText.textContent = message ?? "";
+  };
+
   const refreshMenu = (cell) => {
     const menu = cell.closest("tr").querySelector("[data-menu]");
     if (!menu) return;
@@ -200,6 +207,7 @@ if (token) {
     transcriptInput.value = "";
     transcriptDialog.querySelector("[data-transcript-file]").hidden = true;
     setTranscriptError(cell, "");
+    setTranscriptDialogError("");
     const stagedQuery = addPage ? `&draft=${encodeURIComponent(draft)}&staged=${encodeURIComponent(stagedId(cell, "transcript"))}` : "";
     const existing = adding
       ? Promise.resolve("")
@@ -227,7 +235,7 @@ if (token) {
       try {
         transcriptInput.value = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
       } catch {
-        setTranscriptError(transcriptTarget.cell, "That file is not UTF-8 text. Upload it as UTF-8, or type the text instead.");
+        setTranscriptDialogError("That file is not UTF-8 text. Upload it as UTF-8, or type the text instead.");
         return;
       }
       const line = transcriptDialog.querySelector("[data-transcript-file]");
@@ -235,6 +243,7 @@ if (token) {
       line.querySelector("[data-transcript-file-name]").textContent =
         `${file.name} loaded. Save to keep it.`;
       setTranscriptError(transcriptTarget.cell, "");
+      setTranscriptDialogError("");
     });
   });
 
@@ -243,7 +252,7 @@ if (token) {
   document.querySelector("[data-transcript-save]").addEventListener("click", () => {
     const text = transcriptInput.value;
     if (!text.trim()) {
-      setTranscriptError(transcriptTarget.cell, "Write the transcript before saving.");
+      setTranscriptDialogError("Write the transcript before saving.");
       return;
     }
     const body = new FormData();
@@ -255,9 +264,11 @@ if (token) {
     body.append("content_version", transcriptTarget.cell.closest("tr").dataset.contentVersion);
     fetch(contentUrl("transcript"), { method: "POST", body }).then((response) => response.json()).then((result) => {
       if (!result.ok) {
-        setTranscriptError(transcriptTarget.cell, result.error || "That transcript could not be saved.");
+        setTranscriptDialogError(result.error || "That transcript could not be saved.");
         return;
       }
+      setTranscriptDialogError("");
+      setTranscriptError(transcriptTarget.cell, "");
       transcriptDialog.close();
       if (!addPage) transcriptTarget.cell.closest("tr").dataset.contentVersion = result.version;
       if (addPage) setStagedRef(transcriptTarget.cell, "transcript", result.staged);

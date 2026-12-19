@@ -8,7 +8,7 @@
 <h1 class="page-title type-interface-display">Start a new story</h1>
 <p class="story-start-lead type-interface-body-large">Retires {{ story_name }} once and for good. Only while the exhibit is Closed; while it is open, Start new story is off.</p>
 </div>
-<form class="story-start-form" method="post" action="/story/start-new">
+<form class="story-start-form" method="post" action="/story/start-new" data-submit-once>
 <input type="hidden" name="csrf" value="{{ account['csrf'] }}">
 <input type="hidden" name="operation" value="{{ operation }}">
 <input type="hidden" name="story" value="{{ story_id }}">

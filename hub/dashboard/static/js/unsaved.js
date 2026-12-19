@@ -3,6 +3,12 @@ const form = document.querySelector("form[data-unsaved]");
 const question = document.getElementById(form?.dataset.unsaved ?? "");
 const bar = document.getElementById(form?.dataset.unsavedBar ?? "");
 
+const dirty = () => Boolean(form) && (unsaved(form) || Boolean(form.dataset.unsavedStaged)
+  || Boolean(form.querySelector('input[name="staged_audio"], input[name="staged_transcript"]')));
+
+let allowLeave = false;
+let guardArmed = false;
+
 function samePage(link) {
   const target = new URL(link.href, window.location.href);
   return target.pathname === window.location.pathname && target.search === window.location.search
@@ -18,10 +24,17 @@ function nameTheQuestion() {
   question.querySelector(".dialog-body").textContent = `${prefix}${name}${question.dataset.nameRest}`;
 }
 
-function askThen(leave) {
+function pushGuard() {
+  if (guardArmed || allowLeave || !form || !question || !dirty()) return;
+  window.history.pushState({ ...window.history.state, unsavedGuard: true }, "", window.location.href);
+  guardArmed = true;
+}
+
+function askThen(leave, stay = () => {}) {
   nameTheQuestion();
   question.addEventListener("close", () => {
     if (question.returnValue === "confirm") discardThen(leave);
+    else stay();
   }, { once: true });
   question.returnValue = "";
   const scrollbar = window.innerWidth - document.documentElement.clientWidth;
@@ -36,6 +49,7 @@ async function discardThen(leave) {
       const response = await fetch(destination, { method: "POST", body: new FormData(form) });
       if (!response.ok || !(await response.json()).ok) throw new Error();
     }
+    allowLeave = true;
     leave();
   } catch {
     document.dispatchEvent(new CustomEvent("toast", {
@@ -43,9 +57,6 @@ async function discardThen(leave) {
     }));
   }
 }
-
-const dirty = () => unsaved(form) || Boolean(form.dataset.unsavedStaged)
-  || Boolean(form.querySelector('input[name="staged_audio"], input[name="staged_transcript"]'));
 
 if (form && question) {
   document.addEventListener("click", (event) => {
@@ -57,15 +68,44 @@ if (form && question) {
 
   document.addEventListener("submit", (event) => {
     const leaving = event.target;
-    if (leaving === form || leaving.closest("dialog") || !dirty()) return;
+    if (leaving === form) {
+      allowLeave = true;
+      return;
+    }
+    if (leaving.closest("dialog") || !dirty()) return;
     event.preventDefault();
     askThen(() => HTMLFormElement.prototype.submit.call(leaving));
   });
 
+  const refresh = () => {
+    if (bar) bar.hidden = !dirty();
+    if (dirty()) pushGuard();
+  };
+  form.addEventListener("input", refresh);
+  form.addEventListener("change", refresh);
+  form.addEventListener("reset", () => setTimeout(refresh, 0));
+
+  window.addEventListener("popstate", () => {
+    const wasArmed = guardArmed;
+    guardArmed = false;
+    if (!wasArmed || allowLeave) return;
+    if (!dirty()) {
+      window.history.back();
+      return;
+    }
+    askThen(
+      () => window.history.back(),
+      () => pushGuard(),
+    );
+  });
+
+  window.addEventListener("beforeunload", (event) => {
+    if (allowLeave || !dirty()) return;
+    event.preventDefault();
+    event.returnValue = "";
+  });
+
   if (bar) {
-    const showBar = () => { bar.hidden = !dirty(); };
-    form.addEventListener("input", showBar);
-    form.addEventListener("reset", () => setTimeout(showBar, 0));
     bar.querySelector("[data-unsaved-cancel]").addEventListener("click", () => {
       if (!form.dataset.unsavedStaged) {
         form.reset();
@@ -78,4 +118,6 @@ if (form && question) {
       });
     });
   }
+
+  refresh();
 }

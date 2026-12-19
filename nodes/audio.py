@@ -48,8 +48,20 @@ class SoundDeviceOutput:
     def __init__(self, device: str | None = None) -> None:
         import sounddevice  # type: ignore[import-not-found]
 
+        selected: str | int | None = device
+        if isinstance(device, str) and device.lower() == "usb":
+            selected = next(
+                (
+                    index for index, item in enumerate(sounddevice.query_devices())
+                    if item.get("max_output_channels", 0) > 0
+                    and "usb" in str(item.get("name", "")).lower()
+                ),
+                None,
+            )
+            if selected is None:
+                raise OSError("No USB audio output device")
         self.stream = sounddevice.RawOutputStream(
-            samplerate=SAMPLE_RATE, channels=CHANNELS, dtype="int16", device=device
+            samplerate=SAMPLE_RATE, channels=CHANNELS, dtype="int16", device=selected
         )
         self.stream.start()
 

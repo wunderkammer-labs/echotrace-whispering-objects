@@ -84,6 +84,11 @@ def token_check_out() -> Response | tuple[Response, int]:
     number = request.form.get("check-out-number", "").strip()
     language = request.form.get("language", "")
     dashboard_action = request.form.get("surface") == "dashboard"
+    if not number:
+        message = "Enter a token number."
+        if dashboard_action:
+            return jsonify({"code": "number", "message": message}), 409
+        return redirect_with_toast("/tokens", message, "error")
     try:
         with mutation(g.db):
             name = next((row["name"] for row in _published_languages(g.db)
@@ -109,6 +114,11 @@ def token_check_out() -> Response | tuple[Response, int]:
 def token_check_in() -> Response | tuple[Response, int]:
     number = request.form.get("check-in-number", "").strip()
     dashboard_action = request.form.get("surface") == "dashboard"
+    if not number:
+        message = "Enter a token number."
+        if dashboard_action:
+            return jsonify({"code": "number", "message": message}), 409
+        return redirect_with_toast("/tokens", message, "error")
     tokens = Tokens(g.db)
     try:
         with mutation(g.db):

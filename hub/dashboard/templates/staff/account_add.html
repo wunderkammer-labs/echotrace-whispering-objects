@@ -7,8 +7,9 @@
 <h1 class="page-title type-interface-display">Add staff account</h1>
 <p class="page-description type-interface-body-large">They choose their own password the first time they log in.</p>
 </div>
-<form class="account-form" method="post" action="/system/accounts/new" data-unsaved="leave-dialog">
+<form class="account-form" method="post" action="/system/accounts/new" data-unsaved="leave-dialog" data-submit-once>
 <input type="hidden" name="csrf" value="{{ account['csrf'] }}">
+<input type="hidden" name="operation" value="{{ operation }}">
 <div class="account-columns">
 <section class="account-column" aria-labelledby="details-heading">
 <h2 class="account-column-heading type-interface-heading-2" id="details-heading">Details</h2>

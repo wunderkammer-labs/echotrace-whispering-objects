@@ -9,7 +9,7 @@
 <p class="page-description type-interface-body-large">{{ page.description }}</p>
 </div>
 {{ section_tabs(tabs) }}
-<form id="object-form" method="post" action="/story/objects/new/{{ role }}" data-unsaved="leave-dialog" data-draft-discard="{{ request.path }}/discard-draft">
+<form id="object-form" method="post" action="/story/objects/new/{{ role }}" data-unsaved="leave-dialog" data-submit-once data-draft-discard="{{ request.path }}/discard-draft">
 <input type="hidden" name="csrf" value="{{ account['csrf'] }}">
 <input type="hidden" name="operation" value="{{ operation }}">
 <input type="hidden" name="draft" value="{{ draft }}">

@@ -108,6 +108,10 @@ http {{
             proxy_read_timeout 180s;
             {staff}
         }}
+        location ~ ^/(setup-recovery|setup/certificate|system/recovery-stick)$ {{
+            proxy_read_timeout 45s;
+            {staff}
+        }}
         location = /system/update/upload {{
             client_max_body_size 4097m;
             proxy_read_timeout 180s;

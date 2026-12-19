@@ -90,6 +90,11 @@ def upkeep_for(db: sqlite3.Connection, cfg: dict[str, object]) -> Upkeep:
     assets = Path(db.execute("PRAGMA database_list").fetchone()[2]).parent / "assets"
     update_thread: Thread | None = None
 
+    def sync_recovery(now: Moment) -> None:
+        root = assets.parents[2]
+        if (root / "transport" / "broker-ca.pem").is_file():
+            recovery_media.sync_issues(db, root, now)
+
     def import_queued(now: Moment) -> None:
         nonlocal update_thread
         if queue.is_dir():
@@ -97,10 +102,8 @@ def upkeep_for(db: sqlite3.Connection, cfg: dict[str, object]) -> Upkeep:
         staging.sweep_expired(db, assets, now)
         content.reclaim_revisions(db, assets)
         staging.sweep_orphans(db, assets, now)
-        root = assets.parents[2]
-        if (root / "transport" / "broker-ca.pem").is_file():
-            recovery_media.sync_issues(db, root, now)
         if configured_repository():
+            root = assets.parents[2]
             saved = update_check.current(root)
             with mutation(db):
                 signal_issue(
@@ -117,6 +120,7 @@ def upkeep_for(db: sqlite3.Connection, cfg: dict[str, object]) -> Upkeep:
         import_audit=import_queued,
         renew=lambda: host_operation("renew-if-due"),
         certificate_expiry=lambda: certificate_expiry(cert),
+        recovery_sync=sync_recovery,
     )
 
 

@@ -7,6 +7,7 @@ from contextlib import closing, contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, send_file
 from itsdangerous import BadData, URLSafeTimedSerializer
@@ -63,7 +64,7 @@ from hub.services.restore import (
     refused_message,
 )
 from hub.services.time import local_moment
-from hub.services.visits import installation
+from hub.services.visits import installation, previous_operation, remember_operation
 
 system_bp = Blueprint("staff_system", __name__)
 ACCOUNT_FIELDS = ("full_name", "email", "role", "password")
@@ -150,11 +151,12 @@ def _backup_display(db: sqlite3.Connection, local: datetime) -> tuple[str, str]:
 
 @system_bp.get("/system/accounts/new")
 def account_add_page() -> str:
-    return _account_add_page({}, {})
+    return _account_add_page({}, {}, str(uuid4()))
 
 
 @system_bp.post("/system/accounts/new")
 def account_add() -> Response | str:
+    operation = request.form.get("operation", "").strip() or str(uuid4())
     form = {key: request.form.get(key, "") for key in ACCOUNT_FIELDS}
     errors = {
         "full_name": accounts.check_full_name(form["full_name"]),
@@ -162,28 +164,35 @@ def account_add() -> Response | str:
         "password": accounts.check_password(form["password"]),
     }
     if any(errors.values()) or form["role"] not in accounts.ROLES:
-        return _account_add_page(form, errors)
+        return _account_add_page(form, errors, operation)
+    now = staff_clock()
     with mutation(g.db):
-        accounts.create_account(
-            g.db,
-            wall_ms=staff_clock().wall_ms,
-            full_name=form["full_name"],
-            email=form["email"],
-            role=form["role"],
-            password=form["password"],
-            temporary_password=True,
-            actor_id=g.account["id"],
-        )
+        remembered = previous_operation(g.db, operation, "account_create", form)
+        if remembered is None:
+            account_id = accounts.create_account(
+                g.db,
+                wall_ms=now.wall_ms,
+                full_name=form["full_name"],
+                email=form["email"],
+                role=form["role"],
+                password=form["password"],
+                temporary_password=True,
+                actor_id=g.account["id"],
+            )
+            remember_operation(g.db, operation, "account_create", form, account_id, now)
     full_name = form["full_name"].strip()
     return redirect_with_toast("/system#staff-accounts", f"Account added for {full_name}.")
 
 
-def _account_add_page(form: dict[str, str], errors: dict[str, list[str]]) -> str:
+def _account_add_page(
+    form: dict[str, str], errors: dict[str, list[str]], operation: str
+) -> str:
     return render_template(
         "staff/account_add.html",
         active="system",
         form=form,
         errors=errors,
+        operation=operation,
         username=accounts.generate_username(form.get("full_name", "")),
     )
 
@@ -400,6 +409,11 @@ def update_recovery_stick() -> Response | tuple[str, int]:
 def decide_object_join(identifier: str, action: str) -> Response | tuple[str, int]:
     if action not in {"approve", "deny"}:
         abort(404)
+    if action == "approve" and not installation(g.db)["clock_confirmed"]:
+        return render_system(
+            "waiting-objects",
+            "Confirm the hub’s date and time in Hub settings before approving an object.",
+        ), 400
     if not object_join.decide(
         g.db, identifier, action == "approve", g.account["id"], staff_clock().wall_ms,
     ):

@@ -15,6 +15,11 @@ def configure(root: Path, card: Path, config_file: Path, hostname: str) -> None:
         return
     if not NODE_ID.fullmatch(hostname) or hostname in RESERVED_IDS | {"echotrace"}:
         raise ValueError("Give the object its own hostname in Raspberry Pi Imager.")
+    if not (card / "hub.crt").is_file() or not (card / "join-code").is_file():
+        raise ValueError(
+            "This object card has not been prepared at the hub. "
+            "Run prepare-object on the hub first."
+        )
     role_file = card / "role"
     role = role_file.read_text(encoding="ascii").strip() if role_file.is_file() else "whisper"
     if role not in ROLES:
@@ -26,9 +31,12 @@ def configure(root: Path, card: Path, config_file: Path, hostname: str) -> None:
     }
     write_text(state / "hub.crt", (card / "hub.crt").read_text(encoding="ascii"), mode=0o644)
     write_text(state / "join-code", (card / "join-code").read_text(encoding="ascii"), mode=0o640)
+    audio: dict[str, str] = {"device": "sounddevice"}
+    if role == "mystery":
+        audio["name"] = "usb"
     config: dict[str, object] = {
         "node_id": hostname, "cache": str(state / "content"), "update_root": str(root),
-        "role": role, "audio": {"device": "sounddevice"},
+        "role": role, "audio": audio,
         "join": {"hub_ca": str(state / "hub.crt"), "code_file": str(state / "join-code")},
         "broker": settings,
         "media": {"base_url": "https://echotrace.local:8443", "ca": str(state / "hub.crt"),

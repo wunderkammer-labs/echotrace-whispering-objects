@@ -7,6 +7,8 @@ export function unsaved(form) {
       }
     } else if (control.type === "checkbox" || control.type === "radio") {
       if (control.checked !== control.defaultChecked) return true;
+    } else if (control.dataset.initial !== undefined) {
+      if (control.value !== control.dataset.initial) return true;
     } else if (control.value !== control.defaultValue) {
       return true;
     }

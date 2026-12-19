@@ -55,7 +55,7 @@
 </ul>
 {% endif %}
 {{ section_tabs(tabs) }}
-<form id="object-form" method="post" action="/story/objects/{{ record.id }}" data-unsaved="leave-dialog" data-unsaved-bar="unsaved-bar"{% if staged %} data-unsaved-staged="{{ picture_base }}/discard"{% endif %}>
+<form id="object-form" method="post" action="/story/objects/{{ record.id }}" data-unsaved="leave-dialog" data-submit-once data-unsaved-bar="unsaved-bar"{% if staged %} data-unsaved-staged="{{ picture_base }}/discard"{% endif %}>
 <input type="hidden" name="csrf" value="{{ account['csrf'] }}">
 <input type="hidden" name="draft" value="{{ draft }}">
 <input type="hidden" name="revision" value="{{ record.revision }}">

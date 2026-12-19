@@ -103,6 +103,12 @@ def apply(
                     "SELECT id,credential_id FROM node WHERE revoked=0"
                 )
             }
+            actor_name = ""
+            if actor:
+                person = previous.execute(
+                    "SELECT full_name FROM staff_account WHERE id=?", (actor,),
+                ).fetchone()
+                actor_name = str(person["full_name"]) if person is not None else ""
         with source.open("rb") as upload:
             backup.extract(upload, target)
         runtime = old / "runtime"
@@ -134,12 +140,6 @@ def apply(
                 staged.executemany("UPDATE node SET revoked=1 WHERE id=?", revoked)
                 staged.execute("DELETE FROM object_join")
                 prepare_restore(staged, str(uuid4()), now)
-                actor_name = ""
-                if actor:
-                    person = previous.execute(
-                        "SELECT full_name FROM staff_account WHERE id=?", (actor,),
-                    ).fetchone()
-                    actor_name = str(person["full_name"]) if person is not None else ""
                 restored_actor = (
                     actor if actor and staged.execute(
                         "SELECT 1 FROM staff_account WHERE id=?", (actor,),

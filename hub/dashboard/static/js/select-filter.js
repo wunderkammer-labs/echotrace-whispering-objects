@@ -11,6 +11,10 @@ function watch(select) {
   const empty = select.querySelector(".select-empty");
   const note = select.querySelector(".select-note");
   const box = select.querySelector("[data-select-open-box]");
+  const initial = field?.value ?? "";
+  const initialText = shown?.textContent ?? "";
+  const initialPlaceholder = shown?.hasAttribute("data-placeholder") ?? false;
+  if (field) field.dataset.initial = initial;
   const { noun, nouns } = select.dataset;
   let active = null;
 
@@ -140,6 +144,17 @@ function watch(select) {
       trigger.setAttribute("aria-expanded", "false");
       swapBox(false);
     }
+  });
+  field?.form?.addEventListener("reset", () => {
+    setTimeout(() => {
+      field.value = initial;
+      shown.textContent = initialText;
+      if (initialPlaceholder) shown.setAttribute("data-placeholder", "");
+      else shown.removeAttribute("data-placeholder");
+      for (const each of optionsOf()) {
+        each.setAttribute("aria-selected", String(each.dataset.value === initial));
+      }
+    }, 0);
   });
 }
 

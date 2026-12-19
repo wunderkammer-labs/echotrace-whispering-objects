@@ -3,6 +3,7 @@ import grp
 import json
 import os
 import pwd
+import shutil
 import subprocess
 from contextlib import closing
 from datetime import datetime, timezone
@@ -23,6 +24,18 @@ from hub.trust import Certificate, broker_settings, issuer, leaf
 ROOT = Path("/var/lib/echotrace")
 CONFIG = Path("/etc/echotrace")
 RECOVERED = "replacement-roster.json"
+
+
+def clear_fresh_identity(root: Path) -> None:
+    store = Generations(root)
+    with closing(connect(store.path(store.selected()) / "hub.db", readonly=True)) as db:
+        if db.execute("SELECT 1 FROM staff_account LIMIT 1").fetchone() is not None:
+            raise ValueError(
+                "This hub already has an administrator account. "
+                "Use Restore from a backup in System instead."
+            )
+    shutil.rmtree(root / "identity")
+    shutil.rmtree(root / "transport", ignore_errors=True)
 
 
 def prepare_identity(state: Path, recovery: Path | None, passphrase: str) -> dict[str, object]:
@@ -151,6 +164,8 @@ def main() -> None:
     completed = ROOT / "transport/first-boot-complete"
     if completed.exists() and args.recovery is None:
         return
+    if args.recovery is not None and (ROOT / "identity").exists():
+        clear_fresh_identity(ROOT)
     recovered = prepare_identity(
         ROOT, args.recovery, getpass("Recovery stick passphrase: ") if args.recovery else "",
     )
