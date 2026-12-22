@@ -35,9 +35,9 @@
 </div>
 {%- endmacro %}
 
-{% macro form_message(text, tone="danger", role="alert") -%}
+{% macro form_message(text, tone="danger", role="alert", attrs={}) -%}
 {%- set icons = {"danger": "circle-x", "warning": "circle-alert"} -%}
-<p class="form-message form-message-{{ tone }} type-interface-body"{% if role %} role="{{ role }}"{% endif %}>{{ icon(icons[tone], "icon icon-16 form-message-icon") }}{{ text }}</p>
+<p class="form-message form-message-{{ tone }} type-interface-body"{% if role %} role="{{ role }}"{% endif %}{{ attrs | xmlattr }}>{{ icon(icons[tone], "icon icon-16 form-message-icon") }}{{ text }}</p>
 {%- endmacro %}
 
 {% macro back_link(label, href) -%}
@@ -127,7 +127,7 @@
 
 {% macro dialog(id, title, body, action, kind="primary", cancel="Cancel", focus=None, post_to=None, csrf=None, attrs={}, action_disabled=False, backup_first=False) -%}
 {%- set content = caller() if caller else "" -%}
-{%- set has_field = ["<input", "<textarea", "<select", "data-select"] | select("in", content) | first -%}
+{%- set has_field = ["<input", "<textarea", "<select", "data-select"] | select("in", content.replace('<input type="hidden"', "")) | first -%}
 {%- set focus = focus or ("content" if has_field else "cancel" if kind == "danger" else "action") -%}
 <dialog class="dialog" id="{{ id }}" aria-labelledby="{{ id }}-title" aria-describedby="{{ id }}-body"{{ attrs | xmlattr }}>
 <form class="dialog-form"{% if post_to %} method="post" action="{{ post_to }}"{% else %} method="dialog"{% endif %}>
@@ -150,8 +150,8 @@
 </dialog>
 {%- endmacro %}
 
-{% macro field(label, name, value="", helper=None, state=None, placeholder=None, disabled=False, type="text", toggle=False, hint=None, attrs={}) -%}
-{%- set field_id = "field-" ~ name -%}
+{% macro field(label, name, value="", helper=None, state=None, placeholder=None, disabled=False, type="text", toggle=False, hint=None, attrs={}, field_id=None) -%}
+{%- set field_id = field_id or "field-" ~ name -%}
 {%- set icons = {"error": "circle-x", "warning": "triangle-alert"} -%}
 {%- set helper = helper or hint -%}
 <div class="field{% if state %} field-{{ state }}{% endif %}">
@@ -341,7 +341,7 @@
 {% macro page_footer(total, page_size=10) -%}
 <div class="page-footer">
 <p class="page-footer-range type-interface-body" role="status">
-{%- if total == 1 %}Showing 1 of 1{% elif total %}Showing 1–{{ [total, page_size] | min }} of {{ total }}{% else %}Showing 0 of 0{% endif -%}
+{%- if total == 1 %}Showing 1 of 1{% elif total %}Showing 1–{{ [total, page_size] | min }} of {{ total }}{% endif -%}
 </p>
 <div class="page-footer-buttons">
 {{- button("Previous", "secondary", disabled=True) -}}
@@ -374,7 +374,7 @@
 </tr></thead>
 <tbody>{{ caller() }}</tbody>
 </table>
-<p class="table-empty type-interface-body" hidden>No {{ noun }} match</p>
+<p class="table-empty type-interface-body" hidden>No {{ noun }} {{ "yet" if total == 0 else "match" }}</p>
 {%- if paged %}{{ page_footer(total) }}{% endif %}
 </div>
 </div>

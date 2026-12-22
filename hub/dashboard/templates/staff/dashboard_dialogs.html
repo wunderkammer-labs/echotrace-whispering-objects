@@ -18,7 +18,7 @@
 {{ select("Visitor language", "language", language_groups, value=main_language, findable=false) }}
 {% endcall %}
 {% endif %}
-{% call dialog("dashboard-check-in", "Check in a token", "Ends its journey so it's ready for the next visitor.",
+{% call dialog("dashboard-check-in", "Check in a token", "Ends its journey so it’s ready for the next visitor.",
   "Check in", post_to="/tokens/check-in", csrf=account['csrf'], action_disabled=true,
   attrs={"data-dashboard-dialog": "check-in"}) %}
 <input type="hidden" name="surface" value="dashboard">

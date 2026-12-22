@@ -63,15 +63,26 @@ function open(dialog, beacon, button) {
     stopPolling();
     chip?.replaceWith(button);
   }, { once: true });
+  listen(dialog, beacon);
+}
+
+function listen(dialog, beacon) {
+  const form = dialog.querySelector("form");
   const csrf = form.querySelector("input[name=csrf]").value;
   fetch("/tokens/register/attempt", { method: "POST", body: new URLSearchParams({ csrf, beacon: beacon ?? "" }) })
     .then((response) => response.json())
     .then(({ attempt }) => {
+      if (!dialog.open) return;
       form.querySelector("[data-attempt]").value = attempt;
       poll = setInterval(() => {
         fetch(`/api/tokens/tag?attempt=${encodeURIComponent(attempt)}`).then((response) => response.json()).then((read) => {
-          if (!read.tag) return;
+          if (!read.tag || !dialog.open) return;
           stopPolling();
+          if (read.error) {
+            showError(dialog, "tag", read.error);
+            listen(dialog, beacon);
+            return;
+          }
           const line = dialog.querySelector("[data-tag-read]");
           line.hidden = false;
           line.querySelector("[data-tag-read-text]").textContent = read.object

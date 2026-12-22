@@ -1,4 +1,6 @@
 const token = document.querySelector("[data-content-csrf]");
+const TOO_LARGE = "That recording is larger than 100 MB.";
+const AUDIO_LIMIT_BYTES = 100 * 1024 * 1024;
 
 if (token) {
   const csrf = token.value;
@@ -113,6 +115,10 @@ if (token) {
 
   const startUpload = (cell, file) => {
     const parts = audioParts(cell);
+    if (file.size > AUDIO_LIMIT_BYTES) {
+      setAudioError(cell, TOO_LARGE);
+      return;
+    }
     const hadAudio = !parts.line.hidden;
     parts.line.hidden = true;
     parts.empty.hidden = true;
@@ -138,7 +144,7 @@ if (token) {
       if (failed) {
         parts.line.hidden = !hadAudio;
         parts.empty.hidden = hadAudio;
-        setAudioError(cell, result?.error || "The upload didn't finish. Upload the file again.");
+        setAudioError(cell, result?.error || "The upload didn’t finish. Upload the file again.");
       } else {
         if (addPage) {
           const play = parts.line.querySelector("[data-audio-play]");
@@ -164,6 +170,7 @@ if (token) {
       } catch {
         result = null;
       }
+      if (request.status === 413) result = { error: TOO_LARGE };
       settle(result, request.status !== 200 || !result?.ok);
     });
     request.addEventListener("error", () => settle(null, true));
@@ -299,7 +306,7 @@ if (token) {
       removeDialog.querySelector("[data-remove-title]").textContent =
         `Remove the ${language} ${audio ? "audio" : "transcript"}?`;
       removeDialog.querySelector("[data-remove-body]").textContent = audio
-        ? "The recording is deleted from the hub, and the object stops playing it. This can't be undone."
+        ? "The recording is deleted from the hub, and the object stops playing it. This can’t be undone."
         : "The transcript text is deleted. You can add it again.";
       removeDialog.querySelector("[data-remove-confirm] span").textContent =
         audio ? "Remove audio" : "Remove transcript";

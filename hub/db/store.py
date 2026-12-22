@@ -7,8 +7,13 @@ from pathlib import Path
 from uuid import uuid4
 
 from hub.db.archive_revision import ARCHIVE_REVISION
-from hub.db.authoring import ASSET_CLEANUP, AUTHORING, AUTHORING_IDS
-from hub.db.cards import CARD_LANGUAGE_COPY, CARD_LANGUAGE_HEADINGS, CARD_PRINT_STATE
+from hub.db.authoring import ASSET_CLEANUP, AUTHORING, AUTHORING_IDS, RETIRED_LINKS
+from hub.db.cards import (
+    CARD_LANGUAGE_COPY,
+    CARD_LANGUAGE_HEADINGS,
+    CARD_PAGE_LINES,
+    CARD_PRINT_STATE,
+)
 from hub.db.catalogue import CATALOGUE
 from hub.db.installation import INSTALLATION, LOGO_NAME_MIGRATION, TOKEN_MIGRATION
 from hub.db.language_history import LANGUAGE_HISTORY
@@ -53,6 +58,8 @@ MIGRATIONS = (
     Migration(19, WHISPER_UPDATES),
     Migration(20, OBJECT_JOIN),
     Migration(21, LOGO_NAME_MIGRATION),
+    Migration(22, RETIRED_LINKS),
+    Migration(23, CARD_PAGE_LINES),
 )
 WAL_LIMIT_BYTES = 4 * 1024 * 1024
 

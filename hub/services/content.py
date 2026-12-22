@@ -137,6 +137,9 @@ AUDIO_FORMATS = {
 }
 
 
+NOT_A_RECORDING = "That file isn’t a recording the hub can read. Use a WAV, MP3, FLAC or M4A file."
+
+
 def prepare_audio(
     source: Path, name: str, work: Path, purpose: str
 ) -> tuple[Path, Path | None, int]:
@@ -154,10 +157,12 @@ def prepare_audio(
             [probe, "-v", "error", "-protocol_whitelist", "file", "-format_whitelist", choice[0],
              "-select_streams", "a:0", "-show_entries", "stream=codec_name",
              "-of", "default=noprint_wrappers=1:nokey=1", f"file:{source}"],
-            check=True, capture_output=True, timeout=20, text=True,
+            check=False, capture_output=True, timeout=20, text=True,
         )
-        codec = result.stdout.strip()
-        if not codec or (choice[1] and codec not in choice[1]):
+        codec = result.stdout.strip() if result.returncode == 0 else ""
+        if not codec:
+            raise ContentError(NOT_A_RECORDING)
+        if choice[1] and codec not in choice[1]:
             raise ContentError("The recording format does not match its file type.")
         prepared = work / "whisper.wav"
         convert(
@@ -177,7 +182,7 @@ def prepare_audio(
             )
         return prepared, murmur, duration
     except (subprocess.SubprocessError, OSError, EOFError, wave.Error, MurmurError) as error:
-        raise ContentError("The upload didn't finish. Upload the file again.") from error
+        raise ContentError("The upload didn’t finish. Upload the file again.") from error
     finally:
         staging.MEDIA_WORK.release()
 
@@ -194,7 +199,7 @@ def stage_audio(
             for chunk in iter(lambda: source.read(128 * 1024), b""):
                 size += len(chunk)
                 if size > AUDIO_SIZE_LIMIT:
-                    raise ContentError("That recording is larger than 100 MiB.")
+                    raise ContentError("That recording is larger than 100 MB.")
                 target.write(chunk)
         prepared, murmur, duration = prepare_audio(raw, name, work, purpose)
         with mutation(db):
@@ -262,7 +267,7 @@ def install_transcript(
 ) -> str:
     raw = text.encode("utf-8")
     if len(raw) > TRANSCRIPT_SIZE_LIMIT:
-        raise ContentError("That transcript is larger than 1 MiB.")
+        raise ContentError("That transcript is larger than 1 MB.")
     with mutation(db):
         digest, size = write_asset(root / "assets", io.BytesIO(raw), TRANSCRIPT_SIZE_LIMIT)
         record_asset(db, digest, size, TEXT_MEDIA, now.wall_ms)

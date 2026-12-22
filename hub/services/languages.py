@@ -25,6 +25,7 @@ NAME_BLANK = "Enter a language name."
 NOT_DRAFT = "A published language must be unpublished before it can be removed."
 MAIN_PROTECTED = "The main language must remain published"
 INCOMPLETE = "Add the missing files before publishing."
+NO_OBJECTS = "Add an object first"
 ALREADY_PUBLISHED = "is already published."
 NOT_PUBLISHED = "is not published."
 STALE = "That language is no longer in the story."
@@ -128,6 +129,8 @@ def _label(entry: Mapping[str, str | None]) -> str:
 
 
 def missing_text(language: sqlite3.Row, found: list[sqlite3.Row], object_count: int) -> str:
+    if object_count == 0 and not language["published"]:
+        return NO_OBJECTS
     primary = [row for row in found if row["purpose"] in ("whisper", "conclusion")]
     if object_count > 1 and len(primary) == object_count and not any(
         row["has_audio"] or row["has_transcript"] for row in primary
@@ -233,6 +236,10 @@ def publish(
             raise LanguageError(f"{language['name']} {ALREADY_PUBLISHED}")
         if gaps(db, story_id).get(str(language["id"])):
             raise LanguageError(INCOMPLETE)
+        if not db.execute(
+            "SELECT 1 FROM object WHERE story_id=? AND removed_ms IS NULL", (story_id,)
+        ).fetchone():
+            raise LanguageError(f"{NO_OBJECTS}, then publish.")
         db.execute("UPDATE language SET published=1 WHERE id=?", (language_id,))
         main = db.execute(
             "SELECT main_language_id FROM story WHERE id=?", (story_id,)
@@ -354,8 +361,7 @@ def remove_summary(
     if language["published"]:
         raise LanguageError(NOT_DRAFT)
     counts = db.execute(
-        "SELECT COUNT(CASE WHEN purpose='whisper' AND audio_digest IS NOT NULL THEN 1 END)"
-        " AS recordings, COUNT(transcript_digest) AS transcripts"
+        "SELECT COUNT(audio_digest) AS recordings, COUNT(transcript_digest) AS transcripts"
         " FROM content_revision WHERE language_id=? AND current=1",
         (language_id,),
     ).fetchone()

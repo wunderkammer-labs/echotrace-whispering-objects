@@ -45,7 +45,7 @@
 </section>
 <section class="token-form" aria-labelledby="check-in-heading">
 <h2 class="token-form-heading type-interface-heading-2" id="check-in-heading">Check in</h2>
-<p class="token-form-lead type-interface-body">Ends its journey so it's ready for the next visitor.</p>
+<p class="token-form-lead type-interface-body">Ends its journey so it’s ready for the next visitor.</p>
 <form class="token-form-body" method="post" action="/tokens/check-in" data-token-form="check-in">
 <input type="hidden" name="csrf" value="{{ account['csrf'] }}">
 <div class="token-form-fields">
@@ -129,7 +129,7 @@
 {% endif %}
 {% set lost_attrs = {"data-token-dialog": "mark-lost"} %}
 {% if open_lost %}{% set _ = lost_attrs.update({"data-open": ""}) %}{% endif %}
-{% call dialog("mark-lost-dialog", "Mark Token " ~ open_lost ~ " lost?", "Its journey ends, and it isn't counted at the desk. If it turns up, check it in.",
+{% call dialog("mark-lost-dialog", "Mark Token " ~ open_lost ~ " lost?", "Its journey ends, and it isn’t counted at the desk. If it turns up, check it in.",
   "Mark lost", focus="action", post_to="/tokens/mark-lost", csrf=account['csrf'],
   attrs=lost_attrs) %}
 <input type="hidden" name="number" value="{{ open_lost }}" data-token-dialog-number>

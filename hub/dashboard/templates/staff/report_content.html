@@ -122,7 +122,7 @@
 {% if row.updated %}<small>Whisper updated {{ row.updated }}</small>{% endif %}</th>
 {% for key in ("heard", "stopped", "through") %}<td{% if key in row.failing %} class="report-overlooked"{% endif %}>{{ value(row[key]) }}</td>{% endfor %}
 <td>{{ row.next or "–" }}</td><td>{{ value(row.missing) }}</td><td>{{ value(row.last) }}</td>
-<td><a class="report-chevron" href="/story/objects/{{ row.id }}" aria-label="Open {{ row.name }}">{{ icon("chevron-right") }}</a></td></tr>
+<td>{% if not row.removed %}<a class="report-chevron" href="/story/objects/{{ row.id }}" aria-label="Open {{ row.name }}">{{ icon("chevron-right") }}</a>{% endif %}</td></tr>
 {% else %}<tr><td colspan="8">No objects match. <button type="button" class="report-link" data-clear-objects>Clear filters</button></td></tr>{% endfor %}</tbody>
 </table>
 </div>
@@ -161,7 +161,7 @@
 <thead><tr><th scope="col">Date and length</th><th scope="col">Language</th><th scope="col">Objects, in order</th><th scope="col">Prompts received</th><th scope="col">Result</th><th scope="col"><span class="report-sr">Journey details</span></th></tr></thead>
 <tbody>{% for row in journey_table.rows %}
 <tr><th scope="row">{{ row.date }}<small>{{ row.time }} · {{ row.length }}</small></th>
-<td>{{ row.language }}</td><td>{{ row.trail[:4] | join(", ") or "None yet" }}{% if row.trail | length > 4 %} and {{ row.trail | length - 4 }} more{% endif %}</td>
+<td>{{ row.language }}</td><td>{{ row.trail[:4] | join(", ") or ("None yet" if row.result == "in_progress" else "None") }}{% if row.trail | length > 4 %} and {{ row.trail | length - 4 }} more{% endif %}</td>
 <td>{{ row.prompts | join(", ") or "–" }}</td><td>{{ status_tag(row.result_label, "success" if row.result == "finished" else "neutral") }}</td>
 <td><a class="report-chevron" data-report-return href="/reports/journeys/{{ row.id }}" aria-label="Open journey from {{ row.date }} at {{ row.time }}">{{ icon("chevron-right") }}</a></td></tr>
 {% else %}<tr><td colspan="6">No journeys match.</td></tr>{% endfor %}</tbody>

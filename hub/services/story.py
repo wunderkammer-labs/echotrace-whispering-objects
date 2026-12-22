@@ -7,6 +7,7 @@ from hub.db.store import mutation
 from hub.services.activity import log_activity
 from hub.services.cards import sync_reminder
 from hub.services.exhibit import draft_whisper_gaps
+from hub.services.node_faults import fault_words
 from hub.services.time import Moment
 from hub.services.visits import installation, previous_operation, remember_operation
 
@@ -154,6 +155,7 @@ class StoryObject:
     status: str
     attention: bool
     missing_file: bool
+    fault_label: str = ""
 
 
 def object_states(db: sqlite3.Connection, story_id: str) -> dict[str, StoryObject]:
@@ -172,6 +174,15 @@ def object_states(db: sqlite3.Connection, story_id: str) -> dict[str, StoryObjec
             " ON f.id=ai.fact_id WHERE f.kind='not_responding'"
         ).fetchall()
     }
+    faults = {
+        row["id"]: words.label
+        for row in db.execute(
+            "SELECT o.id,o.role,s.fault FROM object o JOIN object_node a ON a.object_id=o.id"
+            " JOIN node_state s ON s.node_id=a.node_id WHERE o.story_id=?",
+            (story_id,),
+        ).fetchall()
+        if (words := fault_words(row["fault"], row["role"])) is not None
+    }
     missing = draft_whisper_gaps(db, story_id)
     states: dict[str, StoryObject] = {}
     for row in rows:
@@ -188,6 +199,7 @@ def object_states(db: sqlite3.Connection, story_id: str) -> dict[str, StoryObjec
             status=status,
             attention=bool(row["attention"]),
             missing_file=row["id"] in missing,
+            fault_label=faults.get(row["id"], "") if status == STATUS_NOT_RESPONDING else "",
         )
     return states
 

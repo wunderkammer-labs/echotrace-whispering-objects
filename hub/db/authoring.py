@@ -105,3 +105,8 @@ ALTER TABLE staged_asset ADD COLUMN height_px INTEGER;
 ALTER TABLE staged_asset ADD COLUMN murmur_digest TEXT REFERENCES asset(digest);
 ALTER TABLE staged_asset ADD COLUMN duration_ms INTEGER;
 """
+
+
+RETIRED_LINKS = """
+CREATE TABLE retired_link (public_id TEXT PRIMARY KEY) STRICT;
+"""

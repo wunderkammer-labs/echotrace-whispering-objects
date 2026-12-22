@@ -1,8 +1,11 @@
+import fcntl
 import json
 import os
 import pty
+import select
 import shutil
 import subprocess
+import termios
 from collections.abc import Sequence
 from dataclasses import dataclass
 from hashlib import sha256
@@ -11,6 +14,7 @@ from pathlib import Path, PurePosixPath
 from secrets import token_hex
 from tarfile import TarFile, TarInfo
 from tempfile import TemporaryDirectory
+from threading import Thread
 from time import time
 
 from hub.services.assets import sync_directory
@@ -42,6 +46,33 @@ class NodeRecord:
     revoked: bool
 
 
+PROMPT_WAIT_SECONDS = 20
+
+
+def _take_terminal() -> None:
+    fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+
+
+def _answer_prompts(
+    process: subprocess.Popen[bytes], master: int, passphrase: str, confirmations: int
+) -> None:
+    deadline = time() + PROMPT_WAIT_SECONDS
+    answered = 0
+    seen = b""
+    while process.poll() is None and time() < deadline:
+        ready, _, _ = select.select([master], [], [], 0.2)
+        if not ready:
+            continue
+        try:
+            seen += os.read(master, 1024)
+        except OSError:
+            return
+        if answered < confirmations and seen.rstrip().endswith(b":"):
+            os.write(master, (passphrase + "\n").encode())
+            answered += 1
+            seen = b""
+
+
 def age(args: Sequence[str], passphrase: str, confirmations: int) -> bytes:
     if not passphrase or "\n" in passphrase:
         raise BundleError("Invalid passphrase")
@@ -52,14 +83,21 @@ def age(args: Sequence[str], passphrase: str, confirmations: int) -> bytes:
             stdin=slave,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            start_new_session=True,
+            preexec_fn=_take_terminal,
         )
-        os.write(master, (passphrase + "\n").encode() * confirmations)
+        terminal = Thread(
+            target=_answer_prompts, args=(process, master, passphrase, confirmations)
+        )
+        terminal.start()
         try:
-            output, error = process.communicate(timeout=20)
+            output, error = process.communicate(timeout=PROMPT_WAIT_SECONDS)
         except subprocess.TimeoutExpired as exc:
             process.kill()
             process.communicate()
             raise BundleError("The recovery bundle took too long to prepare.") from exc
+        finally:
+            terminal.join()
     finally:
         os.close(master)
         os.close(slave)

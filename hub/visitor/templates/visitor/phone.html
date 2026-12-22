@@ -92,7 +92,7 @@
 </div>
 <div class="visitor-mystery-view visitor-mystery-waiting" data-view="waiting"{% if view.initial_state != 'waiting' %} hidden{% endif %}>
 {{ logo(view) }}
-<h1 class="visitor-mystery-waiting-text">Place your token in the Mystery Object</h1>
+<h1 class="visitor-mystery-waiting-text" lang="{{ view.waiting_language.tag }}" dir="{{ view.waiting_language.direction }}">{{ view.waiting_line }}</h1>
 </div>
 <div class="visitor-mystery-view visitor-mystery-placed" data-view="placed"{% if view.initial_state != 'placed' %} hidden{% endif %}>
 <header class="visitor-masthead">

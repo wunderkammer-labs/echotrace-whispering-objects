@@ -119,6 +119,20 @@
   margin: 0 auto 24px;
 }
 
+.sheet [data-print-status]:not(:empty) {
+  position: fixed;
+  top: 72px;
+  right: var(--space-16);
+  z-index: 10;
+  max-width: 320px;
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-md);
+  background: white;
+  color: #1c1c1b;
+  font: var(--font-size-body) var(--font-family-sans);
+}
+
 .sheet .card-c .card-heading {
   margin: 0 0 4px;
 }

@@ -25,6 +25,7 @@ from hub.services import (
     accounts,
     recovery_media,
     sessions,
+    system_clock,
 )
 from hub.services.activity import log_activity
 
@@ -306,6 +307,7 @@ def setup_submit() -> Response:
             role="administrator",
             password=password,
         )
+        system_clock.adopt_system_zone(db)
         cookie = sessions.new_session(
             db,
             wall_ms=now,
@@ -384,7 +386,8 @@ def _setup_response(
             facts=facts,
             restore_error=restore_error,
             csrf_token=token,
-            certificate_configured=recovery_media.configured_socket() is not None,
+            certificate_configured=recovery_media.configured_socket() is not None
+            and not (_state_root() / "transport" / "replacement-hub").is_file(),
             certificate_ready=(_state_root() / "transport" / "certificate-stick").is_file(),
             certificate_error=certificate_error,
         ),

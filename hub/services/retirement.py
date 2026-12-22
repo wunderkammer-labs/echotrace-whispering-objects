@@ -126,6 +126,11 @@ def _clear_story_rows(db: sqlite3.Connection, story_id: str) -> None:
         " (SELECT id FROM language WHERE story_id=?)",
         (story_id,),
     )
+    db.execute(
+        "INSERT OR IGNORE INTO retired_link (public_id)"
+        " SELECT public_id FROM object WHERE story_id=?",
+        (story_id,),
+    )
     db.execute("DELETE FROM object WHERE story_id=?", (story_id,))
     db.execute("DELETE FROM story WHERE id=?", (story_id,))
 

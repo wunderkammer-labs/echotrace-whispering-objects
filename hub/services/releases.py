@@ -23,6 +23,21 @@ MAX_ENTRIES = 16_384
 MAX_BYTES = 4 * 1024**3
 
 
+class NotAnUpdate(archives.ArchiveError):
+    pass
+
+
+class Untrusted(archives.ArchiveError):
+    pass
+
+
+class NotNewer(archives.ArchiveError):
+    def __init__(self, version: str, same: bool) -> None:
+        super().__init__("The release is not newer than the installed version.")
+        self.version = version
+        self.same = same
+
+
 def _version(raw: object) -> tuple[int, ...]:
     if not isinstance(raw, str):
         raise archives.ArchiveError("The release version is invalid.")
@@ -81,7 +96,7 @@ def _signature(data: bytes, signature: bytes, trust: Path, owner: int) -> None:
                 ("dgst", "-sha256", "-verify", str(key), "-signature", str(signed), str(manifest))
             ).returncode == 0:
                 return
-    raise archives.ArchiveError("The release signature is not trusted.")
+    raise Untrusted("The release signature is not trusted.")
 
 
 def configured_repository() -> str:
@@ -108,7 +123,7 @@ def verify(
         members = archives.entries(archive, max_entries=MAX_ENTRIES, max_bytes=MAX_BYTES)
         signed = members.get(SIGNATURE)
         if MANIFEST not in members or signed is None or signed.file_size > 128:
-            raise archives.ArchiveError("The release is missing a manifest or signature.")
+            raise NotAnUpdate("The release is missing a manifest or signature.")
         manifest = archives.read_manifest(archive, members[MANIFEST])
         canonical = _canonical(manifest)
         if archive.read(members[MANIFEST]) != canonical:
@@ -118,12 +133,19 @@ def verify(
             raise archives.ArchiveError("The release format is unsupported.")
         version = manifest.get("version")
         if _version(version) <= _version(current):
-            raise archives.ArchiveError("The release is not newer than the installed version.")
+            raise NotNewer(str(version), _version(version) == _version(current))
         hashes = archives.file_hashes(manifest.get("files"), members,
                                       frozenset({MANIFEST, SIGNATURE}))
         _roles(hashes)
         archives.extract(archive, members, hashes, destination)
         return str(version)
+
+
+def _host_files(host: Path, role: str) -> None:
+    from hub.services.host_files import TARGETS
+
+    if not all((host / name).is_file() for name in TARGETS[role]):
+        raise archives.ArchiveError("The release is missing its setup files.")
 
 
 def build(version: str, source: Path, signing_key: Path, output: Path) -> None:
@@ -138,6 +160,7 @@ def build(version: str, source: Path, signing_key: Path, output: Path) -> None:
         raise archives.ArchiveError("The release is missing its documentation.")
     for role in ("hub", "node"):
         offline_runtime.preflight(source / role, role, version)
+        _host_files(source / role / "host", role)
     files = {}
     for path in sorted(source.rglob("*")):
         if path.is_symlink() or not (path.is_file() or path.is_dir()):
@@ -187,8 +210,13 @@ def main() -> None:
     parser.add_argument("--inputs", type=Path, required=True)
     parser.add_argument("--key", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--deployment", type=Path)
     args = parser.parse_args()
     try:
+        if args.deployment is not None:
+            from hub.services.host_files import stage
+
+            stage(args.deployment, args.inputs)
         build(args.version, args.inputs, args.key, args.output)
     except (archives.ArchiveError, OSError) as error:
         parser.exit(1, f"{error}\n")

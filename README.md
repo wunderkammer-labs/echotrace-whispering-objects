@@ -13,7 +13,7 @@ Staff run echotrace from a dashboard in a web browser on a computer or tablet al
 ## Features
 
 - **A hub, whispering objects, and a Mystery Object**  
-  A Raspberry Pi (3, 4, or 5), the hub, runs the platform and coordinates the exhibit. Each whispering object has its own Raspberry Pi (designed for Raspberry Pi Zero 2 W or Raspberry Pi Zero W - but you could also use a Pi 3, 4, or 5 without any trouble) with a distance sensor, a speaker, and a light. The Mystery Object has a hidden reader for tokens and private audio. The parts talk to each other over **MQTT**, a common protocol that lets small devices pass short messages over a network. The hub runs Mosquitto, an open-source MQTT program, so this messaging stays on the museum's network.
+  A Raspberry Pi, the hub, runs the platform and coordinates the exhibit. A Raspberry Pi 4 is recommended, a Pi 5 also works, and a Pi 3 is enough for testing. Each whispering object has its own Raspberry Pi (designed for the Raspberry Pi Zero 2 W, though a Pi 3, 4, or 5 you already own also works) with a distance sensor, a speaker, and a light. The Mystery Object has a hidden reader for tokens and private audio. The parts talk to each other over **MQTT**, a common protocol that lets small devices pass short messages over a network. The hub runs Mosquitto, an open-source MQTT program, so this messaging stays on the museum's network.
 
 - **Whispers that grow clear as you approach**  
   Each whispering object has three zones. From about 3 metres it murmurs softly and glows. Closer, words start to surface through the murmur. Within about 70 centimetres the whisper plays clearly from the start. Objects stay silent and dark when no token is near, so visitors who did not choose to take part are not drawn in. A whisper never restarts or talks over someone who is listening, and a visitor who steps back in hears it again from the start.
@@ -31,7 +31,7 @@ Staff run echotrace from a dashboard in a web browser on a computer or tablet al
   A story can be offered in as many languages as the museum wants. Staff choose a visitor's language when they hand out a token. [New languages](SCREENSHOTS.md#adding-a-language) start as drafts in the echotrace hub dashboard and [stay hidden from visitors](SCREENSHOTS.md#publishing-a-language) until every whisper and transcript is in place.
 
 - **Transcripts on visitors' own phones**  
-  Every whisper, the conclusion, and every prompt has a [written transcript](SCREENSHOTS.md#a-transcript-page). Printed [visitor cards](SCREENSHOTS.md#a-visitor-card-side-by-side-layout) beside each object carry a QR code and a short link that open the transcript on the visitor's phone - no phone app required. Perfect for visitors who are hearing impaired, are sensory hypersensitive, or just prefer to read instead of listen. [The Mystery Object's card](SCREENSHOTS.md#the-mystery-object-page) shows the words the visitor is hearing while their token is inside.
+  Every whisper, the conclusion, and every prompt has a [written transcript](SCREENSHOTS.md#a-transcript-page). Printed [visitor cards](SCREENSHOTS.md#a-visitor-card-side-by-side-layout) beside each object carry a QR code and a short link that open the transcript on the visitor's phone, with no phone app required. Perfect for visitors who are hearing impaired, are sensory hypersensitive, or just prefer to read instead of listen. [The Mystery Object's card](SCREENSHOTS.md#the-mystery-object-page) shows the words the visitor is hearing while their token is inside.
 
 - **Stories written in the dashboard**  
   Staff [build and manage the story](SCREENSHOTS.md#story-1) in the echotrace hub dashboard in a browser, no separate app needed. Staff can test any object from the dashboard and [preview its transcript page](SCREENSHOTS.md#see-it-as-visitors-do) as visitors will see it.
@@ -60,7 +60,7 @@ Staff run echotrace from a dashboard in a web browser on a computer or tablet al
    Close to the object, the visitor hears its whisper clearly. They look for the other whispering objects in any order and return as often as they like. Depending on the story, whispers may hold clues that point onward or be parts of a story to gather.
 
 4. **The Mystery Object**  
-   The visitor places their token inside [the Mystery Object](SCREENSHOTS.md#the-mystery-object-page) and leans in. If they have heard of the other objects, the conclusion to the story is whispered to them alone. If not, they hear a prompt that sends them back to the objects they missed.
+   The visitor places their token inside [the Mystery Object](SCREENSHOTS.md#the-mystery-object-page) and leans in. If they have heard enough of the other objects, the conclusion to the story is whispered to them alone. If not, they hear a prompt that sends them back to the objects they missed.
 
 5. **Leaving**  
    When the visitor is done they hand the token back in on the way out. Staff [check it in](SCREENSHOTS.md#checking-in-a-token), which clears its journey for the next visitor.
@@ -84,7 +84,7 @@ Staff run echotrace from a dashboard in a web browser on a computer or tablet al
 
 ## Hardware Requirements
 
-echotrace is designed around a hub and node model. A Raspberry Pi (a 3 or 4 is perfectly fine) acts as the hub, where the echotrace platform is installed. Raspberry Pi Zero 2 W computers act as the nodes, one paired with each object. The parts below are the ones echotrace is designed around. They are recommendations, not the only choice. Each entry says what the part has to do, so you can use something else that does the same job.
+echotrace is designed around a hub and node model. A Raspberry Pi acts as the hub, where the echotrace platform is installed. A Raspberry Pi 4 is recommended, a Pi 5 also works, and a Pi 3 is enough for testing. Raspberry Pi Zero 2 W computers act as the nodes, one paired with each object. The parts below are the ones echotrace is designed around. They are recommendations, not the only choice. Each entry says what the part has to do, so you can use something else that does the same job.
 
 **echotrace needs no soldering.** Every connection between a Raspberry Pi and a peripheral in the standard build is a plug, a socket, a screw terminal, or a hole in a solderless breadboard. Buy the parts with their pins already fitted, as described below, and you are good to go. People who are comfortable with soldering can build permanent wiring if they prefer, but nothing in the project requires it.
 
@@ -118,7 +118,7 @@ echotrace is designed around a hub and node model. A Raspberry Pi (a 3 or 4 is p
 
 - **Visitor tokens** - Each token is a BLE beacon and an NFC tag joined together in whatever shape suits your story, such as a stone, a key, a coin, or a card. The beacon lets whispering objects notice the visitor. The tag lets the Mystery Object recognise the token exactly when it is placed inside. **Recommended:** a Blue Charm BC011 beacon (it comes with its battery, case, and mounting tape) plus an NTAG213 NFC button tag. **Also works:** any beacon that broadcasts one of the common formats (iBeacon, Eddystone, or AltBeacon), from any maker, mixed freely, and any NTAG213 tag that fits your token. Beacons that also report their battery level (called Eddystone-TLM) let staff see low batteries before a token goes out. This is helpful but not required. Plan on losing a few tokens.
 
-- **Museum Wi-Fi** - The hub, every object, and the staff devices join the same network. Visitors' phones also use it to open [transcripts](SCREENSHOTS.md#a-transcript-page). Because the objects use Bluetooth and Wi-Fi together, check the signal where each object will stand. No dedicated router is needed.
+- **Museum Wi-Fi** - The hub, every object, and the staff devices join the same network. Visitors' phones must join that same network to open [transcripts](SCREENSHOTS.md#a-transcript-page). See **Visitor Wi-Fi** in [Before you start](#before-you-start). Because the objects use Bluetooth and Wi-Fi together, check the signal where each object will stand. No dedicated router is needed.
 
 - **Staff computer or tablet** - Any computer or tablet with a current web browser that can join the museum's network. Staff do not install any software on it.
 
@@ -128,7 +128,7 @@ echotrace is designed around a hub and node model. A Raspberry Pi (a 3 or 4 is p
 
 - **microSD card readers** - One lets the preparation computer write to the cards. Many laptops have a slot. If yours does not, a USB card reader costs a few dollars. You also need a second USB card reader at the hub during step 13 so the hub can prepare each object card.
 
-- **USB keyboard, screen and screen cable for the hub** - Needed only during step 13 to prepare object cards at the hub. Use a cable that matches your hub's HDMI socket, for example micro-HDMI on a Raspberry Pi 4 or 5 and standard HDMI on a Raspberry Pi 3. If you do not have a spare keyboard, screen and cable, ask your IT staff member to do step 13.
+- **USB keyboard, screen and screen cable for the hub** - Needed only during step 13 to prepare object cards at the hub. Use a cable that matches your hub's HDMI socket, for example micro-HDMI on a Raspberry Pi 4 or 5 and standard HDMI on a Raspberry Pi 3. If you don't have them, borrow them for an hour. Any USB keyboard and any TV or monitor with an HDMI socket will do.
 
 - **Small screwdriver** - A small flat-blade screwdriver for the amplifier's speaker terminals.
 
@@ -144,7 +144,7 @@ For IT staff, the hub runs the dashboard, the coordination service, a SQLite dat
 
 ## Install Guide
 
-This guide takes you from parts on a table to a running exhibit with every object connected. It covers installation only. Guides for [writing a story](SCREENSHOTS.md#story-1), [registering tokens](SCREENSHOTS.md#registering-tokens), [printing visitor cards](SCREENSHOTS.md#visitor-cards), and running the exhibit each day will follow in the documentation.
+This guide takes you from parts on a table to a running exhibit with every object connected. It covers installation only. For the everyday routine once it is installed, see [Running the Exhibit](#running-the-exhibit). The [screenshots](SCREENSHOTS.md) show [writing a story](SCREENSHOTS.md#story-1), [registering tokens](SCREENSHOTS.md#registering-tokens) and [printing visitor cards](SCREENSHOTS.md#visitor-cards).
 
 Work through the steps in order. Each one says why it matters, what to do, and how to tell it worked.
 
@@ -158,14 +158,22 @@ The hub, every object, and every staff device must be on the same museum network
 
 If you have an IT staff member, you can ask them to check these points. If you don't have IT help on premises, here is what you do:
 
-- Connect staff devices to the same Wi-Fi network as the hub, not a guest network or a devices-only network.
+- Connect staff devices to the same Wi-Fi network as the hub. If the hub is on your staff network, staff devices go on the staff network, not a guest network or a devices-only network.
 - Make sure Wi-Fi reaches the places where the hub and objects will stand. Objects use Wi-Fi; the hub can use Wi-Fi or a network cable.
 - Check that only one device on the network is called `echotrace`.
 - If `echotrace.local` does not open, ask your network provider or router support to allow local name discovery. This is often called mDNS or Bonjour.
 
+**Visitor Wi-Fi**
+
+Visitors read transcripts on their own phones, and a phone can open them only when it is on the same Wi-Fi network as the hub. Visitor cards print the name of that network, and you set it in the dashboard in step 18.
+
+Visitor cards do not print the Wi-Fi password. If the network has a password, visitors need it too. Put it on a sign at the desk or near the objects, or ask staff to give it out with the tokens. If you would rather not share your staff Wi-Fi password, see the next paragraph.
+
+If your museum gives visitors a separate guest Wi-Fi network, transcripts will not open on it, because guest networks keep phones away from other devices. If you want visitors to stay on the guest network, ask whoever runs your network to put the hub on the guest network too. Staff devices then join the guest network as well, because they must always be on the same network as the hub. Everything else in echotrace works without transcripts.
+
 **USB sticks**
 
-You need two empty USB sticks formatted as FAT32 or exFAT. Most new sticks already use one of these formats. If the hub says a stick is not suitable, ask your IT helper to format it. Do not use a stick that holds anything you need.
+You need two empty USB sticks formatted as FAT32 or exFAT. Most new sticks already use one of these formats. A stick you have plugged into a Mac or Windows computer is still empty as long as you have not saved files on it. If the hub says a stick is not suitable, use a brand-new stick or ask your IT helper to format it. Do not use a stick that holds anything you need.
 
 **Staff devices**
 
@@ -181,11 +189,12 @@ iPhone and Linux computers are not covered by these steps. Ask your IT helper if
 
 **If you get stuck**
 
-Some steps need technical help, especially step 13. You do not need to understand every technical word. The glossary below explains the ones you will meet. If you have an IT staff member, you can ask them for help. If you don't have IT help on premises, the steps below include what to do yourself.
+Some steps need technical help, especially step 13. You do not need to understand every technical word. The word list below, **Words you will see**, explains the ones you will meet. If you have an IT staff member, you can ask them for help. If you don't have IT help on premises, the steps below include what to do yourself.
 
 **Words you will see**
 
 - **Hostname:** the name a computer uses on the local network. The hub's name is `echotrace`. Each object gets its own name.
+- **Node:** the Raspberry Pi inside an object. The dashboard shows each node by the hostname on its card label.
 - **Image or `.img.xz`:** a compressed copy of an operating system and the echotrace software. Raspberry Pi Imager writes it onto a microSD card.
 - **FAT32 and exFAT:** common ways to format a USB stick. A USB stick with one of these formats works with the hub.
 - **Certificate:** a small file that proves your browser is talking to your hub. The hub makes its own certificate, so each staff device is told once to trust it.
@@ -220,11 +229,13 @@ Some steps need technical help, especially step 13. You do not need to understan
 
 **Why:** each card needs the echotrace image for its role. The hub image runs the dashboard and coordinates the exhibit. The object image runs every whispering object, including the Mystery Object.
 
+Already unzipped the setup package and reading this as `INSTALL.md`? Skip to step 4.
+
 1. Open [echotrace Releases on GitHub](https://github.com/wunderkammer-labs/echotrace-whispering-objects/releases).
 2. Open **Assets** for the release you want to install.
 3. Download `echotrace-<version>-setup.zip` and unzip it on your preparation computer.
 4. The unzipped folder contains:
-   - `START HERE.txt`, a short checklist for these first steps.
+   - `START HERE.txt`, a short note that tells you which file to open.
    - `INSTALL.md`, this full guide, so you can install without internet.
    - `Hub setup`, with the hub image.
    - `Object setup`, with the object image.
@@ -247,7 +258,7 @@ Leave the `.img.xz` images compressed. Raspberry Pi Imager opens them directly. 
    - **Hostname:** `echotrace`. This is what makes the hub answer at `echotrace.local`. Type it exactly, in lower case.
    - **Username and password:** a username and a strong password for the computer itself. Staff never use these, but write them down and keep them with the museum's other system passwords. You will need the username and password in step 13 if you prepare object cards at the hub.
    - **Wireless LAN:** the museum's Wi-Fi network name and password, and your country. Skip this if the hub will be plugged into the network with a cable.
-   - **Locale:** your time zone and keyboard layout.
+   - **Locale:** your time zone and keyboard layout. The hub uses this time zone for every date and time it shows.
    - **SSH:** leave it off. echotrace does not need it.
 7. Start writing. Imager writes the card and then checks it, which takes several minutes.
 8. When Imager says it is finished, remove the card and label it "Hub".
@@ -365,6 +376,8 @@ Keep the stick somewhere safe and label it "echotrace certificate". You need it 
 
 Open `echotrace-fingerprint.txt` on any computer first. It lists two fingerprints, **SHA-256**, the long one most devices show, and **SHA-1**, the shorter one Windows shows. They are the same certificate written two ways.
 
+Devices write fingerprints in different ways, with colons, with spaces or with neither, in capital or small letters. Ignore the spaces, colons and letter case. The letters and numbers must match, in the same order.
+
 Each staff device must be on the same network as the hub.
 
 If you have an IT staff member, you can ask them to install the certificate on your staff devices. They still need to compare the fingerprint with the file on the stick. If you don't have IT help on premises, use the steps for your device below. If your device is not listed, ask your IT staff member to install the certificate for you.
@@ -375,7 +388,7 @@ If you have an IT staff member, you can ask them to install the certificate on y
 2. Double-click `echotrace-certificate.crt`, then select **Open**.
 3. Select **Install Certificate**, choose **Current User**, and select **Next**.
 4. Choose **Place all certificates in the following store**, select **Browse**, choose **Trusted Root Certification Authorities**, and select **OK**, then **Next**, then **Finish**.
-5. Windows shows a security warning with a **Thumbprint**. Check that it matches the SHA-1 fingerprint in the text file, character for character. If it matches, select **Yes**. If it does not, select **No** and stop.
+5. Windows shows a security warning with a **Thumbprint**. Check that it matches the SHA-1 fingerprint in the text file, ignoring spaces and colons. If it matches, select **Yes**. If it does not, select **No** and stop.
 
 **Mac (Safari and Chrome)**
 
@@ -431,8 +444,10 @@ If you are replacing a hub and have a recovery stick and a backup file from the 
 2. Choose a passphrase. A long phrase of several words works well. Type it twice.
 3. Write the passphrase down and store it somewhere other than the stick, for example in the museum's password manager or safe. Without it the stick cannot be used, and nobody can recover it for you.
 4. Plug the second, empty USB stick into the hub. Do not use the certificate stick.
-5. Select **Make recovery stick**. The hub writes a folder named `echotrace-recovery` to the stick.
+5. Select **Make recovery stick**. The hub writes a folder named `echotrace-recovery` to the stick. Besides the recovery file, it holds a recovery key, locked with the same passphrase, and two small tools that fix the hub's clock if the dashboard ever won't open (see [If the dashboard won't open](#if-the-dashboard-wont-open)).
 6. Unplug the stick, label it "echotrace recovery", and lock it away.
+
+Each time you make or update the recovery stick, the hub makes a new recovery key, and older recovery sticks stop working. Keep only the newest one.
 
 If you do not have a second stick to hand, select **Do this later**. Until the stick is made, Issues shows a **Check today** issue, and you can make it from **System › Hub settings**.
 
@@ -451,38 +466,19 @@ If you do not have a second stick to hand, select **Do this later**. Until the s
 1. Keep the hub switched on and on the museum network.
 2. On the hub's local screen, log in with the username and password you set in step 4. If the screen is blank, press Enter. You are now at the hub's local console.
 3. Put one object's microSD card into the card reader and plug the reader into the hub. Wait a few seconds for the hub to see it.
-4. Run this command, replacing `echotrace-object-1` with the hostname written on that card's label:
+4. Type this command, replacing `echotrace-object-1` with the hostname written on that card's label, and press Enter:
    ```sh
    sudo /usr/lib/echotrace/launch prepare-card echotrace-object-1 whisper
    ```
-   For the Mystery Object, use `mystery` instead of `whisper`. The command finds one USB card labelled `bootfs`, prepares it, prints the files it wrote, and unmounts it for you. Remove the card and repeat for every object card.
-5. If the command says it cannot find one card, use the manual method below. First find the card's small FAT32 partition labelled `bootfs`:
-   ```sh
-   lsblk -o NAME,LABEL,FSTYPE,SIZE
-   ```
-   Mount that partition. Replace `/dev/sdX1` with the partition name you found. Be careful to use the card reader's partition, not the hub's own card:
-   ```sh
-   sudo mkdir -p /mnt/object-card
-   sudo mount /dev/sdX1 /mnt/object-card
-   ```
-   Then prepare the mounted card:
-   ```sh
-   sudo /usr/lib/echotrace/launch prepare-object /mnt/object-card echotrace-object-1 whisper
-   ```
-   Check the files, sync, and unmount it:
-   ```sh
-   ls /mnt/object-card/echotrace-object
-   sync
-   sudo umount /mnt/object-card
-   ```
-   Remove the card, and repeat for every object card.
+   For the Mystery Object, type `mystery` instead of `whisper`. If the hub asks for a password, type the password you set in step 4 and press Enter. Nothing appears on the screen while you type it.
+5. The hub finds the card, prepares it, lists the files it wrote and tells you when to remove it. Remove the card and repeat steps 3 to 5 for every object card.
 6. Disconnect the card reader and start the objects in the next step.
 
 **What this does:** the command writes `hub.crt`, `join-code`, and `role` into an `echotrace-object` folder on the card. The hub keeps only the matching join record.
 
 **It worked if:** the command prints "Card prepared" and lists `hub.crt`, `join-code`, and `role`.
 
-**If it does not work:** if the command says no card was found, check that only one USB card reader is plugged into the hub and that its small FAT32 partition is labelled `bootfs`. If you use the manual method, check that you mounted the card reader's partition, not the hub's own card. Ask your IT staff member if you are unsure.
+**If it does not work:** the command says in plain words what went wrong. If it cannot find the card, check that only one card reader is plugged into the hub and that the card is pushed fully in, then try again. If it says the card is already prepared, that card is done: remove it and go on to the next one. If it still does not work, ask your IT helper to use the card steps in the [IT helper checklist](#it-helper-checklist).
 
 ### 14. Start the objects
 
@@ -498,15 +494,15 @@ If you do not have a second stick to hand, select **Do this later**. Until the s
 
 **Why:** an object only gets its own credentials once an administrator approves it. This keeps another device on the network from pretending to be one of your objects.
 
-Before approving an object, open [**System**](SCREENSHOTS.md#system-as-an-administrator-sees-it) and go to **Hub settings**. If **Confirm date and time** is shown, select it and confirm the date and time. The hub will not accept an approval until its clock is confirmed.
+Before approving an object, open [**System**](SCREENSHOTS.md#system-as-an-administrator-sees-it) and go to **Hub settings**. Check the date, time and time zone shown under **Date and time**. If the time is wrong, select **Change** and choose your time zone. If **Confirm date and time** is shown, select it and confirm the date and time. The hub will not accept an approval until its clock is confirmed.
 
-1. In **System › Hub settings**, objects waiting to join are listed under **Waiting objects** by the hostname you gave them in step 5.
+1. In **System › Hub settings**, objects waiting to join are listed under **Waiting objects** by the hostname you gave them in step 5. The list does not update by itself. Refresh the page if an object hasn't appeared yet.
 2. Check each name against the labels on your cards. Approve only names you recognise.
 3. Select **Approve** for each one and confirm. The hub sends that object its own credentials, and the object connects.
 
 You link each approved object to its place in the story when you add objects on the Story page in step 16.
 
-After you approve objects, the recovery stick needs a fresh copy of the hub's trust settings. Within a few seconds, **Issues** shows **Update the recovery stick**. Approve every object first, then plug the recovery stick into the hub. Open **System › Hub settings** and select **Update recovery stick**. Enter the stick's passphrase in both **Passphrase** and **Repeat passphrase**, then select **Update recovery stick** in the dialog. Unplug the stick when System says **Recovery stick is up to date**.
+After you approve objects, the recovery stick needs a fresh copy of the hub's trust settings. Within a few seconds, **Issues** shows **Update the recovery stick**. Approve every object first, then wait a minute so every approved object can connect. Then plug the recovery stick into the hub. Open **System › Hub settings** and select **Update recovery stick**. Enter the stick's passphrase in both **Passphrase** and **Repeat passphrase**, then select **Update recovery stick** in the dialog. Unplug the stick when System says **Recovery stick is up to date**.
 
 **It worked if:** every object you built has disappeared from **Waiting objects**, and the reminder to update the recovery stick has cleared. You check that each object actually answers in step 17.
 
@@ -521,7 +517,7 @@ After you approve objects, the recovery stick needs a fresh copy of the hub's tr
 5. If you built a Mystery Object, return to **Story** and select **Add object → Mystery Object**. Enter its name and location, choose its own node, and check **Completion** to decide how many whispers visitors need to hear. Select **Add object**. On its page, add audio and a separate transcript for both **Conclusion** and **General prompt**. Use **Upload** for each recording and **Add** followed by **Save transcript** for each transcript, just as you did for the whisper.
 6. Return to **Story › Languages** and select **Publish** for the language. If **Publish** is unavailable, check **What's missing**. Every required recording needs both audio and a transcript, including the Mystery Object's conclusion and general prompt. The first published language becomes the main language.
 
-Short temporary recordings are fine for this test. The hub accepts WAV, MP3, FLAC and unprotected AAC in an M4A file. Each audio file can be up to 100 MiB and 30 minutes. Each transcript can be up to 1 MiB. If you upload a transcript, save it as a plain-text `.txt` file using UTF-8, which preserves accents and other characters.
+Short temporary recordings are fine for this test. A voice memo recorded on your phone works, as long as it is saved as M4A or MP3, which most phones do. The hub accepts WAV, MP3, FLAC and M4A files, as long as an M4A file isn't copy-protected. Each audio file can be up to 100 MB and 30 minutes long. Each transcript can be up to 1 MB. If you upload a transcript, save it as a plain-text `.txt` file using UTF-8, the normal text setting most programs use, which keeps accents and other characters.
 
 **What this does:** the Story page links each gallery object to its physical Raspberry Pi and gives the object its first playable recording. This makes **Test an object** available.
 
@@ -537,11 +533,41 @@ Short temporary recordings are fine for this test. The hub accepts WAV, MP3, FLA
 
 **It worked if:** every object plays and Open Exhibit shows no problems with the objects.
 
+### 18. Set the Wi-Fi name for visitor cards
+
+**Why:** every visitor card tells visitors which Wi-Fi network to join to read transcripts.
+
+1. Open **System › Museum settings**.
+2. Select **Change** beside **Wi-Fi network name**.
+3. Type the name of the Wi-Fi network the hub is on, and select **Save**.
+
+**It worked if:** **Wi-Fi network name** shows the name you typed. See **Visitor Wi-Fi** in [Before you start](#before-you-start) for the password.
+
 Installation is complete. Next, finish [your story](SCREENSHOTS.md#story-1), [register your tokens](SCREENSHOTS.md#registering-tokens), and [print visitor cards](SCREENSHOTS.md#visitor-cards).
 
 ### Updating an existing hub from the setup ZIP
 
-Close the exhibit. Open **System › Hub settings**, find **Software version**, and select **Upload an update file**. Choose the ZIP from **Existing hub update** and leave it zipped. If the hub already runs the version shown at the top of `START HERE.txt`, you can skip the update.
+If the hub already runs the version shown at the top of `START HERE.txt`, you can skip this.
+
+A hub on `0.1.0-alpha.2` can't take a newer version this way, and its objects can't either. Move it to the new version instead:
+
+1. On the old hub, close the exhibit, open **System › Hub settings** and select **Download backup**. Keep the file somewhere safe.
+2. Write the new hub image and every object's image as in [steps 4 and 5](#4-write-and-label-the-hubs-card), giving each object card the same name it had before. Then follow steps 9 and 10.
+3. At step 11, select **Restore from a backup** instead of creating an account, choose the backup file and select **Restore**. Log in with an account from the backup.
+4. Make a new recovery stick from **System › Hub settings › Recovery stick**, then follow steps 13 to 15 for the objects.
+
+**It worked if:** **Story** shows your story and each object with its node, and **Software version** shows the new version.
+
+Every other hub updates with these steps:
+
+1. Close the exhibit. The hub refuses an update while it is open.
+2. Open **System › Hub settings**, find **Software version**, and select **Upload an update file**.
+3. Choose the ZIP from **Existing hub update** and leave it zipped. The dialog names the version it found.
+4. Select **Download a backup first** and keep the file somewhere safe. If anything goes wrong, this file puts the exhibit back.
+5. Select **Update**. The hub and every object restart, and the dashboard is unavailable until they are back. It takes about 10 minutes. Leave the hub and the objects switched on.
+6. When the dashboard opens again, log in. An update logs everyone out.
+
+**It worked if:** **Software version** shows the new version, and **Issues** shows no objects with older software after a few minutes. Objects update themselves from the hub. An object that was switched off catches up the next time it starts.
 
 ### Replacing a hub
 
@@ -550,38 +576,124 @@ Use this section only when a hub has failed and you are moving the exhibit to a 
 - The recovery stick from the old hub and its passphrase.
 - A recent **Download backup** file from the old hub.
 - A new hub card written with the hub image as in step 4.
+- A USB keyboard, a screen and a screen cable for the replacement hub, as in step 13.
 
 The recovery stick carries the old hub's identity, object trust and recovery authorisations. The backup file carries the story, settings, staff accounts and visitor figures. One does not replace the other.
 
-1. Flashing a replacement hub and loading the recovery stick is a technical task. If you have an IT staff member, ask them to do this step. If you don't have IT help on premises, here is what you do:
+Loading the recovery stick is a technical task done at the hub's local console. If you have an IT staff member, ask them to do steps 1 to 6. If you don't have IT help on premises, here is what you do. Type each command exactly as shown and press Enter after it.
 
-   First find the recovery stick's partition with `lsblk -o NAME,LABEL,FSTYPE,SIZE` and mount it if it is not already mounted:
-   ```sh
-   sudo mkdir -p /mnt/recovery
-   sudo mount /dev/sdX1 /mnt/recovery
-   ```
-   Replace `/dev/sdX1` with the recovery stick's partition. The file you need is `/mnt/recovery/echotrace-recovery/installation.age`. Stop the running services first, then run the first-start command:
+1. Put the new hub card into the replacement hub, connect the keyboard, the screen and the network cable if you use one, and plug in the power. Do not plug in a USB stick yet. Wait about five minutes.
+2. On the hub's screen, log in with the username and password you set in step 4. If the screen is blank, press Enter. You are now at the hub's local console.
+3. Stop the hub's services so nothing changes while the recovery stick is loaded. If the hub asks for a password, type the step 4 password and press Enter; nothing appears on the screen while you type it.
    ```sh
    sudo systemctl stop echotrace-core echotrace-web echotrace-broker echotrace-media echotrace-host-recovery echotrace-ssh-recovery nginx
+   ```
+4. Plug the recovery stick into the hub, wait a few seconds, then list the drives:
+   ```sh
+   lsblk -o NAME,LABEL,FSTYPE,SIZE
+   ```
+   This prints one line per drive. The recovery stick is the line whose size matches the stick, usually `sda1`. The hub's own card starts with `mmcblk` and is never the stick.
+5. Open the stick so the hub can read it. Replace `sda1` with the name you found:
+   ```sh
+   sudo mkdir -p /mnt/recovery
+   sudo mount /dev/sda1 /mnt/recovery
+   ```
+6. Load the recovery stick:
+   ```sh
    sudo /usr/lib/echotrace/launch first-boot --recovery /mnt/recovery/echotrace-recovery/installation.age
+   ```
+   Type the recovery passphrase when asked and press Enter. The letters don't show as you type. If the passphrase is wrong, the hub says so and asks again, up to three times, and changes nothing. When it works, the hub says "The recovery stick is loaded". Then restart the hub:
+   ```sh
    sudo reboot
    ```
-   Enter the recovery passphrase when prompted. This must be done before an administrator account exists on the replacement hub. Do not use a backup file or the certificate stick for this step.
-2. Open `https://echotrace.local` on a staff device that trusts the hub certificate. On **Set up this hub**, select **Restore from a backup**.
-3. Choose the backup ZIP from the old hub. The dialog names the story, backup date and software version. Check them and confirm the restore.
-4. Wait for the hub to restart. Sign in with a staff account from the backup.
-5. The exhibit starts Closed. Open **Tokens** to check any tokens shown as Out before opening the exhibit.
+   Unplug the recovery stick and keep it. This step must be done before an administrator account exists on the replacement hub. Do not use a backup file or the certificate stick for it. The replacement hub keeps the old hub's certificate, so staff devices already trust it and it doesn't ask for a new certificate stick.
+7. Wait about five minutes. Open `https://echotrace.local` on a staff device that trusts the hub certificate. On **Set up this hub**, select **Restore from a backup**.
+8. Choose the backup ZIP from the old hub. The dialog names the story, backup date and software version. Check them and confirm the restore.
+9. Wait for the hub to restart. Log in with a staff account from the backup.
+10. Open **Issues**. If it says "Check the hub's date and time.", open **System › Hub settings**, check that the date and time are right, select **Confirm date and time**, then **Confirm**. If it says "Make a recovery stick." or "Update the recovery stick.", plug in the recovery stick or an empty one and select **Update recovery stick** in **System › Hub settings**. Keep the new stick, with the same passphrase, and throw away any older one.
+11. The exhibit starts Closed. Open **Tokens** to check any tokens shown as Out before opening the exhibit.
 
 **It worked if:** the old story, objects, staff accounts and figures are back, and objects reconnect without being prepared again. If the recovery stick or its passphrase is lost, the old hub identity cannot be restored; contact your support provider.
+
+### If the dashboard won't open
+
+Use this when `https://echotrace.local` stops opening on every staff device, or every browser suddenly shows a security warning about the hub. This usually means the hub's clock has gone wrong, for example after a long power cut with no internet, so its security certificates look out of date. The recovery stick holds two small tools that fix the hub's clock and renew its certificates from a staff computer, without the dashboard.
+
+You need:
+
+- The recovery stick and its passphrase.
+- A Mac, or a Windows 10 or 11 computer, on the same network as the hub, with its own date and time correct.
+
+1. First rule out the usual causes in [Common Installation Problems](#common-installation-problems): the hub is switched on, and the computer is on the museum network, not a guest network.
+2. Plug the recovery stick into the staff computer and open its `echotrace-recovery` folder.
+3. On a Mac, double-click **Fix the hub clock (Mac).command**. A Terminal window opens. If the Mac asks whether Terminal may use files on a removable volume, choose **Allow**. On Windows, double-click **Fix the hub clock (Windows).cmd**. A black window opens.
+4. Type the recovery passphrase and press Return (Enter on Windows). On a Mac the letters don't show as you type.
+5. Press Return again to reach the hub at `echotrace.local`. If the tool can't find the hub that way, ask your IT helper for the hub's numeric address, open the tool again and type the address at this step.
+6. Type **1** and press Return to check the hub's clock. The tool shows the hub's time beside the computer's time.
+7. If the hub's time is wrong, open the tool again and type **2**. It sets the hub's clock to the computer's time and renews its certificates. If the time was right but the warning stays, open the tool again and type **3** to renew the certificates only.
+8. Wait a minute, then open `https://echotrace.local` again.
+
+**It worked if:** the dashboard opens without a security warning. **Activity** records the clock change.
+
+If the tool says the hub didn't accept the stick, or that the stick belongs to a different hub, use the newest recovery stick made on this hub. If the tool says the hub couldn't make the change, close the exhibit if it is open, then try again. On Windows, if the tool says the computer doesn't have the OpenSSH Client, open **Settings › System › Optional features**, add **OpenSSH Client**, then try again.
 
 ### IT helper checklist
 
 If you have an IT staff member, you can ask them to use this checklist. If you don't have IT help on premises, the detailed steps above and in step 13 tell you what to do.
 
-- **Card preparation:** run `sudo /usr/lib/echotrace/launch prepare-card <hostname> <role>` with one card reader attached. Use `whisper` for a whispering object and `mystery` for the Mystery Object. If it cannot find the card, use the manual `lsblk`, `mount`, `prepare-object` and `umount` steps in step 13.
+- **Card preparation:** run `sudo /usr/lib/echotrace/launch prepare-card <hostname> <role>` with one card reader attached. Use `whisper` for a whispering object and `mystery` for the Mystery Object. If it cannot find the card, prepare it by hand. Find the card's FAT32 partition labelled `bootfs` with `lsblk -o NAME,LABEL,FSTYPE,SIZE`, taking care not to pick the hub's own card, then:
+  ```sh
+  sudo mkdir -p /mnt/object-card
+  sudo mount /dev/sdX1 /mnt/object-card
+  sudo /usr/lib/echotrace/launch prepare-object /mnt/object-card <hostname> <role>
+  ls /mnt/object-card/echotrace-object
+  sync
+  sudo umount /mnt/object-card
+  ```
+  The folder must list `hub.crt`, `join-code` and `role`.
 - **Replacement hub:** mount the recovery stick, stop the services listed in [Replacing a hub](#replacing-a-hub), run `first-boot --recovery`, and reboot. The hub refuses this if an administrator account already exists.
+- **Offline recovery:** the hub runs a restricted SSH listener on port 22223 that can only read or set the clock and renew certificates. It accepts only the recovery key on the newest recovery stick (locked with the recovery passphrase) and pins the hub's host key from `hub-key.pub` on the same stick. The tools in the stick's `echotrace-recovery` folder use the computer's built-in `ssh`; see [If the dashboard won't open](#if-the-dashboard-wont-open). Port 22223 must be reachable from staff computers.
 - **Network check:** confirm the hub and objects have addresses on the museum network, client isolation is off, and the network allows local name discovery.
 - **Certificate help:** use step 10 for the staff device. If its screens differ, install the certificate through the device's trusted certificate store and verify the SHA-256 fingerprint before trusting it.
+
+## Running the Exhibit
+
+This is the everyday routine once installation is complete. Every step happens in the dashboard at `https://echotrace.local`.
+
+### Before visitors arrive
+
+1. Open **Issues** and fix anything marked **Fix now**. Each issue says what is wrong and what to do.
+2. Select **Open Exhibit** in the sidebar. The page checks every object: that it answers, that its settings are current, and that every published language has all its files. It takes up to ten seconds.
+3. If an object needs attention, open its row to see what is wrong. **Try reconnect** asks a silent object to answer again; **Open Story** takes you to a missing file. **Check objects** runs the check again.
+4. Select **Open Exhibit**. If an object still doesn't answer, the button reads **Open anyway** and names it: the rest of the exhibit opens, and that object stays on **Issues** until it is fixed. A missing file in a published language stops the exhibit opening until you add the file or unpublish that language.
+
+### At the desk
+
+- **Checking out a token:** on **Tokens** or the Dashboard, type the number printed on the token, choose the visitor's language and select **Check out**. Hand the token to the visitor.
+- **Checking in a token:** type its number and select **Check in**. Checking in ends that visitor's journey and readies the token for the next visitor.
+- **A token that didn't come back:** mark it lost from its row on **Tokens**. If it turns up later, check it in as normal.
+- **New tokens:** register them on **Tokens** with **Register a token** before their first use.
+
+While the exhibit is open, keep an eye on **Issues**. A **Fix now** issue means part of the exhibit isn't working for visitors.
+
+### At the end of the day
+
+1. Select **Close Exhibit** in the sidebar. The page counts the tokens checked out and returned today, and lists any token still being seen in the gallery and where.
+2. Read today's snapshot: journeys, conclusions reached, whispers heard, and the issues raised and fixed.
+3. Select **Close Exhibit**, then confirm. Every token that came back or is still being seen is checked in. Any other token is marked lost. Visitors still out end as **Did not finish**.
+
+While the exhibit is closed, objects stay silent and nothing is counted, so cleaners and forgotten tokens never set them off.
+
+### Which prompt plays
+
+When a visitor places their token in the Mystery Object before they have heard enough, the Mystery Object looks at which whispers they have not heard yet, in the order the objects are listed on the **Story** page. If the first of those objects has its own prompt, that prompt plays. If it does not, the general prompt plays. The visitor hears the same prompt each time they place the token, until they hear that whisper; after that, the next missing one decides. Once they have heard enough, the conclusion plays.
+
+### Reports and exports
+
+**Reports** shows how visitors used the exhibit for the dates and languages you choose. **Export** downloads two files:
+
+- **PDF report:** a printable summary for the chosen dates. It covers the headline figures, journeys over time, the busiest hours, the Mystery Object, every object's figures, reliability and the journeys. It prints on the paper size set in **System › Museum settings**.
+- **CSV data:** a ZIP of spreadsheet files for the same dates and languages: `summary.csv` (one row of totals), `daily.csv` (each day), `objects.csv` (each object), `journeys.csv` (each visit, with the whispers heard in order and the prompts received) and `issues.csv` (every issue raised and when it was fixed), plus a `README.txt` that explains each column. Everything is anonymous: no file holds a token number or anything about a visitor.
 
 ## Screenshots
 
@@ -591,7 +703,7 @@ These screenshots come from the approved design. The sample story is "The Keeper
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#log-in"><img src="docs/images/readme/log-in.png" alt="Log in page" width="260"></a><br>Log in. Staff sign in with their username and password.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#log-in"><img src="docs/images/readme/log-in.png" alt="Log in page" width="260"></a><br>Log in. Staff log in with their username and password.</td>
 <td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#choose-your-password"><img src="docs/images/readme/choose-your-password.png" alt="Choose your password page" width="260"></a><br>Choose your password. Shown the first time someone logs in with a temporary password from an administrator, so they can set their own.</td>
 <td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#first-time-setup"><img src="docs/images/readme/first-time-setup.png" alt="Set up this hub page" width="260"></a><br>First-time setup. The first page a new hub shows. You create the administrator account here, or restore a backup if you are replacing a hub.</td>
 </tr>
@@ -647,7 +759,7 @@ These screenshots come from the approved design. The sample story is "The Keeper
 <tr>
 <td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#adding-a-picture"><img src="docs/images/readme/upload-picture.png" alt="Upload picture dialog" width="260"></a><br>Adding a picture. The object's picture appears on its transcript page, with a description for visitors who use a screen reader.</td>
 <td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#see-it-as-visitors-do"><img src="docs/images/readme/see-it-as-visitors-do.png" alt="Preview of an object's transcript page on a phone" width="260"></a><br>See it as visitors do. A preview of the object's transcript page as it appears on a visitor's phone.</td>
-<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#adding-the-mystery-object"><img src="docs/images/readme/add-mystery-object.png" alt="Add Mystery Object page" width="260"></a><br>Adding the Mystery Object. Choose which whispers count, then add audio and a transcript for both the conclusion and the general prompt.</td>
+<td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#adding-the-mystery-object"><img src="docs/images/readme/add-mystery-object.png" alt="Add Mystery Object page" width="260"></a><br>Adding the Mystery Object. Choose what visitors must hear to receive the conclusion, then add audio and a transcript for both the conclusion and the general prompt in each language.</td>
 </tr>
 <tr>
 <td width="33%" valign="top" align="center"><a href="SCREENSHOTS.md#the-mystery-objects-page"><img src="docs/images/readme/mystery-object-detail.png" alt="Mystery Object page" width="260"></a><br>The Mystery Object's page. The conclusion, the general prompt, what counts as enough, and the volume.</td>
@@ -792,13 +904,14 @@ Languages are added to the story, not to individual objects, so every object alw
 - **Imager does not list the microSD card.** Remove the card reader and connect it again. If the card still does not appear, try another USB port or another card reader.
 - **`echotrace.local` does not open.** Wait five minutes after plugging in the hub, then try again. Check that your device is on the same network as the hub, not a guest network, because guest networks often keep devices from seeing each other. Museum IT staff may need to allow devices on the network to find each other by name. This is often called mDNS or Bonjour. Make sure the hub hostname is `echotrace`.
 - **The browser shows a security warning.** The staff device does not trust the hub's certificate yet. See step 10. If your device is not listed in step 10, ask your IT helper. In Firefox, also do the Firefox step there.
-- **The USB stick has no `echotrace` folder.** The hub writes it only on its first start, to an empty stick formatted as FAT32 or exFAT, which is how most sticks come. Check that it is empty and the right format. Unplug the hub, put the stick back in, rewrite the hub's card (step 4) and start again from step 9.
-- **A visitor page will not open on a phone.** The visitor pages use plain HTTP at `http://echotrace.local`. Some phones block plain HTTP pages when a browser setting says HTTPS only. Turn off HTTPS-only mode for the museum network, or try another current browser. The phone must be on the museum Wi-Fi, not a guest network.
+- **The USB stick has no `echotrace` folder.** The hub writes it to an empty stick formatted as FAT32 or exFAT, which is how most sticks come. Leave the hub switched on. Use a brand-new or freshly formatted stick and plug it into the hub. The hub keeps trying, so the folder appears within a minute. You do not need to rewrite the hub's card.
+- **A visitor page will not open on a phone.** The visitor pages use plain HTTP at `http://echotrace.local`. Some phones block plain HTTP pages when a browser setting says HTTPS only. Turn off HTTPS-only mode for the museum network, or try another current browser. The phone must be on the same Wi-Fi network as the hub, not a separate guest network. See **Visitor Wi-Fi** in [Before you start](#before-you-start).
 - **The hub asks for a date and time confirmation.** This can happen when the hub cannot reach the internet to set its clock. Open **System › Hub settings**, select **Confirm date and time**, and confirm the date and time shown before approving objects.
-- **An approved object never connects.** Check the hub clock confirmation, check that the object card was prepared in step 13, and check that the object and hub are on the same Wi-Fi network. If the object is prepared and approved but has no sound, ask your IT helper to check that the object image boot settings enabled the audio output.
-- **An object is not waiting for approval.** Check that the card holds the object image, that it was prepared at the hub in step 13, that the object is on the museum network, and that its power supply is plugged in firmly. Check that the hostname entered in step 5 matches the name used in step 13. If preparing the card fails because the card already contains an `echotrace-object` folder or the name is already in use, check whether the card was already prepared for this hub. For a new object whose first preparation used the wrong name, write the object image again with a new, unused hostname, label the card, and repeat step 13.
+- **The dashboard shows the wrong time.** Open **System › Hub settings**, select **Change** beside **Date and time**, choose your time zone and select **Save**. Close the exhibit first if it is open.
+- **An approved object never connects.** Check the hub clock confirmation, check that the object card was prepared in step 13, and check that the object and hub are on the same Wi-Fi network.
+- **An object is not waiting for approval.** Check that the card holds the object image, that it was prepared at the hub in step 13, that the object is on the museum network, and that its power supply is plugged in firmly. Check that the hostname entered in step 5 matches the name used in step 13. If preparing the card says the card is already prepared or the name is already in use, check whether the card was already prepared for this hub. For a new object whose first preparation used the wrong name, write the object image again with a new, unused hostname, label the card, and repeat step 13.
 - **An object does not react when someone with a token comes close.** Unplug the object and check the four sensor wires against the table in step 6, especially that power goes to pin 1 (3.3 volts).
-- **There is no sound.** Unplug the object and check the five amplifier wires and both speaker wires against step 6.
+- **There is no sound.** The dashboard names the object that can't play sound. For a whispering object, unplug it and check the five amplifier wires and both speaker wires against step 6. For the Mystery Object, check that the USB audio adapter and earbuds are plugged in (step 7). If the wiring is right and there is still no sound, ask your IT helper to check that the object image's boot settings turned on the audio output.
 - **The light shows the wrong colour.** Swap the jumper wires on the red, green, and blue resistors to match your LED's legs.
 
 ## Contributing

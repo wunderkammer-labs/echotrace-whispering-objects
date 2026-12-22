@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from hub.db.store import mutation
 from hub.services.device_log import write as log_device
+from hub.services.registry import EARLY_MS
 from hub.services.routine_checks import CHECK_MS
 from hub.services.time import Moment
 from hub.services.visits import digest_request, installation
@@ -15,6 +16,10 @@ class Outstanding:
     generation: int
     number: str
     object_name: str | None
+
+
+def fresh(now: Moment, observed_ms: int) -> bool:
+    return -EARLY_MS <= now.mono_ms - observed_ms <= CHECK_MS
 
 
 def observe(db: sqlite3.Connection, packet: Envelope, node: sqlite3.Row, now: Moment) -> None:
@@ -41,9 +46,9 @@ def observe(db: sqlite3.Connection, packet: Envelope, node: sqlite3.Row, now: Mo
             return
         offset = node["anchor_hub_ms"] - node["anchor_node_ms"]
         received_sample = sent + offset
-        if sent < node["anchor_node_ms"] or not 0 <= now.mono_ms - received_sample <= CHECK_MS:
+        if sent < node["anchor_node_ms"] or not fresh(now, received_sample):
             return
-        _coverage(db, node, live[0], now, received_sample)
+        _coverage(db, node, live[0], now, min(received_sample, now.mono_ms))
         for item in samples:
             try:
                 sample = fields(item)
@@ -51,8 +56,8 @@ def observe(db: sqlite3.Connection, packet: Envelope, node: sqlite3.Row, now: Mo
                     sample.get("at_ms"), minimum=node["anchor_node_ms"], maximum=sent,
                 )
                 observed += offset
-                if 0 <= now.mono_ms - observed <= CHECK_MS:
-                    _sighting(db, node["object_id"], sample, observed, now)
+                if fresh(now, observed):
+                    _sighting(db, node["object_id"], sample, min(observed, now.mono_ms), now)
             except ValueError:
                 continue
 
@@ -108,9 +113,10 @@ def _sighting(
         (journey, generation),
     ).fetchone()
     if token is not None and first_sighting:
+        named = db.execute("SELECT name FROM object WHERE id=?", (object_id,)).fetchone()
         log_device(
             db, f"Token {token['number']}", "Information", "token_detected",
-            f"seen near object {object_id}", now,
+            f"seen near {named['name'] if named else 'an object'}", now,
         )
 
 

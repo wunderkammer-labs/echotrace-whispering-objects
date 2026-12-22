@@ -1,0 +1,10 @@
+{% extends "staff/shell.html" %}
+{% from "staff/macros.html" import button %}
+{% block title %}Can’t print yet{% endblock %}
+{% block page %}
+<div class="page-header">
+<h1 class="page-title type-interface-display">Can’t print yet</h1>
+<p class="page-description type-interface-body-large">{{ reason }}</p>
+</div>
+{{ button("Back to Visitor Cards", href="/visitor-cards") }}
+{% endblock %}

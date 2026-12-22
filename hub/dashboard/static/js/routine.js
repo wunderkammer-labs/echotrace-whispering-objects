@@ -284,6 +284,8 @@ root.addEventListener("click", (event) => {
   note(dialog.querySelector("[data-dialog-warning]"), "");
   coverage();
   dialog.showModal();
+  const careful = content.querySelector(".routine-seen-table, [data-gallery-coverage]");
+  dialog.querySelector(careful ? '[value="cancel"]' : '[value="confirm"]').focus();
 });
 
 dialog?.querySelector("form").addEventListener("submit", (event) => {

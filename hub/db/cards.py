@@ -24,3 +24,11 @@ CREATE TABLE card_language_heading (
     PRIMARY KEY (object_id, language_id)
 ) STRICT;
 """
+
+
+CARD_PAGE_LINES = """
+ALTER TABLE card_language_copy ADD COLUMN reading_line TEXT
+    CHECK(reading_line IS NULL OR length(reading_line) BETWEEN 1 AND 80);
+ALTER TABLE card_language_copy ADD COLUMN place_token_line TEXT
+    CHECK(place_token_line IS NULL OR length(place_token_line) BETWEEN 1 AND 80);
+"""

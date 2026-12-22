@@ -24,11 +24,13 @@ from hub.db.store import connect
 from hub.services import feed, visitor_assets, visitor_pages
 from hub.services.assets import asset_path
 from hub.services.generation import Generations
+from hub.services.public_links import SHORT_LINK
 
 blueprint = Blueprint("visitor", __name__, template_folder="templates")
 LOGGER = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent / "static"
 SAFE_ID = r"[A-Za-z0-9_-]{1,128}"
+SHORT_LINK_PATH = re.compile("^/" + SHORT_LINK.pattern[1:-1] + "/?$", re.IGNORECASE)
 PUBLIC_PATH_PATTERNS = (
     re.compile(rf"^/visit/{SAFE_ID}$"),
     re.compile(rf"^/visit/mystery/{SAFE_ID}$"),
@@ -38,7 +40,7 @@ PUBLIC_PATH_PATTERNS = (
     re.compile(r"^/visit/fonts/[A-Za-z0-9._-]+$"),
     re.compile(rf"^/visit/media/picture/{SAFE_ID}/[0-9a-f]{{64}}$"),
     re.compile(r"^/visit/media/logo/(?:echotrace|[0-9a-f]{64})$"),
-    re.compile(r"^/[0-9a-f]{32}$"),
+    SHORT_LINK_PATH,
 )
 STATIC_FILES = {
     "visitor.css": "text/css",
@@ -46,7 +48,6 @@ STATIC_FILES = {
     "visitor-live.js": "text/javascript",
     "visitor-tokens.css": "text/css",
 }
-LEGACY_ID = re.compile(r"^[0-9a-f]{32}$")
 
 
 class RestoreInProgress(Exception):
@@ -127,9 +128,10 @@ def transcript(public_id: str) -> Any:
         return _no_store(response)
 
 
-@blueprint.get("/<public_id>")
-def legacy(public_id: str) -> Any:
-    if not LEGACY_ID.fullmatch(public_id):
+@blueprint.get("/<public_id>", strict_slashes=False)
+def short_link(public_id: str) -> Any:
+    public_id = public_id.lower()
+    if not SHORT_LINK.fullmatch(public_id):
         abort(404)
     with _read_state() as (root, db):
         role = visitor_pages.object_role(db, public_id)
@@ -153,7 +155,10 @@ def mystery(public_id: str) -> Any:
             return _no_store(response)
         if visitor_pages.object_role(db, public_id) != "mystery" or snapshot is None:
             return _unavailable(db, root / "assets")
-        view = visitor_pages.mystery_page(db, root / "assets", public_id, snapshot)
+        view = visitor_pages.mystery_page(
+            db, root / "assets", public_id, snapshot,
+            cookie_language=request.cookies.get(visitor_pages.LANGUAGE_COOKIE, ""),
+        )
         if view is None:
             return _unavailable(db, root / "assets")
         return _no_store(make_response(render_template("visitor/mystery.html", view=view)))

@@ -20,6 +20,7 @@ from hub.services.time import DAY_MS, HOUR_MS, MINUTE_MS, Moment
 from hub.services.visits import installation
 from shared.mqtt_topics import (
     NODE_CHANNELS,
+    REFUSED_MS,
     Envelope,
     Scope,
     identifier,
@@ -135,7 +136,7 @@ class Coordinator:
         node, kind = parse_topic(channel)
         packet = Envelope.decode(payload)
         if node != packet.producer or kind not in NODE_CHANNELS:
-            raise ValueError("Message producer does not match the node's topic")
+            raise ValueError("Message producer does not match the node’s topic")
         if kind != "events" and packet.kind != kind.replace("/", "."):
             raise ValueError("Message kind does not match its topic")
         if kind == "hello":
@@ -189,9 +190,10 @@ class Coordinator:
                     gallery_presence.observe(self.db, packet, state, now)
                 except ValueError:
                     pass
-            permission = self.registry.lease(packet, now, admitting)
-            if permission is not None:
-                self.send(node, "lease/reply", self.scope_for(node), permission, qos=0)
+            permission = self.registry.lease(packet, now, admitting) or {
+                "nonce": identifier(packet.body.get("nonce")), "valid_ms": REFUSED_MS,
+            }
+            self.send(node, "lease/reply", self.scope_for(node), permission, qos=0)
         elif kind == "events":
             self.acknowledge_event(node, packet, now)
         elif kind == "test/result":

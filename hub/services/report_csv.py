@@ -64,7 +64,7 @@ JOURNEYS_COLUMNS = [
 ISSUES_COLUMNS = [
     "raised at",
     "resolved at",
-    "object or general Token label without a number",
+    "object",
     "kind",
     "level",
     "report wording",
@@ -72,9 +72,10 @@ ISSUES_COLUMNS = [
 
 README = """echotrace CSV data
 
-This archive holds the whole exhibit data for one story export. Filters on the
-Reports page are ignored: every file holds the full set for the dates and
-languages named in summary.csv. Every row that belongs to a language carries
+This archive holds the whole exhibit data for one story export. The dates and
+languages chosen on the Reports page apply; the table filters and searches do
+not. Every file holds the full set for the dates and languages named in
+summary.csv. Every row that belongs to a language carries
 its language. All data is anonymous: a journey is one visit by one token, and
 no file holds a token number, a beacon or NFC identifier, or any personal
 information.
@@ -94,7 +95,7 @@ finish and in progress.
 
 objects.csv: one row per whispering object and language. heard by is journeys
 that heard the whisper at least once over all journeys in the language. came
-near is journeys whose token entered the object's Notice zone. stopped to
+near is journeys whose token entered the object’s Notice zone. stopped to
 listen is journeys whose token reached the Listen zone over journeys that came
 near. listened through is journeys that heard the whisper over journeys with a
 playback. usually heard next is the whisper most often heard next. missing
@@ -120,8 +121,8 @@ gives the minutes between each pair; prompts received names the prompts from
 the Mystery Object; placements lists each Mystery Object outcome.
 
 issues.csv: one row per issue raised in the dates: raised and resolved times,
-the object or a general Token label without a number, the issue kind, its
-level and its report wording. No file holds the raw diagnostic text.
+the object (or "Token" for a token issue, without its number), the issue kind,
+its level and its report wording. No file holds the raw diagnostic text.
 
 Cells that could be read as formulas carry a leading apostrophe so spreadsheets
 treat them as text. Empty cells mean the figure is not available for that row.

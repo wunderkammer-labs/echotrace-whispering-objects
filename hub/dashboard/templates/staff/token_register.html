@@ -5,7 +5,7 @@
 {{ back_link("Back to Tokens", "/tokens") }}
 <div class="page-header">
 <h1 class="page-title type-interface-display">Register tokens</h1>
-<p class="page-description type-interface-body-large">Pair each new token's beacon and NFC tag once, and give it its number.</p>
+<p class="page-description type-interface-body-large">Pair each new token’s beacon and NFC tag once, and give it its number.</p>
 </div>
 <h2 class="token-section-heading type-interface-heading-2">Beacons the hub can hear</h2>
 <div class="panel-list">
@@ -68,11 +68,11 @@
 {% endcall %}
 {% call dialog("manual-dialog", "Enter IDs manually", "For a token that is not listed. Type its beacon ID, then read its tag.", "Register token", csrf=account['csrf']) %}
 <div class="dialog-fields">
-{{ field("Token number", "number", next_number, helper="The number printed on the token. The next free number is suggested.") }}
+{{ field("Token number", "number", next_number, helper="The number printed on the token. The next free number is suggested.", field_id="manual-number") }}
 <p class="field-helper type-interface-small" data-dialog-error="number" hidden>
 <span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>
 <span data-dialog-error-text></span></p>
-{{ field("Beacon ID", "beacon", "", helper="Printed on the beacon's label or its box.") }}
+{{ field("Beacon ID", "beacon", "", helper="Printed on the beacon’s label or its box.", field_id="manual-beacon") }}
 <p class="field-helper type-interface-small" data-dialog-error="beacon" hidden>
 <span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" aria-hidden="true"></span>
 <span data-dialog-error-text></span></p>

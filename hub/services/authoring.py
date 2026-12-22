@@ -6,8 +6,9 @@ from pathlib import Path
 from uuid import uuid4
 
 from hub.db.store import mutation
-from hub.services import content, staging
+from hub.services import content, diagnostics, staging
 from hub.services.activity import log_activity
+from hub.services.public_links import new_public_id
 from hub.services.settings import OBJECT_VOLUME_START
 from hub.services.time import Moment
 from hub.services.visits import installation, previous_operation, remember_operation
@@ -111,7 +112,7 @@ def create_object(
             (
                 object_id,
                 story_id,
-                uuid4().hex,
+                new_public_id(db, cleaned_name),
                 draft.role,
                 cleaned_name,
                 _clean(draft.location) or "",
@@ -513,6 +514,7 @@ def remove_object(
             db.execute("UPDATE installation SET content_epoch=content_epoch+1 WHERE id=1")
         if had_settings is not None:
             db.execute("UPDATE installation SET settings_epoch=settings_epoch+1 WHERE id=1")
+        diagnostics.resolve_object_issues(db, object_id, now)
         log_activity(db, now.wall_ms, "object_removed", {"object": object_id}, actor_id=actor_id)
     for digest in digests:
         staging.release_asset(db, assets, digest)

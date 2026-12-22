@@ -87,6 +87,9 @@ def visitor_cards_page() -> Response | str:
     language_options = [
         {"value": language["id"], "label": language["name"]} for language in languages
     ]
+    chosen_language = (prefs["language_id"] if prefs else None) or _default_card_language(
+        g.db, languages
+    )
     font_texts = [
         g.story_name or "", selected.name, selected.location, selected.heading,
         selected.wifi_instructions, hub["wifi_name"],
@@ -121,6 +124,10 @@ def visitor_cards_page() -> Response | str:
         logo_digest=hub["logo_digest"] or "",
         changed_count=len(cards_service.to_print_cards(g.db, story_id)),
         heading_limit=cards_service.HEADING_LIMIT,
+        card_language_name=next(
+            (language["name"] for language in languages if language["id"] == chosen_language),
+            "",
+        ),
         default_headings=cards_service.DEFAULT_HEADINGS,
         open_print_menu=request.args.get("print") == "menu",
         font_faces_css=font_faces_css,
@@ -192,7 +199,11 @@ def save_card_copy() -> Response | tuple[Response, int]:
                 request.form.get("whisper_heading", "").strip(),
                 request.form.get("mystery_heading", "").strip(),
                 request.form.get("wifi_instructions", "").strip(), staff_clock(),
+                request.form.get("reading_line", "").strip(),
+                request.form.get("place_token_line", "").strip(),
             )
+        except cards_service.CopyError as error:
+            return jsonify(ok=False, error=str(error), field=error.field), 400
         except ValueError as error:
             return jsonify(ok=False, error=str(error)), 400
     return jsonify(ok=True)
@@ -217,8 +228,13 @@ def mark_cards_printed() -> Response | tuple[Response, int]:
     return jsonify(ok=True, marked=count)
 
 
+def _cannot_print(reason: str) -> tuple[str, int]:
+    g.db.rollback()
+    return render_template("staff/cannot_print.html", active="visitor-cards", reason=reason), 409
+
+
 @cards_bp.get("/visitor-cards/print")
-def print_cards_sheet() -> str:
+def print_cards_sheet() -> str | tuple[str, int]:
     g.db.execute("BEGIN")
     hub = installation(g.db)
     story_id = hub["story_id"]
@@ -235,7 +251,11 @@ def print_cards_sheet() -> str:
     if not targets:
         abort(404)
     if any(not c.heading or not c.wifi_instructions for c in targets):
-        abort(409, "Add the card headings and Wi-Fi instructions before printing.")
+        return _cannot_print("Add the card headings and Wi-Fi instructions before printing.")
+    if not hub["wifi_name"]:
+        return _cannot_print(
+            "Set the Wi-Fi network name in System › Museum settings before printing.",
+        )
     prefs = g.db.execute(
         "SELECT template FROM card_preferences WHERE story_id=?", (story_id,)
     ).fetchone()

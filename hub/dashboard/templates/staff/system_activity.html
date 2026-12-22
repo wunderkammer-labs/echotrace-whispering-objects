@@ -51,7 +51,7 @@
 </tbody></table>
 </div>
 <div class="report-paging">
-<span>Showing {{ (entries.page - 1) * 10 + 1 if entries.total else 0 }}–{{ [entries.page * 10, entries.total] | min }} of {{ entries.total }}</span>
+<span>{% if entries.total %}Showing {{ (entries.page - 1) * 10 + 1 }}–{{ [entries.page * 10, entries.total] | min }} of {{ entries.total }}{% endif %}</span>
 <div class="report-controls">
 {% for title, number, enabled in (("Previous", entries.page - 1, entries.page > 1), ("Next", entries.page + 1, entries.page * 10 < entries.total)) %}
 {% set target = activity_url(days=entries.preset or none, from=entries.first, to=entries.last, category=entries.category, find=entries.find, sort=entries.order, direction=entries.direction, page=number) %}

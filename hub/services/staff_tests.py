@@ -2,6 +2,7 @@ import sqlite3
 from uuid import uuid4
 
 from hub.db.store import mutation
+from hub.services.node_faults import object_fault
 from hub.services.time import Moment
 
 NO_MAIN_LANGUAGE = "The story has no main language yet."
@@ -74,9 +75,17 @@ def state(db: sqlite3.Connection, test_id: str) -> str:
 
 def report(
     db: sqlite3.Connection, test_id: str, object_name: str, role: str,
-    *, intent: str = "audible",
+    *, intent: str = "audible", object_id: str | None = None,
 ) -> dict[str, str]:
     outcome = state(db, test_id)
+    finished = outcome == "did_not_answer" or (outcome == "played" and intent == "readiness")
+    fault = object_fault(db, object_id) if finished and object_id else None
+    if fault is not None:
+        return {
+            "state": "did_not_answer",
+            "message": f"{object_name} {fault.problem}. {fault.check}",
+            "tone": "error",
+        }
     if outcome == "played" and intent == "readiness":
         return {
             "state": "responded",
@@ -93,7 +102,7 @@ def report(
     if outcome == "did_not_answer":
         return {
             "state": outcome,
-            "message": f"{object_name} didn't answer. Check its node is switched on.",
+            "message": f"{object_name} didn’t answer. Check its power and network, then reconnect.",
             "tone": "error",
         }
     return {"state": outcome}

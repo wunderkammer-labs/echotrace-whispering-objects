@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from dataclasses import asdict, replace
 
 from hub.db.store import mutation
-from hub.services import cards, clock_state, diagnostics, exhibit, settings
+from hub.services import cards, clock_state, diagnostics, settings
 from hub.services.activity import log_activity
 from hub.services.time import Moment
 from hub.services.visits import installation
@@ -21,8 +21,47 @@ TIME_ZONE_LABELS = {
 }
 
 
+REGIONS = (
+    "Africa", "America", "Antarctica", "Asia", "Atlantic", "Australia", "Europe", "Indian",
+    "Pacific",
+)
+
+
+def _place(zone: str) -> tuple[str, str]:
+    parts = zone.replace("_", " ").split("/")
+    return parts[-1], " · ".join(parts[:-1])
+
+
 def time_zone_label(zone: str) -> str:
-    return TIME_ZONE_LABELS.get(zone, zone.replace("_", " "))
+    if zone in TIME_ZONE_LABELS:
+        return TIME_ZONE_LABELS[zone]
+    city, region = _place(zone)
+    return f"{city}, {region}" if region else city
+
+
+def _option(zone: str, label: str, sub: str) -> dict[str, str]:
+    return {"value": zone, "label": label, "detail": sub, "find": f"{label} {sub} {zone}"}
+
+
+def time_zone_options(
+    zones: tuple[str, ...], current: str,
+) -> list[tuple[str, list[dict[str, str]]]]:
+    common = [
+        _option(zone, label, _place(zone)[0]) for zone, label in TIME_ZONE_LABELS.items()
+        if zone in zones and zone != "UTC"
+    ]
+    places = sorted(
+        (zone for zone in zones
+         if zone.split("/")[0] in REGIONS and "/" in zone and zone not in TIME_ZONE_LABELS
+         and not zone.rsplit("/", 1)[1].isupper()),
+        key=lambda zone: _place(zone),
+    )
+    if current not in TIME_ZONE_LABELS and current not in places and current in zones:
+        places.append(current)
+    listed = [_option(zone, *_place(zone)) for zone in places]
+    if "UTC" in zones:
+        listed.append(_option("UTC", "UTC", "Coordinated Universal Time"))
+    return [("Common", common), ("All time zones", listed)]
 
 
 DEFAULT_FIELDS = {
@@ -75,10 +114,14 @@ def change(
             keys = DEFAULT_FIELDS[field]
             old: object = {key: asdict(before)[key] for key in keys}
             new: object = {key: asdict(after)[key] for key in keys}
+            if len(keys) == 1:
+                old, new = asdict(before)[keys[0]], asdict(after)[keys[0]]
         elif field in ("wifi_name", "paper"):
             state = installation(db)
             value = data.get(field, "").strip()
             if field == "wifi_name":
+                if not value:
+                    raise ValueError("Enter the network name visitors join.")
                 if len(value.encode()) > 32 or any(not char.isprintable() for char in value):
                     raise ValueError("Enter a Wi-Fi network name up to 32 bytes long.")
             elif value not in ("Letter", "A4"):
@@ -98,8 +141,6 @@ def change(
 
 def confirm_clock(db: sqlite3.Connection, actor: str, now: Moment) -> None:
     with mutation(db):
-        if not exhibit.Exhibit(db).can_set_clock():
-            raise ValueError("Close the exhibit before confirming its date and time.")
         if installation(db)["clock_confirmed"]:
             return
         clock_state.mark_confirmed(db, now.wall_ms)

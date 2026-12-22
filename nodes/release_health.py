@@ -13,11 +13,12 @@ def main() -> None:
     if args.version != __version__ or not args.root.is_dir():
         raise ValueError("The installed object package does not match the release.")
     from bleak import BleakScanner  # type: ignore[import-not-found]
+    from gpiozero.pins.lgpio import LGPIOFactory  # type: ignore[import-not-found]
     from sounddevice import RawOutputStream  # type: ignore[import-not-found]
 
     from nodes.main import serve
 
-    if not all(callable(value) for value in (BleakScanner, RawOutputStream, serve)):
+    if not all(callable(value) for value in (BleakScanner, LGPIOFactory, RawOutputStream, serve)):
         raise ValueError("The object runtime is missing a required device library.")
 
 

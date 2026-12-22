@@ -18,6 +18,8 @@ BATTERY_WORDS = {"ok": "OK", "low": "Low", "very_low": "Very low"}
 BATTERY_RANK = {"ok": 0, "low": 1, "very_low": 2}
 STATUS_RANK = {"out": 0, "lost": 1, "desk": 2}
 STRONG_RSSI = -70
+DETECTION_LOG_GAP_MS = 10 * 60_000
+REGISTER_FRESH_MS = 2 * 60_000
 
 
 class TokenError(Exception):
@@ -79,17 +81,17 @@ def signal_line(rssi: int) -> str:
 
 def no_token_message(number: str) -> str:
     return (
-        f"There's no token {number}. Check the number on the token."
-        " If it's new, register it first."
+        f"There’s no token {number}. Check the number on the token."
+        " If it’s new, register it first."
     )
 
 
 def retired_out_message(number: str) -> str:
-    return f"Token {number} is retired and can't be checked out."
+    return f"Token {number} is retired and can’t be checked out."
 
 
 def retired_in_message(number: str) -> str:
-    return f"Token {number} is retired and can't be checked in."
+    return f"Token {number} is retired and can’t be checked in."
 
 
 def reconcile_message(number: str) -> str:
@@ -135,6 +137,14 @@ def refuse(hit: Hit | None) -> None:
 
 def shaped(hit: Hit | None) -> dict[str, str] | None:
     return None if hit is None else {"tone": hit[0], "code": hit[1], "message": hit[2]}
+
+
+def tag_owner(db: sqlite3.Connection, tag: str) -> str:
+    row = db.execute(
+        "SELECT t.number FROM token_pairing p JOIN token t ON t.id=p.token_id WHERE p.nfc_id=?",
+        (tag,),
+    ).fetchone()
+    return f"This tag is already token {row['number']}." if row else ""
 
 
 class Tokens:
@@ -241,7 +251,10 @@ class Tokens:
             highest = self.db.execute(
                 "SELECT max(CAST(number AS INTEGER)) AS n FROM token WHERE number GLOB '[0-9]*'"
             ).fetchone()["n"]
-        return str((highest or 0) + 1)
+        width = self.db.execute(
+            "SELECT max(length(number)) AS w FROM token WHERE number NOT GLOB '*[^0-9]*'"
+        ).fetchone()["w"] or 2
+        return str((highest or 0) + 1).zfill(width)
 
     def main_language(self) -> str | None:
         row = self.db.execute(
@@ -249,7 +262,9 @@ class Tokens:
         ).fetchone()
         return None if row is None else row["main_language_id"]
 
-    def mark_lost(self, number: str, operation: str, now: Moment) -> None:
+    def mark_lost(
+        self, number: str, operation: str, now: Moment, actor_id: str | None = None,
+    ) -> None:
         row = self._needed(number)
         if row["state"] != "out":
             raise TokenError(
@@ -257,38 +272,46 @@ class Tokens:
                 f"Only a token that is out can be marked lost. Token {row['number']} is not.",
             )
         self.exhibit.release(operation, row["id"], "lost", now)
-        log_activity(self.db, now.wall_ms, "token_marked_lost", {"number": row["number"]})
+        log_activity(
+            self.db, now.wall_ms, "token_marked_lost", {"number": row["number"]},
+            actor_id=actor_id,
+        )
 
-    def retire(self, number: str, operation: str, now: Moment) -> None:
+    def retire(
+        self, number: str, operation: str, now: Moment, actor_id: str | None = None,
+    ) -> None:
         row = self._needed(number)
         self.exhibit.release(operation, row["id"], "retire", now)
-        log_activity(self.db, now.wall_ms, "token_retired", {"number": row["number"]})
+        log_activity(
+            self.db, now.wall_ms, "token_retired", {"number": row["number"]}, actor_id=actor_id,
+        )
 
     def register_errors(self, number: str, beacon: str) -> tuple[str, str] | None:
         clean = number.strip()
         if not clean:
-            return "number", "Enter the token's number."
+            return "number", "Enter the token’s number."
         used = self.find(clean)
         if used is not None:
             return "number", f"Token {used['number']} is already registered."
         if not beacon.strip():
             return "beacon", "Enter the beacon ID."
         paired = self.db.execute(
-            "SELECT 1 FROM token_pairing WHERE beacon_id=?", (beacon.strip(),)
+            "SELECT t.number FROM token_pairing p JOIN token t ON t.id=p.token_id"
+            " WHERE p.beacon_id=?",
+            (beacon.strip(),),
         ).fetchone()
         if paired:
-            return "beacon", "That beacon is already registered."
+            return "beacon", f"This beacon is already token {paired['number']}."
         return None
 
-    def register(self, number: str, beacon: str, nfc: str, now: Moment) -> str:
+    def register(
+        self, number: str, beacon: str, nfc: str, now: Moment, actor_id: str | None = None,
+    ) -> str:
         error = self.register_errors(number, beacon)
         if error:
             raise TokenError(error[0], error[1])
-        paired_nfc = self.db.execute(
-            "SELECT 1 FROM token_pairing WHERE nfc_id=?", (nfc,)
-        ).fetchone()
-        if paired_nfc:
-            raise TokenError("tag", "That tag is already registered.")
+        if taken := tag_owner(self.db, nfc):
+            raise TokenError("tag", taken)
         token_id = str(uuid4())
         clean = number.strip()
         self.db.execute(
@@ -301,14 +324,15 @@ class Tokens:
             (token_id, beacon.strip(), nfc),
         )
         log_activity(
-            self.db, now.wall_ms, "token_registered", {"number": clean, "beacon": beacon.strip()}
+            self.db, now.wall_ms, "token_registered", {"number": clean, "beacon": beacon.strip()},
+            actor_id=actor_id,
         )
         return token_id
 
     def absorb(self, radio: HubRadio, now: Moment) -> None:
         for sighting in radio.known.values():
             row = self.db.execute(
-                "SELECT t.id, t.number, t.battery FROM token t"
+                "SELECT t.id, t.number, t.battery, t.last_seen_ms FROM token t"
                 " JOIN token_pairing p ON p.token_id=t.id WHERE p.beacon_id=?",
                 (sighting.beacon,),
             ).fetchone()
@@ -322,6 +346,12 @@ class Tokens:
                 "UPDATE token SET last_seen_ms=?, battery=? WHERE id=?",
                 (seen, battery, row["id"]),
             )
+            previous = row["last_seen_ms"]
+            if (
+                battery == row["battery"] and previous is not None
+                and seen - previous < DETECTION_LOG_GAP_MS
+            ):
+                continue
             log_device(
                 self.db, f"Token {row['number']}",
                 "Warning" if battery in ("low", "very_low") else "Information",
@@ -453,7 +483,8 @@ class Tokens:
         seen = self.db.execute(
             "SELECT s.beacon_id, s.rssi, s.battery_mv, s.seen_wall_ms FROM beacon_sighting s"
             " WHERE NOT EXISTS (SELECT 1 FROM token_pairing p WHERE p.beacon_id=s.beacon_id)"
-            " ORDER BY s.rssi DESC"
+            " AND s.seen_wall_ms>=? ORDER BY s.rssi DESC",
+            (now.wall_ms - REGISTER_FRESH_MS,),
         ).fetchall()
         return [
             {

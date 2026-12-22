@@ -2,7 +2,7 @@ import os
 import sqlite3
 import zipfile
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import IO
 from uuid import uuid4
@@ -13,7 +13,7 @@ from hub.services import archives, backup, versions
 from hub.services.activity import log_activity
 from hub.services.assets import sync_directory
 from hub.services.generation import Generations, prepare_restore
-from hub.services.time import Moment
+from hub.services.time import Moment, local_moment
 from hub.services.visits import installation
 
 MANIFEST_ENTRY = backup.MANIFEST
@@ -39,7 +39,7 @@ def _version(value: object) -> tuple[int, ...]:
         raise RestoreRefused("incomplete") from error
 
 
-def inspect_backup(upload: IO[bytes]) -> dict[str, object]:
+def inspect_backup(upload: IO[bytes], zone: str = "UTC") -> dict[str, object]:
     try:
         with zipfile.ZipFile(upload) as archive:
             members = archives.entries(
@@ -57,8 +57,8 @@ def inspect_backup(upload: IO[bytes]) -> dict[str, object]:
     if _version(version) > _version(current_version()):
         raise RestoreRefused("newer", str(version))
     try:
-        made = datetime.fromtimestamp(made_ms / 1000, timezone.utc)
-    except (OverflowError, OSError, ValueError) as error:
+        made = local_moment(made_ms, zone)
+    except (OverflowError, OSError, ValueError, KeyError) as error:
         raise RestoreRefused("incomplete") from error
     version_label = str(version)
     if _version(version) < _version(current_version()):
@@ -67,10 +67,23 @@ def inspect_backup(upload: IO[bytes]) -> dict[str, object]:
         )
     return {
         "story": manifest["story"],
-        "made": f"{made:%B} {made.day}, {made:%Y}",
+        "made": _made_text(made),
+        "made_ms": made_ms,
         "version": version,
         "version_label": version_label,
     }
+
+
+def made_text(made_ms: int, zone: str) -> str:
+    try:
+        return _made_text(local_moment(made_ms, zone))
+    except (OverflowError, OSError, ValueError, KeyError):
+        return _made_text(local_moment(made_ms, "UTC"))
+
+
+def _made_text(made: datetime) -> str:
+    suffix = "am" if made.hour < 12 else "pm"
+    return f"{made:%B} {made.day}, {made:%Y}, {made.hour % 12 or 12}:{made:%M} {suffix}"
 
 
 def refused_message(reason: str, backup_version: str = "") -> str:
@@ -91,7 +104,7 @@ def apply(
 ) -> None:
     generations = Generations(root)
     with source.open("rb") as upload:
-        inspect_backup(upload)
+        made_ms = inspect_backup(upload)["made_ms"]
 
     def prepare(old: Path, target: Path) -> None:
         with closing(connect(old / backup.DATABASE, readonly=True)) as previous:
@@ -147,7 +160,10 @@ def apply(
                 )
                 log_activity(
                     staged, now.wall_ms, "backup_restored",
-                    {"operation": operation, "actor": actor, "actor_name": actor_name},
+                    {
+                        "operation": operation, "actor": actor, "actor_name": actor_name,
+                        "backup_made_ms": made_ms,
+                    },
                     actor_id=restored_actor,
                 )
             staged.execute("PRAGMA wal_checkpoint(TRUNCATE)")

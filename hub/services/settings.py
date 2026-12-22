@@ -49,7 +49,7 @@ def object_settings(
         """,
         (object_id,),
     ).fetchone()
-    # The Mystery Object's volume is its own starting value, never the Object defaults.
+    # The Mystery Object’s volume is its own starting value, never the Object defaults.
     volume = row["own_volume"] if mystery else row["volume"]
     if volume is None:
         volume = MYSTERY_VOLUME_START if mystery else OBJECT_VOLUME_START

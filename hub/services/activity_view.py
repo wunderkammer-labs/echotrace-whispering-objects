@@ -104,7 +104,16 @@ class Lookup:
     def language(self, identifier: object, provided: object = None) -> str:
         if isinstance(provided, str) and provided:
             return provided
-        return self.name("language", identifier, "a language")
+        current = self.name("language", identifier, "")
+        if current or not isinstance(identifier, str):
+            return current or "a language"
+        removed = self.db.execute(
+            "SELECT json_extract(details,'$.name') FROM activity_log"
+            " WHERE kind='language_removed' AND json_extract(details,'$.language')=?"
+            " ORDER BY occurred_ms DESC LIMIT 1",
+            (identifier,),
+        ).fetchone()
+        return str(removed[0]) if removed and removed[0] else "a language"
 
     def story(self, identifier: object) -> str:
         return self.name("story", identifier, "the story")
@@ -151,15 +160,23 @@ def _moment(value: object, zone: ZoneInfo) -> str:
     )
 
 
+def _single(value: object, field: str) -> object:
+    if isinstance(value, dict) and set(value) == {field}:
+        return value[field]
+    return value
+
+
 def _setting_sentence(details: dict[str, object]) -> str:
     field = _text(details, "setting")
-    old = details.get("from")
-    new = details.get("to")
+    old = _single(details.get("from"), field)
+    new = _single(details.get("to"), field)
     if field == "wifi_name":
         if not old:
             return f"Set the Wi-Fi network name to {new}."
         return f"Changed the Wi-Fi network name from {old} to {new}."
     if field == "paper":
+        if not old:
+            return f"Set the paper size to {new}."
         return f"Changed the paper size from {old} to {new}."
     if field == "distances":
         return (

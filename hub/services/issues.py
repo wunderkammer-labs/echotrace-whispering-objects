@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from hub.db.store import mutation
 from hub.services.diagnostics import GRACE_MS, held, signal_issue
+from hub.services.node_faults import object_fault
 from hub.services.registry import READY_MS, Registry
 from hub.services.time import Moment
 from hub.services.visits import installation
@@ -92,7 +93,13 @@ def issue_totals(db: sqlite3.Connection) -> dict[str, int]:
     ).fetchall())
 
 
-def issue_text(issue: Issue) -> str:
+def issue_text(issue: Issue, db: sqlite3.Connection | None = None) -> str:
+    fault = (
+        object_fault(db, issue.object_id)
+        if db is not None and issue.kind == "not_responding" and issue.object_id else None
+    )
+    if fault is not None:
+        return f"{issue.object_name or 'an object'} {fault.problem}"
     template = DISPLAY[issue.kind]
     if issue.kind == "battery_low":
         level = "very low" if issue.battery == "very_low" else "low"
@@ -111,15 +118,15 @@ def badge(db: sqlite3.Connection, now: Moment, *, tablet: bool = False) -> Badge
 def badge_for(
     db: sqlite3.Connection, opened: bool, totals: dict[str, int], *, tablet: bool = False,
 ) -> Badge:
-    counted = totals.get("fix_now", 0) + totals.get("check_today", 0)
+    level = "fix_now" if totals.get("fix_now") else "check_today"
+    counted = totals.get(level, 0)
     if not counted:
         return Badge(opened, "ready", "System ready", 0)
-    level = "fix_now" if totals.get("fix_now") else "check_today"
     label = "Fix now" if level == "fix_now" else "Check today"
     named = open_issues(db, limit=1) if counted == 1 and not tablet else []
     if named and named[0].kind == "unassigned":
         named = []
-    detail = issue_text(named[0]) if named else _count(counted)
+    detail = issue_text(named[0], db) if named else _count(counted)
     return Badge(opened, level, f"{label}: {detail}", counted)
 
 

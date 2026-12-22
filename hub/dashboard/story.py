@@ -1,5 +1,7 @@
 import sqlite3
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from flask import (
@@ -260,6 +262,7 @@ def _overview(
             "main": bool(language["main"]),
             "missing": languages_service.missing_text(language, missing, len(states)),
             "gaps": missing,
+            "publishable": bool(states) and not missing,
             "listen": languages_service.listen(db, story_id, language_id),
         }
         if language["main"]:
@@ -283,7 +286,7 @@ def _overview(
             entry["remove"] = removed
             entry["remove_body"] = (
                 f"The {removed['name']} draft and its files will be removed:"
-                f" {removed['recordings']} whisper"
+                f" {removed['recordings']} recording"
                 f"{'s' if removed['recordings'] != 1 else ''} and"
                 f" {removed['transcripts']} transcript{'s' if removed['transcripts'] != 1 else ''}."
                 + (" Past journeys keep their language." if removed["was_used"]
@@ -300,6 +303,7 @@ def _overview(
                 "location": obj.location,
                 "role": obj.role,
                 "status": obj.status,
+                "fault_label": obj.fault_label,
                 "test_refusal": staff_tests.refusal(db, obj.id),
                 "attention": obj.attention,
                 "missing_file": obj.missing_file,
@@ -314,9 +318,7 @@ def _overview(
         {
             "id": row["id"],
             "name": row["name"],
-            "dates": "Never opened"
-            if row["live_since_ms"] is None
-            else f"{_day(row['live_since_ms'], timezone)} to {_day(row['retired_ms'], timezone)}",
+            "dates": _earlier_dates(row, timezone),
             "pdf_filename": _archive_filename(row, timezone, "pdf"),
             "csv_filename": _archive_filename(row, timezone, "csv"),
         }
@@ -459,6 +461,13 @@ def retirement_status(operation: str) -> Response | str:
     if job.error:
         return _start_new_form(story, job.request.name, footer_error=job.error)
     return _retirement_toast(job.retired_name)
+
+
+def _earlier_dates(row: Mapping[str, Any], timezone: str) -> str:
+    if row["live_since_ms"] is None:
+        return "Never opened"
+    first, last = _day(row["live_since_ms"], timezone), _day(row["retired_ms"], timezone)
+    return first if first == last else f"{first} to {last}"
 
 
 def _retirement_toast(retired_name: str) -> Response:

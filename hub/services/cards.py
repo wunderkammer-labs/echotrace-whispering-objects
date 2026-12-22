@@ -5,12 +5,18 @@ from hashlib import sha256
 
 from hub.db.store import mutation
 from hub.services.diagnostics import signal_issue
+from hub.services.public_links import SHORT_LINK
 from hub.services.time import Moment
 from hub.services.visits import installation
 
 HUB_ADDRESS = "echotrace.local"
 HEADING_LIMIT = 28
 DEFAULT_HEADINGS = {"whisper": "Read along on your phone", "mystery": "Place your token inside"}
+PAGE_LINES = {
+    "reading": "Stay near the object while you read.",
+    "place": "Place your token in the Mystery Object",
+}
+PAGE_LINE_LIMIT = 80
 REMINDER_KEY = "visitor_cards_to_print"
 REMINDER_KIND = "visitor_cards_to_print"
 
@@ -63,6 +69,8 @@ class Card:
 
 
 def visitor_link(public_id: str, role: str) -> str:
+    if SHORT_LINK.fullmatch(public_id):
+        return f"http://{HUB_ADDRESS}/{public_id}"
     path = f"/visit/mystery/{public_id}" if role == "mystery" else f"/visit/{public_id}"
     return f"http://{HUB_ADDRESS}{path}"
 
@@ -84,7 +92,8 @@ def language_copy(
     db: sqlite3.Connection, language_id: str | None
 ) -> tuple[str, str, dict[str, str]]:
     row = db.execute(
-        "SELECT l.tag,l.direction,c.whisper_heading,c.mystery_heading,c.wifi_instructions"
+        "SELECT l.tag,l.direction,c.whisper_heading,c.mystery_heading,c.wifi_instructions,"
+        "c.reading_line,c.place_token_line"
         " FROM language l LEFT JOIN card_language_copy c ON c.language_id=l.id"
         " WHERE l.id=? AND l.published=1", (language_id,),
     ).fetchone()
@@ -92,22 +101,47 @@ def language_copy(
         return "en", "ltr", {
             **DEFAULT_HEADINGS,
             "wifi": "Join the Wi-Fi {wifi}, then scan the code or go to",
+            **PAGE_LINES,
         }
     return row["tag"] or "und", row["direction"], {
         "whisper": row["whisper_heading"] or "",
         "mystery": row["mystery_heading"] or "",
         "wifi": row["wifi_instructions"] or "",
+        "reading": row["reading_line"] or "",
+        "place": row["place_token_line"] or "",
     }
+
+
+def page_lines(db: sqlite3.Connection, language_id: str | None) -> dict[str, str]:
+    copy = language_copy(db, language_id)[2]
+    return {key: copy[key] or english for key, english in PAGE_LINES.items()}
+
+
+class CopyError(ValueError):
+    def __init__(self, field: str, message: str) -> None:
+        super().__init__(message)
+        self.field = field
 
 
 def save_language_copy(
     db: sqlite3.Connection, language_id: str, whisper_heading: str,
     mystery_heading: str, wifi_instructions: str, now: Moment,
+    reading_line: str = "", place_token_line: str = "",
 ) -> None:
-    if not all(1 <= len(text) <= HEADING_LIMIT for text in (whisper_heading, mystery_heading)):
-        raise ValueError("Each default heading needs 1 to 28 characters.")
+    for field, label, text in (
+        ("whisper_heading", "The whisper card heading", whisper_heading),
+        ("mystery_heading", "The Mystery Object card heading", mystery_heading),
+    ):
+        if not 1 <= len(text) <= HEADING_LIMIT:
+            raise CopyError(field, f"{label} needs 1 to {HEADING_LIMIT} characters.")
     if len(wifi_instructions) > 300 or wifi_instructions.count("{wifi}") != 1:
-        raise ValueError("Include {wifi} once in the Wi-Fi instructions. Use up to 300 characters.")
+        raise CopyError(
+            "wifi_instructions",
+            "Include {wifi} once in the Wi-Fi instructions. Use up to 300 characters.",
+        )
+    for field, text in (("reading_line", reading_line), ("place_token_line", place_token_line)):
+        if len(text) > PAGE_LINE_LIMIT:
+            raise CopyError(field, f"This line needs up to {PAGE_LINE_LIMIT} characters.")
     with mutation(db):
         valid = db.execute(
             "SELECT 1 FROM language WHERE id=? AND published=1 AND story_id=?",
@@ -116,11 +150,14 @@ def save_language_copy(
         if valid is None:
             raise ValueError("Choose a published card language.")
         db.execute(
-            "INSERT INTO card_language_copy VALUES (?,?,?,?) ON CONFLICT(language_id)"
+            "INSERT INTO card_language_copy VALUES (?,?,?,?,?,?) ON CONFLICT(language_id)"
             " DO UPDATE SET whisper_heading=excluded.whisper_heading,"
             " mystery_heading=excluded.mystery_heading,"
-            " wifi_instructions=excluded.wifi_instructions",
-            (language_id, whisper_heading, mystery_heading, wifi_instructions),
+            " wifi_instructions=excluded.wifi_instructions,"
+            " reading_line=excluded.reading_line,"
+            " place_token_line=excluded.place_token_line",
+            (language_id, whisper_heading, mystery_heading, wifi_instructions,
+             reading_line or None, place_token_line or None),
         )
         sync_reminder(db, now)
 

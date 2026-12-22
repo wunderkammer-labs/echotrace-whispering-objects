@@ -53,6 +53,13 @@ LATIN_FONTS = (
         "Libre Franklin",
         "100 900",
     ),
+    (
+        "spline-sans-mono-variable.woff2",
+        report_resources.STATIC / "fonts" / "spline-sans-mono-variable.woff2",
+        "font/woff2",
+        "Spline Sans Mono",
+        "300 700",
+    ),
 )
 
 

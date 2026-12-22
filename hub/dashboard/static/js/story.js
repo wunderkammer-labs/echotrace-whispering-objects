@@ -182,7 +182,7 @@ document.querySelectorAll("[data-earlier-link]").forEach((link) => {
     } catch {
       document.dispatchEvent(
         new CustomEvent("toast", {
-          detail: { message: "The download didn't finish. Try again.", tone: "error" },
+          detail: { message: "The download didn’t finish. Try again.", tone: "error" },
         })
       );
     } finally {

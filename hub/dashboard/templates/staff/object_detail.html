@@ -82,7 +82,7 @@
 <p class="remove-label type-interface-label">Remove object</p>
 <div class="remove-text">
 <p class="remove-title type-interface-body-strong">{{ record.name }} leaves the story.</p>
-<p class="remove-body type-interface-body">Its whisper and transcript files are deleted in every language, its node is freed for another object and its card is no longer printed. Its past figures stay in Reports. {{ remove_open_tail }}</p>
+<p class="remove-body type-interface-body">{% if node_current %}Its whisper and transcript files are deleted in every language, its node is freed for another object and its card is no longer printed.{% else %}Its whisper and transcript files are deleted in every language and its card is no longer printed.{% endif %} Its past figures stay in Reports. {{ remove_open_tail }}</p>
 </div>
 {% if exhibit_open %}
 {{ button("Remove object", "danger", disabled=True) }}
@@ -102,8 +102,7 @@
 {{ preview_dialog(record, picture, preview, role, visitor_phone) }}
 {% if role == "whisper" %}
 {% call dialog("remove-dialog", "Remove " ~ record.name ~ " from the story?",
-  "Removing an object deletes its whisper and transcript files in every language, frees its node ("
-  ~ node_current ~ ") for another object, and stops its visitor card from printing. Its past figures stay in Reports. This can't be undone.",
+  ("Removing an object deletes its whisper and transcript files in every language, frees its node for another object, and stops its visitor card from printing." if node_current else "Removing an object deletes its whisper and transcript files in every language and stops its visitor card from printing.") ~ " Its past figures stay in Reports. This can’t be undone.",
   "Remove object", "danger", post_to="/story/objects/" ~ record.id ~ "/remove", csrf=account["csrf"], focus="cancel") %}
 {% if remaining_required %}
 <p class="dialog-body type-interface-body">These whispers will still be required for the conclusion.</p>
@@ -117,8 +116,7 @@
 {% endif %}
 {% set unsaved_line = " have not been saved. If you leave now, they are lost." %}
 {% call dialog("leave-dialog", "Leave without saving?", "Your changes to " ~ record.name ~ unsaved_line, "Leave without saving", "danger",
-  cancel="Keep editing", attrs={"data-name-from": "field-name", "data-name-prefix": "Your changes to ",
-  "data-name-rest": unsaved_line, "data-name-fallback": "This record"}) %}{% endcall %}
+  cancel="Keep editing") %}{% endcall %}
 {% call dialog("save-test-dialog", "Save your changes first?",
   "Test object checks the saved settings for " ~ record.name ~ ". Save your changes to test them.",
   "Save and test", "primary") %}{% endcall %}

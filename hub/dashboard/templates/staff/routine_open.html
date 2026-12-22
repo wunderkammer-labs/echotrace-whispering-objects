@@ -12,7 +12,7 @@
 <div class="routine-list" data-routine-list>
 {% for obj in view.objects %}
 {% set missing_files = obj.files | rejectattr('audio') | list or obj.files | rejectattr('transcript') | list %}
-{% set label = 'Missing a file' if missing_files else obj.state %}
+{% set label = 'Missing a file' if missing_files else obj.fault.label if obj.state == 'Not responding' and obj.fault else obj.state %}
 {% set tone = 'success' if label == 'Ready' else 'info' if label == 'Checking' else 'warning' if label == 'Older settings' else 'danger' %}
 <details class="routine-object" data-routine-item data-object="{{ obj.id }}"{% if loop.index0 >= 10 %} hidden{% endif %}>
 <summary>

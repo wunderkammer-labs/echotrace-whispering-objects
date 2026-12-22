@@ -36,15 +36,13 @@
 {{ button("Create administrator account", type="submit") }}
 </form>
 <hr class="auth-divider">
-<p class="auth-note type-interface-body">Moving to a replacement hub? Restore the old hub’s backup instead.</p>
+<p class="auth-note type-interface-body">Replacing a hub? Load the recovery stick first. See Replacing a hub in the install guide.</p>
 <form class="auth-restore" method="post" action="/setup/restore" enctype="multipart/form-data">
 <input type="hidden" name="csrf" value="{{ csrf_token }}">
 {{ button("Restore from a backup", "secondary", attrs={"data-choose-file": "backup-file"}) }}
-<input id="backup-file" type="file" name="backup" accept=".zip,application/zip" hidden>
+<input id="backup-file" type="file" name="backup" accept=".zip,application/zip" data-max-bytes="8589934592" data-too-large="is larger than 8 GB, so it isn’t an echotrace backup. Nothing was changed." hidden>
 </form>
-{% if restore_error %}
-{{ form_message(restore_error) }}
-{% endif %}
+{{ form_message(restore_error, attrs={"data-upload-error": "", "hidden": None if restore_error else ""}) }}
 {% if facts %}
 {% call dialog("restore-dialog", "Restore this backup?",
   "Restoring puts everything from this backup on this hub: the story, the objects, the tokens and the staff accounts. The hub restarts, then you log in with an account from the backup.",

@@ -378,7 +378,7 @@ Keep the line breaks as the speaker said them.</p>
 {% else %}
 <p class="field-note-warning type-interface-small">
 {{ icon("triangle-alert", "icon field-note-warning-icon") }}
-All {{ nodes | length }} nodes the hub can see are in use. Add a node in the gallery, or free one by removing an object.</p>
+{% set seen = nodes | length %}{% if not seen %}The hub can’t see any nodes yet. Add a node in the gallery.{% elif seen == 1 %}The one node the hub can see is in use. Add a node in the gallery, or free it by removing an object.{% else %}{{ "Both nodes" if seen == 2 else "All " ~ seen ~ " nodes" }} the hub can see are in use. Add a node in the gallery, or free one by removing an object.{% endif %}</p>
 <p class="field-helper type-interface-small">The object can still be saved. It is marked Unassigned (below), stays silent, and is a Fix now issue while the exhibit is open.</p>
 {% endif %}
 </div>
@@ -391,7 +391,7 @@ All {{ nodes | length }} nodes the hub can see are in use. Add a node in the gal
 <div class="completion-grid" data-completion data-total="{{ view.total }}">
 <fieldset class="radio-group">
 <legend class="visually-hidden">Completion rule</legend>
-{{ radio_option("completion_mode", "every", "Every whispering object", "The default. All " ~ view.total ~ " whispers in the story.", checked=view.mode == "every") }}
+{{ radio_option("completion_mode", "every", "Every whispering object", ("The default. The one whisper in the story." if view.total == 1 else "The default. All " ~ view.total ~ " whispers in the story."), checked=view.mode == "every") }}
 {{ radio_option("completion_mode", "count", "A number of them", "Any of the whispers, as many as you set.", checked=view.mode == "count") }}
 {{ radio_option("completion_mode", "set", "Particular whispers", "Only the whispers you choose count.", checked=view.mode == "set") }}
 </fieldset>
@@ -424,7 +424,7 @@ All {{ nodes | length }} nodes the hub can see are in use. Add a node in the gal
 </ul>
 <p class="completion-list-foot type-interface-small" data-completion-foot
   {% if errors.completion_whispers or (view.mode == "count" and not view.count) %}hidden{% endif %}
-  >{% if view.mode == "every" %}All {{ view.total }} count.{% elif view.mode == "count" %}Any {{ view.count }} of these {{ view.total }} count.{% else %}{{ view.chosen | length }} of {{ view.total }} chosen. Choose at least one.{% endif %}</p>
+  >{% if view.mode == "every" %}{% if view.total == 1 %}The one whisper counts.{% else %}All {{ view.total }} count.{% endif %}{% elif view.mode == "count" %}Any {{ view.count }} of these {{ view.total }} count.{% else %}{{ view.chosen | length }} of {{ view.total }} chosen. Choose at least one.{% endif %}</p>
 <p class="completion-list-foot completion-list-error type-interface-small" data-completion-foot-error
   {% if not errors.completion_whispers %}hidden{% endif %}>{{ icon("circle-x", "icon field-helper-icon") }}Choose at least one whisper.</p>
 </div>

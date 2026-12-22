@@ -1,4 +1,4 @@
-{% from "staff/macros.html" import button, dialog, field, icon %}
+{% from "staff/macros.html" import button, dialog, field, icon, select %}
 {% macro row(title, value, helper) -%}
 <div class="system-setting">
 <h3 class="type-interface-heading-3">{{ title }}</h3>
@@ -24,29 +24,61 @@
 <p class="system-help">The logo, the Wi-Fi network name and the paper size.</p>
 {% set digest = hub.logo_digest or "echotrace" %}
 <div class="system-settings-panel system-logo-panel">
-<h3 class="type-interface-heading-3">Museum logo</h3>
 <div class="system-logo-previews">
-{% for label, note, src in (
-  ("Visitor cards", "Printed in black", "/visitor-media/print-logo/" ~ digest),
-  ("PDF report", "In colour, in the report header", ("/assets/" ~ digest) if hub.logo_digest else "/static/icons/logo-light.svg"),
-  ("Transcript pages", "In white, at the top of the page", "/visitor-media/logo/" ~ digest)) %}
 <figure>
-<div class="system-logo-sample{% if loop.last %} system-logo-dark{% endif %}">
-<img src="{{ src }}" alt="{{ label }} logo preview">
+<div class="system-logo-picture" aria-hidden="true">
+<div class="logo-mock logo-mock-card">
+<span class="mock-line mock-faint" style="left:14px;top:14px;width:40px;height:4px"></span>
+<span class="mock-line" style="left:14px;top:22px;width:90px;height:9px"></span>
+<span class="mock-line mock-faint" style="left:14px;top:35px;width:56px;height:4px"></span>
+<span class="mock-line" style="left:14px;top:46px;width:152px;height:1px"></span>
+<span class="mock-code"></span>
+<span class="mock-line" style="left:52px;top:56px;width:80px;height:5px"></span>
+<span class="mock-line mock-faint" style="left:52px;top:66px;width:100px;height:4px"></span>
+<span class="mock-line mock-faint" style="left:52px;top:74px;width:70px;height:4px"></span>
+<img class="mock-logo" src="/visitor-media/print-logo/{{ digest }}" alt="">
 </div>
-<figcaption><strong>{{ label }}:</strong> <span class="system-help">{{ note }}</span></figcaption>
+</div>
+<figcaption><strong>Visitor cards</strong><span class="system-help">Printed in black</span></figcaption>
 </figure>
-{% endfor %}
+<figure>
+<div class="system-logo-picture" aria-hidden="true">
+<div class="logo-mock logo-mock-page">
+<img class="mock-logo" src="{{ ('/assets/' ~ digest) if hub.logo_digest else '/static/icons/logo-light.svg' }}" alt="">
+<span class="mock-title">Exhibit report</span>
+<span class="mock-line" style="left:16px;top:40px;width:168px;height:1px"></span>
+<span class="mock-line" style="left:16px;top:52px;width:110px;height:10px"></span>
+<span class="mock-line mock-faint" style="left:16px;top:70px;width:168px;height:4px"></span>
+<span class="mock-line mock-faint" style="left:16px;top:79px;width:150px;height:4px"></span>
+<span class="mock-line mock-faint" style="left:16px;top:88px;width:160px;height:4px"></span>
+</div>
+</div>
+<figcaption><strong>PDF report</strong><span class="system-help">In colour, in the report header</span></figcaption>
+</figure>
+<figure>
+<div class="system-logo-picture" aria-hidden="true">
+<div class="logo-mock logo-mock-phone">
+<span class="mock-header"></span>
+<img class="mock-logo" src="/visitor-media/logo/{{ digest }}" alt="">
+<span class="mock-line mock-cream" style="left:12px;top:34px;width:58px;height:12px"></span>
+<span class="mock-line mock-faint" style="left:12px;top:72px;width:76px;height:4px"></span>
+<span class="mock-line mock-faint" style="left:12px;top:80px;width:70px;height:4px"></span>
+<span class="mock-line mock-faint" style="left:12px;top:88px;width:74px;height:4px"></span>
+<span class="mock-line mock-faint" style="left:12px;top:96px;width:50px;height:4px"></span>
+</div>
+</div>
+<figcaption><strong>Transcript pages</strong><span class="system-help">In white, at the top of the page</span></figcaption>
+</figure>
 </div>
 <div class="system-logo-actions">
 <div>
-<p>{{ hub.logo_name if hub.logo_digest else "No logo uploaded. The echotrace logo is used." }}</p>
+<p class="system-logo-file">{{ hub.logo_name if hub.logo_digest else "No logo uploaded. The echotrace logo is used." }}</p>
 <p class="system-help">SVG, or PNG at least 600 pixels wide.</p>
 {% if editing == "logo" %}<p class="form-error" role="alert">{{ setting_error }}</p>{% endif %}
 </div>
 {{ button("Replace logo" if hub.logo_digest else "Upload logo", "secondary", attrs={"data-dialog": "upload-museum-logo"}) }}
 {% if hub.logo_digest %}
-{{ button("Remove", "secondary", attrs={"data-dialog": "remove-museum-logo"}) }}
+{{ button("Remove", "ghost", attrs={"data-dialog": "remove-museum-logo"}) }}
 {{ dialog("remove-museum-logo", "Remove your logo?", "Visitor cards, the PDF report and transcript pages go back to the echotrace logo. Cards you’ve already printed keep your logo until you print new ones.", "Remove", "danger", post_to="/system/logo/remove", csrf=account.csrf) }}
 {% endif %}
 </div>
@@ -105,16 +137,14 @@
 </section>
 <section class="system-section tab-section" id="hub-settings" aria-labelledby="hub-settings-heading">
 <h2 class="type-interface-heading-2" id="hub-settings-heading">Hub settings</h2>
-<p class="system-help">{% if staff_accounts is not none %}The hub’s clock, software, address, storage and backup.{% else %}The hub’s clock, software, address and storage.{% endif %}</p>
+<p class="system-help">{% if staff_accounts is not none %}The hub’s clock, software, address, storage, object defaults and backup.{% else %}The hub’s clock, software, address, storage and object defaults.{% endif %}</p>
 <div class="system-settings-panel">
 {% set settings_locked = hub.is_open or update_running or restore_running %}
 {% set date_helper = time_zone_label if not hub.is_open else time_zone_label ~ ". Close the exhibit to change the date and time." %}
 {% call row("Date and time", date_time, date_helper) %}
 {% if not hub.is_open and not update_running and not restore_running %}
 {% call change("date-time", "hub-settings") %}
-<label>Time zone <select class="field-input" name="timezone">
-{% for zone in time_zones %}<option value="{{ zone }}"{% if zone == hub.timezone %} selected{% endif %}>{{ time_zone_labels[zone] }}</option>{% endfor %}
-</select></label>
+{{ select("Time zone", "timezone", time_zone_groups, value=hub.timezone, find="Find a city or time zone", noun=("time zone", "time zones")) }}
 {% if clock_online %}
 <p class="system-help">The hub keeps its own date and time while it is connected to the internet.</p>
 {% else %}
@@ -124,12 +154,12 @@
 {{ button("Use this computer’s time", "secondary", attrs={"data-computer-time": ""}) }}
 {% endif %}
 {% endcall %}
-{% if not hub.clock_confirmed and staff_accounts is not none %}
-{{ button("Confirm date and time", "secondary", attrs={"data-dialog": "confirm-system-clock"}) }}
-{{ dialog("confirm-system-clock", "Confirm the hub's date and time?", "Use the date and time shown on the hub. It will record this as checked until the next restart or an internet check.", "Confirm", post_to="/system/settings/confirm-clock", csrf=account.csrf) }}
-{% endif %}
 {% elif staff_accounts is not none %}
 {{ button("Change", "secondary", disabled=True) }}
+{% endif %}
+{% if not hub.clock_confirmed and staff_accounts is not none and not update_running and not restore_running %}
+{{ button("Confirm date and time", "secondary", attrs={"data-dialog": "confirm-system-clock"}) }}
+{{ dialog("confirm-system-clock", "Confirm the hub’s date and time?", "Use the date and time shown on the hub. It will record this as checked until the next restart or an internet check.", "Confirm", post_to="/system/settings/confirm-clock", csrf=account.csrf) }}
 {% endif %}
 {% endcall %}
 <div class="system-setting">
@@ -145,6 +175,8 @@
 Can’t check for updates. {{ update.error }}
 {% elif available %}
 Version {{ update.version }} is available.
+{% elif update.checked_ms and not update.version %}
+No newer stable release on GitHub.
 {% elif update.checked_ms %}
 You have the current version.
 {% else %}
@@ -164,7 +196,7 @@ No update check yet.
 <form action="/system/update/upload" method="post" enctype="multipart/form-data">
 <input name="csrf" type="hidden" value="{{ account.csrf }}">
 {{ button("Upload an update file", "secondary", disabled=hub.is_open, attrs={"data-choose-file": "system-update-file"}) }}
-<input id="system-update-file" type="file" name="release" accept=".zip,application/zip" hidden>
+<input id="system-update-file" type="file" name="release" accept=".zip,application/zip" data-max-bytes="4294967296" data-too-large="is larger than 4 GB, so it isn’t an echotrace update file. Nothing was changed." hidden>
 </form>
 {% endif %}
 <form action="/system/update-check" method="post">
@@ -176,7 +208,7 @@ No update check yet.
 {% if available or update_facts %}
 {% set target = update_facts.version if update_facts else update.version %}
 {% set update_dialog_attrs = {"data-open": ""} if update_facts else {} %}
-{% set update_body = ("From " ~ update_facts.filename ~ ". The hub and the nodes restart, and the dashboard is unavailable until they are back. It takes about 10 minutes.") if update_facts else "The hub and the nodes restart, and the dashboard is unavailable until they are back. It takes about 10 minutes." %}
+{% set update_body = ("From " ~ update_facts.filename ~ ". The hub and the nodes restart, and the dashboard is unavailable until they are back. It takes about 10 minutes. Everyone logs in again.") if update_facts else "The hub and the nodes restart, and the dashboard is unavailable until they are back. It takes about 10 minutes. Everyone logs in again." %}
 {% call dialog("update-hub", "Update to version " ~ target ~ "?", update_body, "Update", post_to="/system/update/confirm", csrf=account.csrf, attrs=update_dialog_attrs, backup_first=True) %}
 <input type="hidden" name="version" value="{{ target }}">
 {% if update_facts%}<input type="hidden" name="ticket" value="{{ update_facts.ticket }}">{% endif %}
@@ -186,7 +218,7 @@ No update check yet.
 {% endif %}
 </div>
 </div>
-{% call row("Hub address", hub_address, "Use this address to open echotrace.") %}{% endcall %}
+{% call row("Hub address", hub_address, "The start of the link printed on every visitor card.") %}{% endcall %}
 {% call row("Storage", storage, "Used and free space on the hub.") %}{% endcall %}
 </div>
 <p class="system-help">Object defaults: where every object starts. Change any object on its own page when the defaults don’t suit its place.</p>
@@ -223,7 +255,8 @@ No update check yet.
 {% for action, explanation in (("Approve", "It will be allowed to connect to this hub."), ("Deny", "Its waiting request will be removed.")) %}
 {% set identifier = action|lower ~ "-" ~ object.id %}
 {{ button(action, "secondary", attrs={"data-dialog": identifier}) }}
-{{ dialog(identifier, action ~ " " ~ object.hostname ~ "?", explanation, action, "danger" if action == "Deny" else "primary", post_to="/system/waiting-objects/" ~ object.id ~ "/" ~ action|lower, csrf=account.csrf) }}
+{% set waiting_clock = action == "Approve" and not hub.clock_confirmed %}
+{{ dialog(identifier, action ~ " " ~ object.hostname ~ "?", "Confirm the hub’s date and time in Hub settings first. Then approve it." if waiting_clock else explanation, action, "danger" if action == "Deny" else "primary", post_to="/system/waiting-objects/" ~ object.id ~ "/" ~ action|lower, csrf=account.csrf, action_disabled=waiting_clock, focus="cancel" if waiting_clock else None) }}
 {% endfor %}
 </div>
 </div>
@@ -239,15 +272,15 @@ No update check yet.
 {{ button("Download backup", "secondary", type="submit") }}
 </form>
 {% endcall %}
-{% call row("Restore", "Restore from a backup", "Restore the story, objects, tokens and staff accounts from a saved backup.") %}
+{% call row("Restore", "Replace everything on this hub with what is in a backup file.", "Only while the exhibit is closed.") %}
 {% if setting_error and editing == "restore" %}<p class="form-error" role="alert">{{ setting_error }}</p>{% endif %}
 {% if restore_running %}<p class="system-help">Restoring from the backup now.</p>
 {% elif hub.is_open or update_running %}<p class="system-help">Close the exhibit before restoring a backup.</p>
 {% else %}
 <form action="/system/restore" method="post" enctype="multipart/form-data">
 <input name="csrf" type="hidden" value="{{ account.csrf }}">
-{{ button("Choose backup file", "secondary", attrs={"data-choose-file": "system-backup-file"}) }}
-<input id="system-backup-file" type="file" name="backup" accept=".zip,application/zip" hidden>
+{{ button("Restore from a backup", "secondary", attrs={"data-choose-file": "system-backup-file"}) }}
+<input id="system-backup-file" type="file" name="backup" accept=".zip,application/zip" data-max-bytes="8589934592" data-too-large="is larger than 8 GB, so it isn’t an echotrace backup. Nothing was changed." hidden>
 </form>
 {% endif %}
 {% endcall %}
@@ -309,7 +342,7 @@ No update check yet.
 </section>
 {% if release_repository %}
 <footer class="system-links">
-<a href="{{ release_repository }}" target="_blank" rel="noopener">{{ icon("book-open", "icon icon-16") }} Documentation {{ icon("external-link", "icon icon-16") }}</a>
+<a href="{{ release_repository }}#running-the-exhibit" target="_blank" rel="noopener">{{ icon("book-open", "icon icon-16") }} Documentation {{ icon("external-link", "icon icon-16") }}</a>
 <a href="{{ release_repository }}" target="_blank" rel="noopener">{{ icon("github", "icon icon-16") }} echotrace on GitHub {{ icon("external-link", "icon icon-16") }}</a>
 </footer>
 {% endif %}

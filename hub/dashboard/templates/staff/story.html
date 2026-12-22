@@ -73,7 +73,7 @@
 <td>{{ role_tag(obj.role) }}</td>
 <td>
 {%- if obj.status == "ready" %}{{ status_tag("Ready", "success") }}
-{%- elif obj.status == "not_responding" %}{{ status_tag("Not responding", "danger") }}
+{%- elif obj.status == "not_responding" %}{{ status_tag(obj.fault_label or "Not responding", "danger") }}
 {%- else %}{{ status_tag("Unassigned", "neutral") }}{% endif %}
 </td>
 <td><span class="story-languages">
@@ -120,7 +120,7 @@
 {% set language_columns = [
   {"label": "Language", "sortable": True},
   {"label": "Status", "sortable": True},
-  {"label": "What's missing", "sortable": True},
+  {"label": "What’s missing", "sortable": True},
   {"label": "Listen", "sortable": False},
   {"label": "Actions", "sortable": False, "hidden": True},
 ] %}
@@ -155,7 +155,7 @@
 <form class="story-publish-form" method="post" action="/story/languages/{{ language.id }}/publish">
 <input type="hidden" name="csrf" value="{{ account['csrf'] }}">
 <input type="hidden" name="operation" value="{{ language_operation }}-{{ language.id }}">
-{{ button("Publish", "secondary", disabled=language.gaps | length > 0, type="submit",
+{{ button("Publish", "secondary", disabled=not language.publishable, type="submit",
   attrs={"title": "Publish is available once every whisper, prompt and transcript has this language."}) }}
 </form>
 {%- endif %}
@@ -216,7 +216,7 @@
 <p class="story-section-note type-interface-body">Close the exhibit to start a new story.</p>
 {% else %}
 {{ button("Start a new story", "primary", href="/story/start-new") }}
-<p class="story-section-note type-interface-body">Echotrace only supports one story at a time. Creating a new one retires the current one. Don’t worry, you’ll still have access to reports and user data from retired stories.</p>
+<p class="story-section-note type-interface-body">echotrace only supports one story at a time. Creating a new one retires the current one. Don’t worry, you’ll still have access to reports and user data from retired stories.</p>
 {% endif %}
 </div>
 
@@ -268,7 +268,7 @@
 {% call dialog("unpublish-language-" ~ language.id, "Unpublish " ~ language.name ~ "?", language.unpublish_body, "Unpublish", kind="danger", focus="cancel", post_to="/story/languages/" ~ language.id ~ "/unpublish", csrf=account['csrf']) %}
 <input type="hidden" name="operation" value="{{ language_operation }}-{{ language.id }}">
 {% endcall %}
-{% call dialog("make-main-language-" ~ language.id, "Make " ~ language.name ~ " the main language?", "Visitors whose phone’s language isn’t published hear " ~ language.name ~ ", and it is listed first in the language menus. " ~ main_name ~ " stays published.", "Make main language", focus="cancel", post_to="/story/languages/" ~ language.id ~ "/make-main", csrf=account['csrf']) %}
+{% call dialog("make-main-language-" ~ language.id, "Make " ~ language.name ~ " the main language?", "Transcript pages open in " ~ language.name ~ " on phones set to a language that isn’t published, and it is listed first in the language menus. " ~ main_name ~ " stays published.", "Make main language", focus="cancel", post_to="/story/languages/" ~ language.id ~ "/make-main", csrf=account['csrf']) %}
 <input type="hidden" name="operation" value="{{ language_operation }}-{{ language.id }}">
 {% endcall %}
 {%- elif language.menu == "draft" %}

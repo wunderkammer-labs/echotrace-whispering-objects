@@ -41,7 +41,7 @@
 </span>
 <div class="all-clear-text">
 <p class="all-clear-title type-interface-body-strong">Nothing needs attention</p>
-<p class="all-clear-body type-interface-body">{{ all_clear }}</p>
+{% if all_clear %}<p class="all-clear-body type-interface-body">{{ all_clear }}</p>{% endif %}
 </div>
 </div>
 {% endif %}

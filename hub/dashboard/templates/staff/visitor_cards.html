@@ -60,8 +60,8 @@
 </div>
 <input class="field-input type-interface-body" id="vc-heading" type="text" value="{{ selected.heading }}"
   data-vc-heading="{{ selected.object_id }}" data-version="{{ selected.fingerprint }}" data-vc-default-heading="{{ selected.default_heading }}"
-  data-vc-default-note="{{ "The Mystery Object's default heading." if selected.role == "mystery" else "The default heading, used on every card." }}"
-  data-vc-limit="{{ heading_limit }}" autocomplete="off" spellcheck="false">
+  data-vc-default-note="{{ "The Mystery Object’s default heading." if selected.role == "mystery" else "The default heading, used on every card." }}"
+  data-vc-limit="{{ heading_limit }}"{% if not selected.default_heading %} data-vc-default-missing="Write the {{ card_language_name }} card text below first."{% endif %} autocomplete="off" spellcheck="false">
 <p class="field-helper type-interface-small" data-vc-counter aria-live="polite"><span class="icon field-helper-icon" style="--icon: url({{ url_for('static', filename='icons/circle-x.svg') }})" hidden aria-hidden="true"></span><span data-vc-counter-text></span></p>
 </div>
 <hr class="vc-rule">
@@ -69,15 +69,24 @@
 {% if selected.language_tag.lower().split('-')[0] != 'en' %}
 <form data-vc-language-copy>
 <input type="hidden" name="language_id" value="{{ card_language }}">
-{{ field("Whisper card heading", "whisper_heading", value=card_copy.whisper) }}
-{{ field("Mystery Object card heading", "mystery_heading", value=card_copy.mystery) }}
+{{ field("Whisper card heading", "whisper_heading", value=card_copy.whisper,
+  helper=(card_copy.whisper | length) ~ " of " ~ heading_limit ~ " characters.", attrs={"data-vc-copy-limit": heading_limit}) }}
+{{ field("Mystery Object card heading", "mystery_heading", value=card_copy.mystery,
+  helper=(card_copy.mystery | length) ~ " of " ~ heading_limit ~ " characters.", attrs={"data-vc-copy-limit": heading_limit}) }}
 {{ field("Wi-Fi instructions", "wifi_instructions", value=card_copy.wifi,
   hint="Write the instructions in the card language. Include {wifi} where the network name belongs.") }}
+{{ field("Line under a transcript", "reading_line", value=card_copy.reading,
+  hint="Shown under transcripts of objects whose light is off. In English: Stay near the object while you read. Leave empty to use the English.") }}
+{{ field("Mystery Object waiting line", "place_token_line", value=card_copy.place,
+  hint="Shown on the Mystery Object page until a token is placed. In English: Place your token in the Mystery Object. Leave empty to use the English.") }}
 {{ button("Save card text", type="submit") }}
 </form>
 {% endif %}
 {% if not selected.wifi_instructions or not selected.default_heading %}
 <p class="type-interface-small" data-vc-copy-missing>Add the card headings and Wi-Fi instructions before printing.</p>
+{% endif %}
+{% if not wifi_name %}
+<p class="type-interface-small" data-vc-copy-missing>Set the Wi-Fi network name in System › Museum settings before printing.</p>
 {% endif %}
 <div data-vc-settings>
 {{ select("Template", "template", [("", [{"value": "A", "label": "A · Side by side"}, {"value": "B", "label": "B · Logo on top"}, {"value": "C", "label": "C · Upright"}])], value=template) }}

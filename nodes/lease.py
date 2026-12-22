@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from uuid import uuid4
 
-from shared.mqtt_topics import LEASE_MS, Scope, identifier, integer
+from shared.mqtt_topics import LEASE_MS, REFUSED_MS, Scope, identifier, integer
 
 
 @dataclass(frozen=True)
@@ -60,6 +60,8 @@ class PlaybackLease:
         if identifier(reply.get("nonce")) != pending.nonce:
             return False
         self.challenge = None
+        if reply.get("valid_ms") == REFUSED_MS:
+            return False
         if (
             reply.get("gate_rev") != pending.gate_rev
             or reply.get("eligibility_epoch") != (pending.eligibility_epoch)

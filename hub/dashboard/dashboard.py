@@ -23,6 +23,7 @@ from hub.services import (
 )
 from hub.services.issue_rows import clock
 from hub.services.issues import open_issues
+from hub.services.node_faults import object_fault
 from hub.services.operation_snapshot import close_snapshot, dashboard_snapshot
 from hub.services.time import Moment
 from hub.services.tokens import Tokens
@@ -74,12 +75,23 @@ def _dashboard_cards() -> list[tuple[str, str, str]]:
     )
 
 
+def _missed(db: sqlite3.Connection, object_id: str) -> str:
+    row = db.execute("SELECT role FROM object WHERE id=?", (object_id,)).fetchone()
+    return "who place a token hear nothing" if row and row["role"] == "mystery" else (
+        "near it hear nothing"
+    )
+
+
 def _dashboard_health(db: sqlite3.Connection) -> str:
     issues = open_issues(db, limit=3)
     fixes = [item for item in issues if item.level == "fix_now"]
     if len(fixes) == 1 and fixes[0].object_name:
         name = fixes[0].object_name
         if fixes[0].kind == "not_responding":
+            object_id = fixes[0].object_id
+            fault = object_fault(db, object_id) if object_id else None
+            if object_id and fault is not None:
+                return f"{name} {fault.problem}, so visitors {_missed(db, object_id)}."
             return f"{name} is silent, so visitors near it hear nothing."
         if fixes[0].kind == "unassigned":
             return f"{name} has no node, so visitors near it hear nothing."
@@ -200,7 +212,8 @@ def _routine_content(
         if batch is not None and opening.allowed and not state["open"]:
             result["proof"] = _routine_signer().dumps((batch["id"], str(uuid4()), outcome))
         checks = {
-            row.id: object_checks(row, instant, timezone) for row in opening.objects
+            row.id: object_checks(row, instant, timezone, opening.main_language)
+            for row in opening.objects
         }
         return {**result, "view": opening, "checks": checks, "copy": open_copy(
             opening, state["open"], state["opened_since"], instant, timezone,

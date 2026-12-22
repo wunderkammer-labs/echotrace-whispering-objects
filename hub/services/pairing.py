@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from hub.db.store import mutation
 from hub.services.time import Moment
+from hub.services.tokens import tag_owner
 
 ATTEMPT_MS = 60_000
 
@@ -36,8 +37,9 @@ def receive(
     object_id: str | None = None,
 ) -> None:
     with mutation(db):
-        if db.execute("SELECT 1 FROM token_pairing WHERE nfc_id=?", (tag,)).fetchone():
-            return
+        registered = db.execute(
+            "SELECT 1 FROM token_pairing WHERE nfc_id=?", (tag,)
+        ).fetchone() is not None
         attempt = (
             db.execute(
                 "SELECT id FROM pairing_attempt"
@@ -54,7 +56,7 @@ def receive(
                 (tag, object_id, attempt["id"]),
             )
             return
-        if attempt_id is not None:
+        if attempt_id is not None or registered:
             return
         db.execute(
             "INSERT INTO pending_tag (tag, read_wall_ms, object_id) VALUES (?,?,?)"
@@ -70,6 +72,8 @@ def tag_read(db: sqlite3.Connection, attempt_id: str) -> dict[str, str] | None:
     ).fetchone()
     if row is None or row["tag"] is None:
         return None
+    if taken := tag_owner(db, row["tag"]):
+        return {"tag": row["tag"], "object": "", "error": taken}
     found = (
         db.execute("SELECT name FROM object WHERE id=?", (row["object_id"],)).fetchone()
         if row["object_id"]

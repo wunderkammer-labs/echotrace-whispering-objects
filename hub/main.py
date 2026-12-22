@@ -17,6 +17,7 @@ from hub.db.store import connect, mutation, open_current
 from hub.local_control import ControlSocket, read_packet, write_packet
 from hub.renewal import expiry_ms
 from hub.services import content, recovery_media, restore_queue, staging, system_clock, update_check
+from hub.services.beacon_listener import BeaconListener, take_in
 from hub.services.clock_recovery import ClockRecovery
 from hub.services.clock_state import os_clock_synchronised, start_clock
 from hub.services.coordinator import Coordinator, Upkeep
@@ -30,6 +31,8 @@ from shared.mqtt_transport import BrokerLink
 from shared.runtime_config import broker_config, read_config
 
 LOG = logging.getLogger("echotrace.core")
+BEACON_INTAKE_MS = 1_000
+make_listener = BeaconListener
 
 
 def check_release(root: Path, wall_ms: int) -> None:
@@ -74,7 +77,7 @@ def host_operation(action: str, *, timeout: int = 5, **arguments: object) -> boo
 
 def set_host_clock(value: int) -> None:
     if not host_operation("set-time", utc_ms=value):
-        raise ValueError("The host clock could not be changed")
+        raise ValueError("The hub couldn’t change its clock. Try again, or restart the hub.")
 
 
 def certificate_expiry(cert: dict[str, object]) -> int | None:
@@ -157,7 +160,11 @@ def run(
     connection_before = False
     next_tick = 0
     next_subscriptions = 0
+    next_beacons = 0
     with ExitStack() as scope:
+        listener = make_listener()
+        listener.start()
+        scope.callback(listener.stop)
         recovery = None
         system_time = None
         if cfg.get("recovery_socket"):
@@ -214,6 +221,9 @@ def run(
                 coordinator.last_signature = None
                 coordinator.sent_revocations.clear()
                 connection_before = link.connected.is_set()
+            if now.mono_ms >= next_beacons:
+                next_beacons = now.mono_ms + BEACON_INTAKE_MS
+                take_in(db, listener.drain(), now)
             if now.mono_ms >= next_tick:
                 next_tick = now.mono_ms + 250
                 try:

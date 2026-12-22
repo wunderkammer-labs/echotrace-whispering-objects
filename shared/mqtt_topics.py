@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 MAX_PAYLOAD = 65536
 LEASE_MS = 5_000
+REFUSED_MS = 0
 VERSIONS = (1,)
 NODE_CHANNELS = frozenset(
     {"hello", "applied", "health", "lease/request", "test/result", "events", "pairing/result"}

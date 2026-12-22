@@ -33,7 +33,7 @@ for (const root of document.querySelectorAll("[data-completion]")) {
       footError.hidden = picked !== 0;
       if (picked > 0) foot.textContent = `${picked} of ${total} chosen. Choose at least one.`;
     } else {
-      foot.textContent = `All ${total} count.`;
+      foot.textContent = total === 1 ? "The one whisper counts." : `All ${total} count.`;
     }
   };
   root.addEventListener("input", refresh);

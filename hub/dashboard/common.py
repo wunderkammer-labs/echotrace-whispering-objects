@@ -36,7 +36,10 @@ ADMINISTRATOR_PATHS = (
     "/system/recovery-stick", "/setup-recovery", "/api/system/backup/",
 )
 ADMINISTRATORS_ONLY = "Only administrators can open that page."
-SETUP_PATHS = ("/setup", "/setup/restore", "/setup/restore/confirm", "/setup/certificate")
+SETUP_PATHS = (
+    "/setup", "/setup/restore", "/setup/restore/confirm", "/setup/certificate",
+    "/setup/upload-failed",
+)
 THEME_BY_ACCOUNT = {"default": "default", "high_contrast": "high-contrast"}
 ROLE_LABEL = {"administrator": "Administrator", "staff": "Staff"}
 ICON_BY_LEVEL = {
@@ -80,7 +83,7 @@ def _state(db: sqlite3.Connection, storage: Path, *, is_staff: bool) -> dict[str
     mark = badge_for(db, opened_now, totals)
     tablet = badge_for(db, opened_now, totals, tablet=True)
     reminders = totals.get("reminder", 0)
-    count = mark.count + reminders
+    count = totals.get("fix_now", 0) + totals.get("check_today", 0) + reminders
     dashboard_request = request.path == "/" or (
         request.path == "/api/status"
         and "page" not in request.args and "issue" not in request.args
@@ -138,7 +141,7 @@ def _state(db: sqlite3.Connection, storage: Path, *, is_staff: bool) -> dict[str
             "health_icon": f"icons/{ICON_BY_LEVEL[mark.level]}.svg",
         },
         "issue_rows": rows,
-        "issues_summary": summary_counts(mark.count, reminders),
+        "issues_summary": summary_counts(count - reminders, reminders),
         "issue_page": page,
         "issue_start": offset + 1,
         "issue_end": offset + len(rows),

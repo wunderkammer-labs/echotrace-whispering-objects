@@ -31,7 +31,7 @@ CONTENT_ASSETS = """
 """
 TRANSIENT = (
     "device_log", "staff_session", "staff_operation", "ingest_receipt",
-    "publish_outbox", "node_state", "object_check", "staff_test", "staged_asset",
+    "publish_outbox", "node_state", "staff_test", "object_check", "staged_asset",
     "released_asset", "beacon_sighting", "pairing_attempt", "pending_tag",
     "routine_batch", "routine_runtime", "gallery_coverage", "gallery_sighting",
     "object_join",

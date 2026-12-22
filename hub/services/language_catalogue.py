@@ -25,11 +25,21 @@ def by_tag() -> dict[str, Entry]:
     return {tag: entry for entry in entries() if (tag := entry["tag"])}
 
 
+def _closeness(entry: Entry, needle: str) -> tuple[int, int]:
+    names = [(entry[key] or "").casefold() for key in ("tag", "english", "native")]
+    if needle in names:
+        return 0, 0
+    starting = [len(name) for name in names if name.startswith(needle)]
+    if starting:
+        return (1 if entry["tag"] in COMMON_TAGS else 2), min(starting)
+    return 3, 0
+
+
 def search(query: str) -> list[Entry]:
     needle = query.strip().casefold()
     if not needle:
         return []
-    return [
+    found = [
         entry
         for entry in entries()
         if needle in (entry["tag"] or "").casefold()
@@ -37,6 +47,7 @@ def search(query: str) -> list[Entry]:
         or needle in (entry["native"] or "").casefold()
         or needle in (entry["alternate_names"] or "").casefold()
     ]
+    return sorted(found, key=lambda entry: _closeness(entry, needle))
 
 
 def common() -> list[Entry]:

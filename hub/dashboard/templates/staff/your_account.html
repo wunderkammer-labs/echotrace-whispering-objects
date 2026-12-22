@@ -48,7 +48,7 @@
 <section class="account-column" aria-labelledby="role-heading">
 <div class="account-column-head">
 <h2 class="account-column-heading type-interface-heading-2" id="role-heading">Role</h2>
-<p class="account-column-line type-interface-body">Only another administrator can change your role.</p>
+<p class="account-column-line type-interface-body">{% if account.role == "administrator" %}Only another administrator can change your role.{% else %}Only an administrator can change your role.{% endif %}</p>
 </div>
 <dl class="account-panel">
 {{ fact_row("Your role", role) }}

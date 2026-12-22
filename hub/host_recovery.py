@@ -18,9 +18,10 @@ from hub.db.store import connect
 from hub.local_control import ControlSocket
 from hub.object_authority import approve_next
 from hub.renewal import reload_transport, renew_if_due, rotate_leaves
-from hub.services import restore_queue
+from hub.services import host_files, restore_queue
 from hub.services.clock_recovery import CLOCK_REQUEST_MS
 from hub.services.generation import Generations
+from hub.services.software_update import ARCHIVE
 from hub.services.visits import installation
 from hub.trust import Certificate
 from shared.mqtt_topics import integer
@@ -29,6 +30,8 @@ from shared.recover import MAX_UTC_MS, MIN_UTC_MS
 ROOT = Path("/var/lib/echotrace")
 LOG = logging.getLogger(__name__)
 FALLBACK_INTERVAL_MS = 2_000
+HOST_FILES_INTERVAL_S = 30
+HOST_FILES_RETRY_S = 600
 
 
 def current_state() -> dict[str, int]:
@@ -165,6 +168,20 @@ class Fallback:
         raise ValueError("Unsupported recovery action")
 
 
+def refresh_host_files() -> bool:
+    if restore_queue.active(ROOT):
+        return False
+    store = Generations(ROOT)
+    archive = store.path(store.selected()) / ARCHIVE
+    if not archive.is_file() or not host_files.due(archive):
+        return False
+    subprocess.run(
+        ["systemctl", "start", "--no-block", host_files.HUB_SERVICE], capture_output=True,
+        check=True, timeout=15,
+    )
+    return True
+
+
 def audit_directory(group: str) -> Path:
     AUDIT_QUEUE.mkdir(mode=0o770, exist_ok=True)
     os.chown(AUDIT_QUEUE, 0, grp.getgrnam(group).gr_gid)
@@ -200,6 +217,7 @@ def main() -> None:
         signal.signal(name, lambda _signum, _frame: stop.set())
     try:
         next_join = 0.0
+        next_refresh = 0.0
         while not stop.wait(0.025):
             listener.poll(action)
             fallback_listener.poll(fallback.handle, challenge=fallback.initiate)
@@ -210,6 +228,14 @@ def main() -> None:
                     approve_next(ROOT)
                 except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError):
                     LOG.warning("Could not prepare an approved object’s credential.")
+            if now >= next_refresh:
+                next_refresh = now + HOST_FILES_INTERVAL_S
+                try:
+                    if refresh_host_files():
+                        next_refresh = now + HOST_FILES_RETRY_S
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    next_refresh = now + HOST_FILES_RETRY_S
+                    LOG.warning("Could not start installing the update’s setup files.")
     finally:
         listener.close()
         fallback_listener.close()

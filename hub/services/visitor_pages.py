@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from hub.services import report_resources, visitor_assets
+from hub.services import cards, report_resources, visitor_assets
 from hub.services.assets import asset_path
 from hub.services.languages import rows as language_rows
 from hub.services.visits import installation
@@ -27,12 +27,16 @@ class TranscriptRequest:
     staff_media: bool = False
 
 
+def _first_letter_upper(name: str) -> str:
+    return name[:1].upper() + name[1:]
+
+
 def published_languages(db: sqlite3.Connection, story_id: str) -> list[dict[str, Any]]:
     result = []
     for row in language_rows(db, story_id):
         if not row["published"]:
             continue
-        label = row["native_name"] or row["name"]
+        label = _first_letter_upper(row["native_name"] or row["name"])
         result.append(
             {
                 "id": row["id"],
@@ -342,7 +346,7 @@ def transcript_page(
     guidance_light = "Stay near the object until its light changes."
     if rtl and selected["tag"].lower().startswith("ar"):
         guidance_light = "ابقَ قرب القطعة حتى يتغيّر ضوؤها."
-    guidance_off = "Stay near the object while you read."
+    guidance_off = cards.page_lines(db, selected["id"])["reading"]
     page_text = [
         story_name, row["name"], row["location"], selected["label"], *paragraphs,
         "Choose a language", guidance_light, guidance_off,
@@ -465,9 +469,20 @@ def mystery_page(
     font_prefix: str = "/visit/fonts",
     staff_media: bool = False,
     include_closed: bool = True,
+    cookie_language: str = "",
 ) -> dict[str, Any] | None:
     story_name, hub, languages = _story_and_languages(db)
     row = _object_lookup(db, public_id, require_role="mystery")
+    waiting_language = next(
+        (item for item in languages if item["id"] == cookie_language),
+        next((item for item in languages if item["main"]), None),
+    )
+    own_line = cards.language_copy(
+        db, waiting_language["id"] if waiting_language else None,
+    )[2]["place"]
+    waiting_line = own_line or cards.PAGE_LINES["place"]
+    if not own_line:
+        waiting_language = None
     if row is None or snapshot is None:
         return None
     picture = _picture(
@@ -495,7 +510,7 @@ def mystery_page(
     rtl = language["direction"] == "rtl" if state == "placed" else False
     page_text = [
         story_name, row["name"], row["location"], *paragraphs,
-        "Place your token in the Mystery Object",
+        waiting_line,
         "The exhibit is closed",
         "The Mystery Object reads tokens again when the exhibit opens.",
         "Your token is out. You can keep reading; this page changes when a token is placed again.",
@@ -531,6 +546,8 @@ def mystery_page(
         "rtl": rtl,
         "latin": latin,
         "initial_state": state,
+        "waiting_line": waiting_line,
+        "waiting_language": waiting_language or {"tag": "en", "direction": "ltr"},
         "feed_url": f"/visit/mystery/{row['public_id']}",
         "closed": (not bool(hub["is_open"])) if include_closed else False,
     }

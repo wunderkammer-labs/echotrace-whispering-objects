@@ -59,6 +59,31 @@ GENERAL_ISSUE_WORDING = {
 }
 
 
+ISSUE_KIND_NAMES = {
+    "not_responding": "Object silent",
+    "unassigned": "Object has no node",
+    "missing_content": "Missing file",
+    "old_settings": "Older settings",
+    "old_release": "Older software",
+    "hub_unreachable": "Hub can’t reach the objects",
+    "storage_full": "Storage nearly full",
+    "clock_unconfirmed": "Clock needs checking",
+    "certificate_expiring": "Certificate expiring",
+    "visitor_cards_to_print": "Cards to print",
+    "battery_low": "Battery low",
+    "token_unseen": "Token not seen",
+    "backup_due": "Backup due",
+    "device_log_limit": "Device logs full",
+    "recovery_stick_missing": "No recovery stick",
+    "recovery_stick_stale": "Recovery stick out of date",
+    "software_update_available": "Update available",
+}
+
+
+def issue_kind_name(kind: str) -> str:
+    return ISSUE_KIND_NAMES.get(kind, kind.replace("_", " ").capitalize())
+
+
 def issue_wording(issue: dict[str, Any], token_number: str | None = None) -> str:
     kind = str(issue["kind"])
     resolved = issue["resolved_ms"] is not None
@@ -156,9 +181,12 @@ class Projection:
         self.objects = [
             dict(row)
             for row in db.execute(
-                "SELECT id,name,location,role,position,removed_ms,added_ms FROM object"
-                " WHERE story_id=? ORDER BY position",
-                (story_id,),
+                "SELECT o.id,o.name,o.location,o.role,o.position,o.removed_ms,o.added_ms"
+                " FROM object o WHERE o.story_id=? AND (o.removed_ms IS NULL OR EXISTS ("
+                "SELECT 1 FROM exhibit_session s WHERE s.story_id=o.story_id"
+                " AND s.opened_ms<o.removed_ms AND s.opened_ms<=?"
+                " AND coalesce(s.closed_ms,o.removed_ms)>=?)) ORDER BY o.position",
+                (story_id, to_ms, from_ms),
             )
         ]
         if from_ms > to_ms:
@@ -306,7 +334,7 @@ class Projection:
         ended = counts["finished"] + counts["did_not_finish"]
         if ended == 0:
             return ""
-        return f"{round(counts['finished'] * 100.0 / ended, 1)}%"
+        return f"{round(counts['finished'] * 100.0 / ended, 1):g}%"
 
     def typical_listening(self) -> str:
         values = [
@@ -357,8 +385,24 @@ class Projection:
     def outage_minutes(self, object_id: str) -> float:
         return round(self._outage_time(object_id) / MINUTE_MS, 1)
 
+    def outage_list(self) -> list[dict[str, Any]]:
+        return sorted(
+            ({"name": row["name"], "outage": minutes} for row in self.objects
+             if (minutes := self.outage_minutes(row["id"]))),
+            key=lambda row: row["outage"], reverse=True,
+        )
+
     def had_problems(self, object_id: str) -> bool:
         return self._outage_time(object_id) > 0
+
+    def route(self, journey_id: str) -> list[tuple[str, int]]:
+        seen: set[str] = set()
+        first = []
+        for object_id, heard_ms in self.hear_order.get(journey_id, []):
+            if object_id not in seen:
+                seen.add(object_id)
+                first.append((object_id, heard_ms))
+        return first
 
     def usual_next(self, object_id: str, language_id: str | None = None) -> str:
         next_counts: dict[str, int] = {}
@@ -366,7 +410,7 @@ class Projection:
         for row in journeys:
             order = self.hear_order.get(str(row["id"]), [])
             next_objects = {nxt for (current, _), (nxt, _) in zip(order, order[1:])
-                            if current == object_id}
+                            if current == object_id and nxt != object_id}
             for nxt in next_objects:
                 next_counts[nxt] = next_counts.get(nxt, 0) + 1
         if not next_counts:
@@ -525,7 +569,7 @@ class Projection:
         rows = []
         for number, row in enumerate(self.journeys, start=1):
             journey_id = str(row["id"])
-            order = self.hear_order.get(journey_id, [])
+            order = self.route(journey_id)
             names = [self.object_name(journey_id, object_id) for object_id, _ in order]
             gaps = [
                 round((later - earlier) / MINUTE_MS, 1)
@@ -570,7 +614,7 @@ class Projection:
                 if issue["resolved_ms"] is None
                 else _stamp(int(issue["resolved_ms"]), self.timezone),
                 self.issue_label(issue),
-                str(issue["kind"]),
+                issue_kind_name(str(issue["kind"])),
                 levels[str(issue["level"])],
                 issue_wording(issue),
             ]

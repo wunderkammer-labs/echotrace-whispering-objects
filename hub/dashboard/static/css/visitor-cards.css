@@ -376,8 +376,11 @@
 }
 
 .card-c .card-qr-upright {
-  width: 224px;
+  flex: 0 1 224px;
+  width: auto;
   height: 224px;
+  min-height: 144px;
+  aspect-ratio: 1;
   align-self: center;
   margin: auto;
 }

@@ -5,6 +5,7 @@ import os
 import pwd
 import shutil
 import subprocess
+from collections.abc import Callable
 from contextlib import closing
 from datetime import datetime, timezone
 from getpass import getpass
@@ -14,8 +15,8 @@ from uuid import uuid4
 
 from hub import identity_bundle
 from hub.db.store import connect, open_current
+from hub.nginx_settings import hub_config
 from hub.object_authority import refresh
-from hub.proxy import nginx_config
 from hub.renewal import select_leaves
 from hub.services.enrolment import enrol, revoke
 from hub.services.generation import Generations, write_text
@@ -137,13 +138,7 @@ def configure_hub(
         "0.0.0.0", 8883, transport / "broker-ca.pem",
         Certificate(current / "broker/leaf.pem", current / "broker/leaf.key"), acl, crl,
     ), mode=0o644)
-    nginx = Path("/run/echotrace-nginx")
-    proxy = nginx_config(
-        nginx, Path("/run/echotrace-web/web.sock"),
-        Certificate(current / "staff/leaf.pem", current / "staff/leaf.key"),
-        transport / "broker-ca.pem", node_crl=crl,
-    )
-    write_text(configs / "nginx.conf", f"user www-data echotrace-proxy;\n{proxy}", mode=0o644)
+    write_text(configs / "nginx.conf", hub_config(root), mode=0o644)
     settings = {
         "state_root": str(root), "web_clock": True,
         "staff_tls": {"ca": str(transport / "staff-ca.pem"),
@@ -157,21 +152,77 @@ def configure_hub(
     write_text(configs / "hub.json", json.dumps(settings), mode=0o644)
 
 
+WRONG_PASSPHRASE = "That passphrase didn’t open the recovery stick. Check it and try again."
+GAVE_UP = (
+    "Nothing was changed on this hub. Run the same command again when you have the passphrase."
+)
+LOADED = (
+    "The recovery stick is loaded. This hub now carries the old hub’s identity, so staff"
+    " devices and objects trust it without being set up again.\n"
+    "Next, restart the hub with: sudo reboot"
+)
+REPLACEMENT = "replacement-hub"
+
+
+def recovery_passphrase(
+    recovery: Path, ask: Callable[[str], str] = getpass, tries: int = 3,
+) -> str:
+    try:
+        recovery.stat()
+    except OSError:
+        raise SystemExit(
+            f"Couldn’t find the recovery file at {recovery}. Check that the recovery stick is"
+            " mounted and the path is typed exactly as in the guide."
+        ) from None
+    for _ in range(tries):
+        passphrase = ask("Recovery stick passphrase: ")
+        try:
+            identity_bundle.read(recovery, passphrase)
+        except (identity_bundle.BundleError, OSError):
+            print(WRONG_PASSPHRASE)
+            continue
+        return passphrase
+    raise SystemExit(GAVE_UP)
+
+
+def load_replacement(root: Path, config: Path, recovery: Path, passphrase: str) -> None:
+    if (root / "identity").exists():
+        clear_fresh_identity(root)
+    configure_hub(root, config, prepare_identity(root, recovery, passphrase))
+    transport = root / "transport"
+    write_text(transport / REPLACEMENT, "loaded from the recovery stick\n", mode=0o644)
+    write_text(transport / "certificate-stick", "kept from the old hub\n", mode=0o644)
+    write_text(transport / "first-boot-complete", _stamp(), mode=0o644)
+    (root / "identity" / RECOVERED).unlink(missing_ok=True)
+
+
+def _stamp() -> str:
+    return datetime.now(timezone.utc).isoformat() + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--recovery", type=Path)
     args = parser.parse_args()
-    completed = ROOT / "transport/first-boot-complete"
-    if completed.exists() and args.recovery is None:
+    if args.recovery is None:
+        completed = ROOT / "transport/first-boot-complete"
+        if completed.exists():
+            return
+        configure_hub(ROOT, CONFIG, prepare_identity(ROOT, None, ""))
+        write_text(completed, _stamp(), mode=0o644)
+        (ROOT / "identity" / RECOVERED).unlink(missing_ok=True)
         return
-    if args.recovery is not None and (ROOT / "identity").exists():
-        clear_fresh_identity(ROOT)
-    recovered = prepare_identity(
-        ROOT, args.recovery, getpass("Recovery stick passphrase: ") if args.recovery else "",
-    )
-    configure_hub(ROOT, CONFIG, recovered)
-    write_text(completed, datetime.now(timezone.utc).isoformat() + "\n", mode=0o644)
-    (ROOT / "identity" / RECOVERED).unlink(missing_ok=True)
+    passphrase = recovery_passphrase(args.recovery)
+    try:
+        load_replacement(ROOT, CONFIG, args.recovery, passphrase)
+    except identity_bundle.BundleError:
+        raise SystemExit(
+            "The recovery file on this stick is damaged. Try another copy of the recovery"
+            " stick, or contact your support provider."
+        ) from None
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
+    print(LOADED)
 
 
 if __name__ == "__main__":

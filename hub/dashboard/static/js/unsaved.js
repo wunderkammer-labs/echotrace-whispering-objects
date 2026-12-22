@@ -30,12 +30,19 @@ function pushGuard() {
   guardArmed = true;
 }
 
+let answer = null;
+
+function answered() {
+  if (question.open || !answer) return;
+  const { leave, stay } = answer;
+  answer = null;
+  if (question.returnValue === "confirm") discardThen(leave);
+  else stay();
+}
+
 function askThen(leave, stay = () => {}) {
   nameTheQuestion();
-  question.addEventListener("close", () => {
-    if (question.returnValue === "confirm") discardThen(leave);
-    else stay();
-  }, { once: true });
+  answer = { leave, stay };
   question.returnValue = "";
   const scrollbar = window.innerWidth - document.documentElement.clientWidth;
   document.body.style.setProperty("--scrollbar-width", `${scrollbar}px`);
@@ -59,6 +66,8 @@ async function discardThen(leave) {
 }
 
 if (form && question) {
+  question.addEventListener("close", answered);
+
   document.addEventListener("click", (event) => {
     const link = event.target.closest("a[href]");
     if (!link || link.closest("dialog") || samePage(link) || !dirty()) return;

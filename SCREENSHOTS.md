@@ -8,7 +8,7 @@ Every screenshot from the [README](README.md#screenshots), shown at full page wi
 
 <a href="docs/images/readme/log-in.png"><img src="docs/images/readme/log-in.png" alt="Log in page"></a>
 
-Staff sign in with their username and password.
+Staff log in with their username and password.
 
 ### Choose your password
 

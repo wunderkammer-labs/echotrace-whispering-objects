@@ -1,18 +1,16 @@
 import http.client
+import json
 import logging
 import os
-import shutil
 import time
 import zipfile
 from pathlib import Path
 from ssl import SSLContext
-from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from uuid import uuid4
 
 from hub import __version__
-from hub.services import archives, offline_runtime, releases
-from hub.services.generation import Generations
+from hub.services import archives, releases
 
 LOG = logging.getLogger(__name__)
 
@@ -59,38 +57,44 @@ def download(base: str, context: SSLContext, version: str, target: Path) -> None
         connection.close()
 
 
-def apply(root: Path, base: str, context: SSLContext) -> bool:
+RETRY_MS = 120_000
+MAX_RETRY_MS = 3_600_000
+PENDING = "release.zip"
+FAILURE = "last-failure.json"
+
+
+def update_directory(root: Path) -> Path:
+    return root / "node-update"
+
+
+def retry_after(root: Path, expected: str) -> int:
+    try:
+        failure = json.loads((update_directory(root) / FAILURE).read_text())
+        count = int(failure["count"]) if failure.get("version") == expected else 0
+    except (OSError, ValueError, KeyError, TypeError):
+        count = 0
+    delay: int = min(RETRY_MS * 2 ** min(count, 10), MAX_RETRY_MS)
+    return delay
+
+
+def request(root: Path, base: str, context: SSLContext) -> int:
     try:
         expected = advertised(base, context)
         if not expected:
-            return False
-        store = Generations(root)
-        with TemporaryDirectory(dir=root, prefix=".object-update-") as work:
-            archive = Path(work) / "release.zip"
-            download(base, context, expected, archive)
-
-            def prepare(old: Path, candidate: Path) -> None:
-                candidate.mkdir(mode=0o700)
-                package = candidate / "package"
-                with archive.open("rb") as stream:
-                    version = releases.verify(stream, package, current=__version__)
-                if version != expected:
-                    raise ValueError("The object release version changed.")
-                offline_runtime.prepare(package / "node", candidate / "runtime", "node", expected)
-                shutil.rmtree(package)
-
-            def check(candidate: Path) -> None:
-                offline_runtime.run_candidate(
-                    candidate / "runtime/bin/python", "node", expected, candidate, "check",
-                )
-
-            def trial(candidate: Path) -> None:
-                if advertised(base, context) != expected:
-                    raise ValueError("The exhibit must remain closed while updating an object.")
-                check(candidate)
-
-            store.activate(str(uuid4()), prepare, check, trial)
-        return True
+            return RETRY_MS
+        directory = update_directory(root)
+        pending = directory / PENDING
+        if pending.exists():
+            return RETRY_MS
+        delay = retry_after(root, expected)
+        directory.mkdir(mode=0o2770, exist_ok=True)
+        partial = directory / f".{uuid4()}.part"
+        try:
+            download(base, context, expected, partial)
+            os.replace(partial, pending)
+        finally:
+            partial.unlink(missing_ok=True)
+        return delay
     except (OSError, ValueError, http.client.HTTPException, zipfile.BadZipFile):
         LOG.warning("The object update was deferred. Existing software is still available.")
-        return False
+        return RETRY_MS

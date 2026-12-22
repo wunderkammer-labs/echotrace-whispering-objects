@@ -1,3 +1,8 @@
+function fileSize(bytes) {
+  if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))} KB`;
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
+}
+
 const dialog = document.querySelector("[data-picture-dialog]");
 
 if (dialog) {
@@ -78,7 +83,7 @@ if (dialog) {
     candidate = result.staged;
     busy = false;
     thumb.src = result.url;
-    show("ready", result.name, `${(result.size / 1_000_000).toFixed(1)} MB · Ready`);
+    show("ready", result.name, `${fileSize(result.size)} · Ready`);
   };
 
   const failed = (name, message) => {

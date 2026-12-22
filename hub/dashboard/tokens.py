@@ -152,7 +152,9 @@ def token_mark_lost() -> Response:
     number = request.form.get("number", "").strip()
     try:
         with mutation(g.db):
-            Tokens(g.db).mark_lost(number, str(uuid4()), routine_checks.staff_moment(g.db))
+            Tokens(g.db).mark_lost(
+                number, str(uuid4()), routine_checks.staff_moment(g.db), g.account["id"],
+            )
     except TokenError as refusal:
         return redirect_with_toast("/tokens", refusal.message, "error")
     return redirect_with_toast("/tokens", f"Token {number} marked lost.")
@@ -165,7 +167,9 @@ def token_retire() -> Response:
     number = request.form.get("number", "").strip()
     try:
         with mutation(g.db):
-            Tokens(g.db).retire(number, str(uuid4()), routine_checks.staff_moment(g.db))
+            Tokens(g.db).retire(
+                number, str(uuid4()), routine_checks.staff_moment(g.db), g.account["id"],
+            )
     except TokenError as refusal:
         return redirect_with_toast("/tokens", refusal.message, "error")
     return redirect_with_toast("/tokens", f"Token {number} retired.")
@@ -191,7 +195,7 @@ def token_register() -> Response | tuple[Response, int]:
         )
     try:
         with mutation(g.db):
-            Tokens(g.db).register(number, beacon, tag, staff_clock())
+            Tokens(g.db).register(number, beacon, tag, staff_clock(), g.account["id"])
     except TokenError as refusal:
         return jsonify({"ok": False, "field": refusal.code, "error": refusal.message}), 400
     response = jsonify({"ok": True})

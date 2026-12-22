@@ -1,3 +1,4 @@
+from hub.dashboard.dashboard_view import across
 from hub.services.issue_rows import Context, moment
 from hub.services.operation_snapshot import CloseSnapshot, HeardRank
 from hub.services.routine_actions import Closing, ObjectReadiness, Opening
@@ -28,7 +29,7 @@ def _join(names: list[str]) -> str:
 
 
 def object_checks(
-    row: ObjectReadiness, now: Moment, timezone: str,
+    row: ObjectReadiness, now: Moment, timezone: str, main_language: str = "",
 ) -> list[dict[str, object]]:
     context = Context(now.wall_ms, timezone, 0)
     checks: list[dict[str, object]] = []
@@ -41,6 +42,12 @@ def object_checks(
         checks.append({"label": "Responding", "ok": True, "text": ""})
     elif row.state == "Checking":
         checks.append({"label": "Responding", "ok": None, "text": ""})
+    elif row.fault is not None:
+        checks.append({
+            "label": "Responding", "ok": False,
+            "text": f"It is connected but {row.fault.problem}. {row.fault.check}"
+            " Then reconnect.",
+        })
     else:
         since = moment(row.seen_ms, context, "") if row.seen_ms is not None else ""
         lead = f"Not heard since {since}. " if since else ""
@@ -73,7 +80,8 @@ def object_checks(
             problem = f"{purpose} transcript is missing. Add it"
         checks.append({
             "label": f"{item.language} files", "ok": False,
-            "text": f"{problem} on the Story page, or unpublish {item.language}.",
+            "text": f"{problem} on the Story page"
+            + ("." if item.language == main_language else f", or unpublish {item.language}."),
         })
     return checks
 
@@ -88,10 +96,26 @@ def _missing_summary(view: Opening) -> str:
         if not languages:
             continue
         if len(languages) == 1:
-            phrases.append(f"{row.name} is missing a {languages[0]} file.")
+            phrases.append(f"{row.name} is missing a file in {languages[0]}.")
         else:
             phrases.append(f"{row.name} is missing files in {_join(languages)}.")
     return " ".join(phrases)
+
+
+def _missing_advice(languages: list[str], main: str) -> str:
+    others = [name for name in languages if name != main]
+    if len(languages) == 1:
+        name = languages[0]
+        body = f"{name} is published, so every object needs its {name} files."
+        fix = "Add the missing file on the Story page"
+    else:
+        body = f"{_join(languages)} are published, so every object needs their files."
+        fix = "Add the missing files on the Story page"
+    if not others:
+        return f"{body} {fix}."
+    if len(others) == len(languages) and len(languages) > 1:
+        return f"{body} {fix}, or unpublish one of them."
+    return f"{body} {fix}, or unpublish {_join(others)}."
 
 
 def _open_body(view: Opening, running: str) -> tuple[str, str]:
@@ -152,24 +176,21 @@ def open_copy(
     if not view.allowed:
         body = "Add a Mystery Object, a whispering object and a published main language on Story."
         if view.missing_languages:
-            languages = list(view.missing_languages)
-            if len(languages) == 1:
-                name = languages[0]
-                body = (
-                    f"{name} is published, so every object needs its {name} files."
-                    f" Add the missing file on the Story page, or unpublish {name}."
-                )
-            else:
-                body = (
-                    f"{_join(languages)} are published, so every object needs their files."
-                    " Add the missing files on the Story page, or unpublish one of them."
-                )
+            body = _missing_advice(list(view.missing_languages), view.main_language)
         return dict(summary=summary, title="Can’t open yet", body=body)
     if silent or unassigned:
         title, body = _open_body(view, running)
         return dict(summary=summary, title=title, body=body)
-    name = f"Open with all {total} objects" if ready == total else "Open the exhibit"
+    name = _open_with_every(total) if ready == total else "Open the exhibit"
     return dict(summary=summary, title=name, body=running)
+
+
+def _open_with_every(total: int) -> str:
+    if total == 1:
+        return "Open with its one object"
+    if total == 2:
+        return "Open with both objects"
+    return f"Open with {total} objects"
 
 
 def _counting(view: Closing) -> str:
@@ -193,7 +214,9 @@ def _counting(view: Closing) -> str:
 def _heard_phrase(snapshot: CloseSnapshot) -> str:
     today = snapshot.today
     if today.whispering_objects and today.heard_objects >= today.whispering_objects:
-        return f"Across all {today.whispering_objects} whispering objects"
+        return across(today.whispering_objects, "whispering object")
+    if today.heard_objects == 1:
+        return "At one whispering object"
     if today.heard_objects:
         return f"Across {today.heard_objects} whispering objects"
     return ""
@@ -229,10 +252,18 @@ def close_cards(
         "seen": seen,
         "lost": lost,
         "most": _rank(snapshot.most_heard, snapshot.journeys_hearing_or_started_today),
-        "least": _rank(snapshot.least_heard, snapshot.journeys_hearing_or_started_today),
+        "least": least_heard(
+            snapshot.most_heard, snapshot.least_heard, snapshot.journeys_hearing_or_started_today,
+        ),
         "raised": snapshot.issues_raised,
         "resolved": snapshot.issues_resolved,
     }
+
+
+def least_heard(most: HeardRank, least: HeardRank, total: int) -> str | None:
+    if most.names and least.names == most.names:
+        return None
+    return _rank(least, total)
 
 
 def _rank(rank: HeardRank, total: int) -> str:

@@ -494,7 +494,7 @@ def object_add_content_transcript_save(role: str) -> Response:
     if upload is not None and upload.filename:
         raw = upload.stream.read(content.TRANSCRIPT_SIZE_LIMIT + 1)
         if len(raw) > content.TRANSCRIPT_SIZE_LIMIT:
-            return jsonify({"error": "That transcript is larger than 1 MiB."})
+            return jsonify({"error": "That transcript is larger than 1 MB."})
         try:
             text = raw.decode("utf-8-sig")
         except UnicodeDecodeError:
@@ -508,7 +508,7 @@ def object_add_content_transcript_save(role: str) -> Response:
     if not text.strip():
         return jsonify({"error": "Write the transcript before saving."})
     if len(text.encode("utf-8")) > content.TRANSCRIPT_SIZE_LIMIT:
-        return jsonify({"error": "That transcript is larger than 1 MiB."})
+        return jsonify({"error": "That transcript is larger than 1 MB."})
     form_key = _add_content_form_key(role, purpose, "transcript", language_id)
     staged_id = staging.stage_asset(
         g.db,
@@ -734,7 +734,7 @@ def object_test_status(object_id: str) -> Response:
     if intent is None:
         abort(404)
     return jsonify(staff_tests.report(
-        g.db, test_id, record["name"], record["role"], intent=intent,
+        g.db, test_id, record["name"], record["role"], intent=intent, object_id=object_id,
     ))
 
 
@@ -1101,7 +1101,7 @@ def object_content_transcript_save(object_id: str) -> Response:
     if upload is not None and upload.filename:
         raw = upload.stream.read(content.TRANSCRIPT_SIZE_LIMIT + 1)
         if len(raw) > content.TRANSCRIPT_SIZE_LIMIT:
-            return jsonify({"error": "That transcript is larger than 1 MiB."})
+            return jsonify({"error": "That transcript is larger than 1 MB."})
         try:
             text = raw.decode("utf-8-sig")
         except UnicodeDecodeError:

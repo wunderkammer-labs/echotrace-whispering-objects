@@ -7,6 +7,7 @@ from hub.db.store import mutation
 from hub.services import gallery_presence, routine_checks
 from hub.services.diagnostics import signal_issue
 from hub.services.exhibit import Exhibit, available_asset, published_files, ready_to_open
+from hub.services.node_faults import FaultWords, fault_words
 from hub.services.time import Moment
 from hub.services.visits import installation, previous_operation
 
@@ -32,6 +33,7 @@ class ObjectReadiness:
     settings_ok: bool | None
     seen_ms: int | None
     files: list[RequiredFile]
+    fault: FaultWords | None = None
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,7 @@ class Opening:
     allowed: bool
     anyway: bool
     missing_languages: tuple[str, ...]
+    main_language: str = ""
 
 
 def opening(
@@ -60,7 +63,7 @@ def opening(
     objects = routine_checks.exhibit_objects(db, story)
     checks = {} if batch is None else {
         row["object_id"]: row for row in db.execute(
-            "SELECT r.object_id,s.settings_epoch,c.state,c.scope,s.connection,s.seen_ms"
+            "SELECT r.object_id,s.settings_epoch,c.state,c.scope,s.connection,s.seen_ms,s.fault"
             " FROM routine_object r LEFT JOIN object_check c ON c.id=r.check_id"
             " LEFT JOIN node_state s ON s.node_id=r.node_id AND s.hub_boot=?"
             " WHERE r.batch_id=?", (batch["boot"], batch["id"]),
@@ -75,28 +78,37 @@ def opening(
         check = checks.get(row["id"])
         settings_ok = None
         seen_ms = None
+        fault = None
         if row["node_id"] is not None and check is not None:
             seen_ms = check["seen_ms"]
+            fault = fault_words(check["fault"], row["role"])
             if check["settings_epoch"] is not None:
                 settings_ok = check["settings_epoch"] == current["settings_epoch"]
         rows.append(ObjectReadiness(
             row["id"], row["name"], row["location"],
-            _object_state(row, check, complete, current["settings_epoch"]),
-            settings_ok, seen_ms, files.get(row["id"], []),
+            _object_state(row, check, complete, current["settings_epoch"], fault),
+            settings_ok, seen_ms, files.get(row["id"], []), fault,
         ))
     anyway = any(row.state in ("Unassigned", "Not responding") for row in rows)
+    main = db.execute(
+        "SELECT l.name FROM story s JOIN language l ON l.id=s.main_language_id WHERE s.id=?",
+        (story,),
+    ).fetchone()
     return Opening(
         complete, rows, bool(complete and story and not missing and ready_to_open(db, story)),
-        anyway, missing,
+        anyway, missing, main["name"] if main else "",
     )
 
 
 def _object_state(
     obj: sqlite3.Row, check: sqlite3.Row | None, complete: bool, settings_epoch: int,
+    fault: FaultWords | None = None,
 ) -> str:
     if obj["node_id"] is None:
         return "Unassigned"
     if check is not None and check["state"] == "ready" and check["scope"] == check["connection"]:
+        if fault is not None:
+            return "Not responding"
         return "Ready" if check["settings_epoch"] == settings_epoch else "Older settings"
     return "Not responding" if complete else "Checking"
 

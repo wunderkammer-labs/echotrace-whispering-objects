@@ -39,9 +39,13 @@ def signal_issue(
             ).fetchone() else None
             log_device(
                 db, subject, "Error" if level == "fix_now" else "Warning",
-                "issue_raised", f"{kind} ({key})", now, node_id=node,
+                "issue_raised", f"{kind} ({_issue_subject(db, key, object_id)})", now,
+                node_id=node,
             )
     if not active and prior is not None:
+        recorded = db.execute(
+            "SELECT object_id FROM issue_fact WHERE id=?", (prior[0],),
+        ).fetchone()
         db.execute("UPDATE issue_fact SET resolved_ms=? WHERE id=?", (now.wall_ms, prior[0]))
         db.execute("DELETE FROM active_issue WHERE key=?", (key,))
         if key != "device_log_limit":
@@ -49,9 +53,32 @@ def signal_issue(
                 "SELECT 1 FROM node WHERE id=?", (subject,)
             ).fetchone() else None
             log_device(
-                db, subject, "Information", "issue_resolved", f"{kind} ({key})", now,
+                db, subject, "Information", "issue_resolved",
+                f"{kind} ({_issue_subject(db, key, recorded[0] if recorded else None)})", now,
                 node_id=node,
             )
+
+
+def _issue_subject(db: sqlite3.Connection, key: str, object_id: str | None) -> str:
+    _, _, suffix = key.partition("/")
+    named = db.execute(
+        "SELECT name FROM object WHERE id=?", (object_id or suffix,),
+    ).fetchone()
+    if named is not None:
+        return str(named[0])
+    token = db.execute("SELECT number FROM token WHERE id=?", (suffix,)).fetchone()
+    if token is not None:
+        return f"Token {token[0]}"
+    return key
+
+
+def resolve_object_issues(db: sqlite3.Connection, object_id: str, now: Moment) -> None:
+    for key, subject, kind, level in db.execute(
+        "SELECT a.key,f.subject,f.kind,f.level FROM active_issue a"
+        " JOIN issue_fact f ON f.id=a.fact_id WHERE f.object_id=?",
+        (object_id,),
+    ).fetchall():
+        signal_issue(db, key, subject, kind, level, False, now, object_id)
 
 
 GRACE_MS = 120_000
@@ -117,7 +144,8 @@ class Diagnostics:
             )
             rows = self.db.execute(
                 """
-                SELECT o.id AS object_id,o.role AS role,a.node_id,s.settings_epoch,s.release,
+                SELECT o.id AS object_id,o.name AS name,o.role AS role,a.node_id,
+                       s.settings_epoch,s.release,
                        n.expected_release,s.seen_mono_ms
                 FROM object o LEFT JOIN object_node a ON a.object_id=o.id
                 LEFT JOIN node n ON n.id=a.node_id
@@ -139,13 +167,29 @@ class Diagnostics:
                     if previous is True and not online:
                         log_device(
                             self.db, node, "Warning", "node_contact_lost",
-                            f"object {obj} stopped reporting", now, node_id=node,
+                            f"{row['name']} stopped reporting", now, node_id=node,
                         )
                     elif previous is False and online:
                         log_device(
                             self.db, node, "Information", "node_contact_restored",
-                            f"object {obj} is reporting again", now, node_id=node,
+                            f"{row['name']} is reporting again", now, node_id=node,
                         )
+                unassigned = node is None
+                silent = not unassigned and (
+                    not self.registry.ready(node, now.mono_ms, require_settings=False)
+                    or self.unanswered_readiness(obj, node)
+                )
+                shown_silent = silent and (settled or self.active(f"silent/{obj}"))
+                signal_issue(
+                    self.db,
+                    f"silent/{obj}",
+                    "object",
+                    "not_responding",
+                    "fix_now",
+                    shown_silent,
+                    now,
+                    obj,
+                )
                 behind = row["settings_epoch"] not in (None, state["settings_epoch"])
                 stale = self.held(f"settings/{obj}", behind, now) or (
                     behind and self.active(f"settings/{obj}")
@@ -156,22 +200,7 @@ class Diagnostics:
                     "object",
                     "old_settings",
                     "check_today",
-                    stale,
-                    now,
-                    obj,
-                )
-                unassigned = node is None
-                silent = not unassigned and (
-                    not self.registry.ready(node, now.mono_ms, require_settings=False)
-                    or self.unanswered_readiness(obj, node)
-                )
-                signal_issue(
-                    self.db,
-                    f"silent/{obj}",
-                    "object",
-                    "not_responding",
-                    "fix_now",
-                    silent and (settled or self.active(f"silent/{obj}")),
+                    stale and not shown_silent,
                     now,
                     obj,
                 )

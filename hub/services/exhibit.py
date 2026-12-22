@@ -83,6 +83,17 @@ def _gaps(
     return db.execute(sql + " ORDER BY o.position,r.purpose,l.id", params).fetchall()
 
 
+def first_gap(db: sqlite3.Connection, story: str, object_id: str) -> sqlite3.Row | None:
+    for row in _gaps(db, story):
+        if row["object_id"] == object_id:
+            found: sqlite3.Row | None = db.execute(
+                "SELECT name AS language,? AS purpose,? AS has_audio FROM language WHERE id=?",
+                (row["purpose"], row["has_audio"], row["language_id"]),
+            ).fetchone()
+            return found
+    return None
+
+
 def incomplete_objects(
     db: sqlite3.Connection, story: str, language_id: str | None = None
 ) -> set[str]:

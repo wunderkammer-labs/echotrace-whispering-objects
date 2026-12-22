@@ -41,7 +41,7 @@
 <div class="routine-report-block">
 <h3 class="type-interface-heading-2">Objects</h3>
 <p class="type-interface-body">Which whispers reached the most journeys today.</p>
-<dl class="type-interface-body"><div><dt>Most heard</dt><dd>{{ most }}</dd></div><div><dt>Least heard</dt><dd>{{ least }}</dd></div></dl>
+<dl class="type-interface-body">{% if least is none %}<div><dt>Heard</dt><dd>{{ most }}</dd></div>{% else %}<div><dt>Most heard</dt><dd>{{ most }}</dd></div><div><dt>Least heard</dt><dd>{{ least }}</dd></div>{% endif %}</dl>
 </div>
 <div class="routine-report-block">
 <h3 class="type-interface-heading-2">Issues</h3>

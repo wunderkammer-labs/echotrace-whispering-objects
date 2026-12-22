@@ -178,11 +178,7 @@ def _content(params: MultiDict[str, str]) -> dict[str, Any]:
         "charts": view.charts(overall, window) if overall.journeys else None,
         "object_table": objects, "journey_table": journeys,
         "split": overall.mystery_split(), "ended": len(overall.ended()),
-        "outages": sorted(
-            ({"name": row["name"], "outage": minutes} for row in overall.objects
-             if (minutes := overall.outage_minutes(row["id"]))),
-            key=lambda row: row["outage"], reverse=True,
-        ),
+        "outages": overall.outage_list(),
         "issue_count": len(overall.issues), "date_label": view.date_label,
     }
 
@@ -229,9 +225,25 @@ def issue_history() -> str:
     return render_template(
         "staff/report_issues.html", active="reports", columns=ISSUE_COLUMNS, order=order,
         reverse=reverse, table=_page(ordered, request.args.get("page", 1, type=int) or 1),
-        dates=view.dates_label(window.first, window.last),
-        unresolved=sum(issue["resolved_ms"] is None for issue in issues),
+        summary=issue_history_summary(
+            len(issues),
+            sum(issue["resolved_ms"] is None for issue in issues),
+            view.dates_label(window.first, window.last),
+        ),
     )
+
+
+def issue_history_summary(total: int, unresolved: int, dates: str) -> str:
+    if not total:
+        return f"No issues raised from {dates}."
+    raised = f"{total} {'issue' if total == 1 else 'issues'} raised from {dates}."
+    if unresolved:
+        return f"{raised} {unresolved} still open."
+    if total == 1:
+        return f"{raised} It is resolved."
+    if total == 2:
+        return f"{raised} Both are resolved."
+    return f"{raised} All {total} are resolved."
 
 
 def _issue_row(issue: dict[str, Any], zone: str) -> dict[str, Any]:
@@ -294,7 +306,7 @@ def export_report(kind: str) -> tuple[Response, int]:
         settings = installation(g.db)
         job = report_downloads.Download(
             g.generation_root, story["id"], g.account["digest"], kind,
-            window, settings["paper"].lower(), settings["logo_digest"],
+            window, (settings["paper"] or "Letter").lower(), settings["logo_digest"],
             g.staff_wall_ms, story["name"],
         )
         saved = {

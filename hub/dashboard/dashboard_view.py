@@ -11,7 +11,10 @@ def cards(
 ) -> list[tuple[str, str, str]]:
     closed = not opened and bool(closed_since)
     weekday = datetime.fromtimestamp(now.wall_ms / 1000, ZoneInfo(timezone)).strftime("%A")
-    tokens = f"{today.tokens_at_desk} of {today.registered_tokens} at the desk."
+    tokens = (
+        f"{today.tokens_at_desk} of {today.registered_tokens} at the desk."
+        if today.registered_tokens else "No tokens registered yet."
+    )
     if closed:
         tokens = "Checked in or marked lost at close"
     whispers = _whispers(today, opened_since, opened, closed, weekday)
@@ -32,11 +35,19 @@ def cards(
     ]
 
 
+def across(count: int, noun: str) -> str:
+    if count == 1:
+        return f"At its one {noun}"
+    if count == 2:
+        return f"Across both {noun}s"
+    return f"Across all {count} {noun}s"
+
+
 def _whispers(today: Today, opened_since: str, opened: bool, closed: bool, weekday: str) -> str:
     if closed:
         return f"{weekday}, final"
     if opened and today.whispering_objects and today.heard_objects >= today.whispering_objects:
-        return f"Across all {today.objects} objects"
+        return across(today.whispering_objects, "object")
     if opened and opened_since:
         return f"Since opening at {opened_since}"
     return ""

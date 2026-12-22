@@ -14,7 +14,7 @@
 
 {% macro paging(table, prefix) -%}
 <div class="report-paging">
-<span>{% if table.total == 1 %}Showing 1 of 1{% elif table.total %}Showing {{ table.start }}–{{ table.end }} of {{ table.total }}{% else %}Showing 0 of 0{% endif %}</span>
+<span>{% if table.total == 1 %}Showing 1 of 1{% elif table.total %}Showing {{ table.start }}–{{ table.end }} of {{ table.total }}{% endif %}</span>
 <div class="report-controls">
 {{ button("Previous", "secondary", disabled=table.page == 1, attrs={"data-param": prefix ~ "-page", "data-value": table.page - 1}) }}
 {{ button("Next", "secondary", disabled=table.end >= table.total, attrs={"data-param": prefix ~ "-page", "data-value": table.page + 1}) }}

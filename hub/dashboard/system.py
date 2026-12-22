@@ -46,6 +46,7 @@ from hub.services import (
     object_join,
     pictures,
     recovery_media,
+    releases,
     restore_queue,
     system_clock,
     system_settings,
@@ -68,6 +69,7 @@ from hub.services.visits import installation, previous_operation, remember_opera
 
 system_bp = Blueprint("staff_system", __name__)
 ACCOUNT_FIELDS = ("full_name", "email", "role", "password")
+UPLOAD_FAILED_MESSAGE = "The upload didn’t finish. Nothing was changed. Upload the file again."
 
 
 def _login_day(wall_ms: int, now_ms: int, timezone: str) -> tuple[str, str]:
@@ -130,7 +132,10 @@ def _staff_accounts(db: sqlite3.Connection, you: str) -> list[dict[str, object]]
 
 def _backup_display(db: sqlite3.Connection, local: datetime) -> tuple[str, str]:
     last = db.execute(
-        "SELECT max(occurred_ms) FROM activity_log WHERE kind='backup_downloaded'"
+        "SELECT max(made) FROM ("
+        " SELECT occurred_ms AS made FROM activity_log WHERE kind='backup_downloaded'"
+        " UNION ALL SELECT json_extract(details,'$.backup_made_ms') FROM activity_log"
+        " WHERE kind='backup_restored')"
     ).fetchone()[0]
     if last is None:
         return (
@@ -371,7 +376,7 @@ def render_system(
         "staff/system.html", active="system", staff_accounts=listed, hub=hub,
         date_time=f"{date} · {clock}",
         time_zone_label=system_settings.time_zone_label(hub["timezone"]),
-        time_zone_labels={zone: system_settings.time_zone_label(zone) for zone in zones},
+        time_zone_groups=system_settings.time_zone_options(zones, hub["timezone"]),
         hub_address=cards_service.HUB_ADDRESS, storage=storage, distances=distances,
         defaults=defaults, editing=editing, setting_error=setting_error,
         backup_date=backup_date, backup_helper=backup_helper, restore_facts=restore_facts,
@@ -433,7 +438,7 @@ def save_system_setting(field: str) -> Response | tuple[str, int]:
     try:
         if field == "confirm-clock":
             system_settings.confirm_clock(g.db, g.account["id"], staff_clock())
-            return redirect(destination)
+            return redirect_with_toast(destination, "Date and time confirmed.")
         if field == "date-time":
             system_clock.request(request.form, g.account["id"])
             return redirect_with_toast(destination, "Date and time saved.")
@@ -659,6 +664,32 @@ def _update_ticket() -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(_session_value(), salt="echotrace-update")
 
 
+RELEASES_PAGE = "the echotrace releases page on GitHub"
+
+
+def update_refusal(filename: str, error: BaseException) -> str:
+    unchanged = "Nothing was changed."
+    if isinstance(error, releases.NotNewer):
+        which = "the version already on the hub" if error.same else (
+            "which is older than the version on the hub"
+        )
+        return f"{filename} is version {error.version}, {which}. {unchanged}"
+    if isinstance(error, (zipfile.BadZipFile, releases.NotAnUpdate)):
+        return (
+            f"{filename} isn’t an echotrace update file. Download the update file (its name"
+            f" starts with echotrace- and ends in .zip) from {RELEASES_PAGE}. {unchanged}"
+        )
+    if isinstance(error, releases.Untrusted):
+        return (
+            f"{filename} isn’t signed by echotrace, so the hub won’t install it. Download it"
+            f" again from {RELEASES_PAGE}. {unchanged}"
+        )
+    return (
+        f"{filename} is damaged or incomplete. Download it again from {RELEASES_PAGE}."
+        f" {unchanged}"
+    )
+
+
 @system_bp.post("/system/update/upload")
 def upload_software_update() -> str | tuple[str, int]:
     if installation(g.db)["is_open"]:
@@ -672,10 +703,7 @@ def upload_software_update() -> str | tuple[str, int]:
             _state_root(), upload.stream, filename,
         )
     except (OSError, ValueError, zipfile.BadZipFile) as error:
-        detail = (
-            str(error) if isinstance(error, ValueError) else "The release could not be read."
-        )
-        return render_system("update", f"{filename} · {detail}"), 400
+        return render_system("update", update_refusal(filename, error)), 400
     facts = {
         "version": version, "filename": filename,
         "ticket": _update_ticket().dumps([identifier, version, digest]),
@@ -738,7 +766,9 @@ def restore_inspect() -> Response | str:
     try:
         if upload is None:
             raise RestoreRefused("incomplete")
-        identifier, facts = restore_queue.stage(_state_root(), upload.stream)
+        identifier, facts = restore_queue.stage(
+            _state_root(), upload.stream, None if setup else installation(g.db)["timezone"],
+        )
         facts["ticket"] = _restore_ticket().dumps(identifier)
     except RestoreRefused as refused:
         message = refused_message(refused.reason, refused.backup_version)
@@ -749,6 +779,16 @@ def restore_inspect() -> Response | str:
     if setup:
         return _setup_response(restore_error=message)
     return render_system("restore", message)
+
+
+@system_bp.get("/system/upload-failed")
+def system_upload_failed() -> Response:
+    return redirect_with_toast("/system#hub-settings", UPLOAD_FAILED_MESSAGE, "error")
+
+
+@system_bp.get("/setup/upload-failed")
+def setup_upload_failed() -> Response:
+    return _setup_response(restore_error=UPLOAD_FAILED_MESSAGE)
 
 
 @system_bp.post("/system/restore/confirm")

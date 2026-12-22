@@ -3,7 +3,7 @@ import sqlite3
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from hub.db.store import mutation
 from hub.local_control import read_packet, write_packet
@@ -15,6 +15,7 @@ from hub.services.visits import installation
 from shared.recover import MAX_UTC_MS, MIN_UTC_MS
 
 SOCKET = Path("/run/echotrace-core/system-clock.sock")
+LOCALTIME = Path("/etc/localtime")
 CLOCK_FIELDS = frozenset({"timezone", "date", "time", "browser_ms"})
 
 
@@ -45,6 +46,25 @@ def change(
             "old_time_ms": now.wall_ms, "new_time_ms": value,
             "old_zone": state["timezone"], "new_zone": zone_name,
         }, actor)
+
+
+def system_zone(localtime: Path | None = None) -> str:
+    try:
+        target = str((localtime or LOCALTIME).readlink())
+    except OSError:
+        return ""
+    _, marker, name = target.partition("zoneinfo/")
+    if not marker or name not in available_timezones():
+        return ""
+    return name
+
+
+def adopt_system_zone(db: sqlite3.Connection, localtime: Path | None = None) -> None:
+    zone_name = system_zone(localtime)
+    if zone_name:
+        db.execute(
+            "UPDATE installation SET timezone=? WHERE id=1 AND timezone='UTC'", (zone_name,),
+        )
 
 
 def _timestamp(data: Mapping[str, object], zone: ZoneInfo) -> int:
@@ -90,7 +110,9 @@ def request(data: Mapping[str, str], actor: str) -> None:
                 write_packet(stream, {"actor": actor, "settings": payload})
                 response = read_packet(stream)
     except (OSError, ValueError) as error:
-        raise ValueError("The hub could not change its clock. Try again.") from error
+        raise ValueError(
+            "The hub couldn’t change its clock. Try again, or restart the hub."
+        ) from error
     if response.get("ok") is not True:
         message = response.get("error", "")
         raise ValueError(message if isinstance(message, str) and message else "The hub refused.")

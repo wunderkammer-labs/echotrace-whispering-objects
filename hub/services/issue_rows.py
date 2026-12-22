@@ -5,7 +5,9 @@ from pathlib import Path
 
 from hub.services import cards as cards_service
 from hub.services import update_check
+from hub.services.exhibit import first_gap
 from hub.services.issues import Issue
+from hub.services.node_faults import fault_words
 from hub.services.time import local_moment
 from hub.services.visits import installation
 
@@ -71,9 +73,15 @@ def _object_link(issue: Issue) -> Action:
     return Action(f"Open {issue.object_name}", f"/story/objects/{issue.object_id}")
 
 
+MISSED = {
+    False: "visitors near it hear nothing until this is fixed.",
+    True: "visitors who place a token hear nothing until this is fixed.",
+}
+
+
 def _silent(db: sqlite3.Connection, issue: Issue, context: Context) -> IssueRow:
     row = db.execute(
-        "SELECT a.node_id,s.seen_ms,o.role FROM object_node a"
+        "SELECT a.node_id,s.seen_ms,s.fault,o.role FROM object_node a"
         " JOIN object o ON o.id=a.object_id"
         " LEFT JOIN node_state s ON s.node_id=a.node_id WHERE a.object_id=?",
         (issue.object_id,),
@@ -86,10 +94,19 @@ def _silent(db: sqlite3.Connection, issue: Issue, context: Context) -> IssueRow:
             " Choose a node for it under Node.",
             (_object_link(issue),),
         )
+    fault = fault_words(row["fault"], row["role"])
+    if fault is not None:
+        return _row(
+            issue,
+            f"{issue.object_name} {fault.problem}.",
+            f"It is connected, but {MISSED[row['role'] == 'mystery']} {fault.check}"
+            " Then reconnect.",
+            (RECONNECT, _object_link(issue)),
+        )
     if row["role"] == "mystery":
         return _row(
             issue,
-            "Not responding",
+            f"{issue.object_name} is not responding.",
             "Visitors who place a token hear nothing, not even a prompt."
             f" Check that {row['node_id']} is switched on and connected.",
             (RECONNECT, _object_link(issue)),
@@ -156,6 +173,31 @@ def _card_names(cards: list[cards_service.Card]) -> str:
     return ", ".join(names[:-1]) + " and " + names[-1]
 
 
+GAP_PARTS = {
+    "whisper": "whisper",
+    "prompt": "prompt",
+    "conclusion": "conclusion",
+    "general": "general prompt",
+}
+
+
+def _missing_detail(db: sqlite3.Connection, issue: Issue) -> str:
+    story = installation(db)["story_id"]
+    gap = first_gap(db, story, issue.object_id) if story and issue.object_id else None
+    if gap is None:
+        return ""
+    language, part = gap["language"], GAP_PARTS.get(gap["purpose"], "whisper")
+    if not gap["has_audio"]:
+        return (
+            f"Its {language} {part} has no audio, so {language}-speaking visitors hear"
+            " nothing there. Add the file on its page."
+        )
+    return (
+        f"Its {language} {part} has no transcript, so {language}-speaking visitors have"
+        " nothing to read along with there. Add the file on its page."
+    )
+
+
 def _row(
     issue: Issue, title: str, body: str, actions: tuple[Action, ...], action_note: str = "",
 ) -> IssueRow:
@@ -185,7 +227,8 @@ def describe(db: sqlite3.Connection, issue: Issue, context: Context) -> IssueRow
     if issue.kind == "battery_low":
         return _battery(issue)
     if issue.kind == "missing_content":
-        return _row(issue, f"{name} is missing a file.", "", (Action("Open Story", "/story"),))
+        return _row(issue, f"{name} is missing a file.", _missing_detail(db, issue),
+                    (_object_link(issue),))
     if issue.kind == "old_settings":
         return _row(
             issue,
@@ -197,7 +240,8 @@ def describe(db: sqlite3.Connection, issue: Issue, context: Context) -> IssueRow
         return _row(
             issue,
             f"{name} is on older software.",
-            "It missed the last update. It still plays. Update it from System.",
+            "It missed the last update. It still plays. Leave it switched on while the exhibit is"
+            " closed. It tries again by itself.",
             () if context.is_staff else system,
             "Ask an administrator" if context.is_staff else "",
         )
@@ -250,7 +294,7 @@ def describe(db: sqlite3.Connection, issue: Issue, context: Context) -> IssueRow
     if issue.kind == "clock_unconfirmed":
         return _row(
             issue,
-            "Check the hub’s date and time",
+            "Check the hub’s date and time.",
             "The hub can’t confirm its clock, so times in Reports may be wrong.",
             hub_settings,
             settings_note,
@@ -315,6 +359,8 @@ def summary_counts(issues: int, reminders: int) -> str:
 
 
 def all_clear(object_count: int, is_open: bool = True) -> str:
+    if not object_count:
+        return ""
     if not is_open:
         if object_count == 1:
             return "Its one object is still checking in overnight."

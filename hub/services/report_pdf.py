@@ -54,6 +54,8 @@ def _range_dates(projection: Projection) -> str:
         return "Never opened"
     first = local_moment(projection.from_ms, projection.timezone)
     last = local_moment(projection.to_ms, projection.timezone)
+    if first.date() == last.date():
+        return f"{MONTHS[first.month - 1]} {first.day}, {first.year}"
     if (first.year, first.month) == (last.year, last.month):
         return f"{MONTHS[first.month - 1]} {first.day} to {last.day}, {first.year}"
     if first.year == last.year:
@@ -74,6 +76,8 @@ def _pct(part: int, total: int) -> str:
 
 
 def _duration(minutes: float) -> str:
+    if minutes < 60:
+        return f"{minutes:g} min"
     whole = int(minutes)
     hours, rest = divmod(whole, 60)
     if hours and rest:
@@ -174,10 +178,12 @@ def summary_text(projection: Projection, aggregate: Aggregate) -> str:
             if ended else "no journeys have ended yet"
         )
     ]
+    several_days = len(daily_stack(projection)) > 1
     sentences[-1] += (
-        ", about the same each day." if completion_by_day_stable(projection) else "."
+        ", about the same each day."
+        if several_days and completion_by_day_stable(projection) else "."
     )
-    busiest = busiest_day(projection)
+    busiest = busiest_day(projection) if several_days else ""
     if busiest:
         sentences.append(f"{busiest} was the busiest day.")
     reasons = {
@@ -277,7 +283,8 @@ h1 {
 .headline-stats div strong { font-size: 21pt; }
 .headline-stats div span { display: block; }
 h2 { font-size: 11pt; margin: 12pt 0 2pt; }
-.object-section { break-before: page; }
+.object-section + .object-section { break-before: page; }
+.object-section > :is(h2, .note) { break-after: avoid; }
 .object-section td { font: 8.5pt/1.16 "Libre Franklin"__FALLBACKS__; padding-block: 2pt; }
 .object-section :is(th, td):not(:first-child) { text-align: right; }
 .note { font-size: 8.5pt; color: #5a5a5a; margin-bottom: 6pt; }
@@ -404,8 +411,8 @@ $more_issues
   <p>Finished = a journey that reached the conclusion at the Mystery Object.</p>
   <p>Overlooked = fewer than half of journeys heard it, stopped to listen when near it,
   or listened through when it started; judged once 20+ journeys came near.</p>
-  <p>Often a wait = more than half of its playbacks, a visitor arrived nearby through
-  or waited for it to start again.</p>
+  <p>Often a wait = more than half of its playbacks had a visitor arrive partway through,
+  or wait for it to start again.</p>
   <p>Had problems = at least one Fix now issue while the exhibit was open.</p>
   <p>Median journey uses the time from check-out to the conclusion or the end of the visit.
   Typical listening time uses the first whisper and the first conclusion for finished visits.
@@ -482,6 +489,16 @@ def _segment_share(count: int, total: int) -> float:
     return count * 100.0 / total if total else 0.0
 
 
+def _whole_scope(count: int) -> str:
+    if count == 0:
+        return "No whispering objects."
+    if count == 1:
+        return "The one whispering object, all languages."
+    if count == 2:
+        return "Both whispering objects, all languages, in story order."
+    return f"All {count} whispering objects, all languages, in story order."
+
+
 def _object_row(row: dict[str, Any], total: int) -> str:
     def cell(value: str, figure: str) -> str:
         if figure and row["overlooked"] == figure:
@@ -517,7 +534,7 @@ def _object_sections(aggregate: Aggregate) -> str:
         scope = (
             f"Objects {position + 1} to {stop} of {count}."
             if position
-            else f"All {count} whispering objects, all languages, in story order."
+            else _whole_scope(count)
         )
         body = "\n".join(_object_row(row, aggregate.total) for row in aggregate.rows[position:stop])
         sections.append(
@@ -695,8 +712,7 @@ def render(
         more_issues=_remaining_issues(issues[8:], period),
         reliability_rows="\n".join(
             f"<tr><td>{html.escape(row['name'])}</td><td>{_duration(row['outage'])}</td></tr>"
-            for row in aggregate.rows
-            if row["outage"] > 0
+            for row in projection.outage_list()
         )
         + "<tr><td>Every other object</td><td>None</td></tr>",
         journey_scope=html.escape(selection.journeys_scope + ".") if selection else "",

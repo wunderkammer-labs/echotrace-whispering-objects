@@ -45,12 +45,15 @@ if (page) {
     const length = [...heading.value].length;
     const over = length - limit;
     const empty = !heading.value.trim();
+    const missing = heading.dataset.vcDefaultMissing;
     counterText.textContent =
       over > 0
         ? `${over} characters too many. Shorten the heading to save or print this card.`
-        : `${length} of ${limit} characters. ${
-            heading.value === defaultText ? defaultNote : "This card’s own heading."
-          }`;
+        : missing && !length
+          ? missing
+          : `${length} of ${limit} characters. ${
+              heading.value === defaultText ? defaultNote : "This card’s own heading."
+            }`;
     counterIcon.toggleAttribute("hidden", over <= 0);
     heading.closest(".field").classList.toggle("field-error", over > 0);
     heading.setAttribute("aria-invalid", over > 0 ? "true" : "false");
@@ -89,12 +92,48 @@ if (page) {
   }
 
   const copy = document.querySelector("[data-vc-language-copy]");
+  const showFieldError = (input, message) => {
+    const helper = document.getElementById(`${input.id}-helper`);
+    input.closest(".field").classList.toggle("field-error", Boolean(message));
+    input.setAttribute("aria-invalid", message ? "true" : "false");
+    if (!helper) return;
+    if (!helper.dataset.hint) helper.dataset.hint = helper.textContent;
+    helper.replaceChildren(
+      ...(message ? [counterIcon.cloneNode(true), message] : [helper.dataset.hint]),
+    );
+    helper.querySelector(".field-helper-icon")?.removeAttribute("hidden");
+  };
+  const countCopyHeading = (input) => {
+    const length = [...input.value].length;
+    const copyLimit = Number(input.dataset.vcCopyLimit);
+    const helper = document.getElementById(`${input.id}-helper`);
+    if (length > copyLimit) {
+      showFieldError(input, `${length - copyLimit} characters too many. Use up to ${copyLimit}.`);
+    } else {
+      showFieldError(input, "");
+      helper.textContent = `${length} of ${copyLimit} characters.`;
+    }
+  };
+  copy?.querySelectorAll("[data-vc-copy-limit]").forEach((input) => {
+    input.addEventListener("input", () => countCopyHeading(input));
+  });
+  copy?.querySelectorAll("input:not([type=hidden]):not([data-vc-copy-limit])").forEach((input) => {
+    input.addEventListener("input", () => showFieldError(input, ""));
+  });
   copy?.addEventListener("submit", (event) => {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(copy));
     post("/visitor-cards/language-copy", { ...fields, version: page.dataset.settingsVersion })
       .then(() => window.location.reload())
-      .catch((body) => toast(body.error || "The card text could not be saved.", "error"));
+      .catch((body) => {
+        const input = body.field && copy.querySelector(`[name="${body.field}"]`);
+        if (input) {
+          showFieldError(input, body.error);
+          input.focus();
+        } else {
+          toast(body.error || "The card text could not be saved.", "error");
+        }
+      });
   });
 
   page.addEventListener("click", (event) => {

@@ -2,6 +2,8 @@ from pathlib import Path
 
 from hub.trust import Certificate
 
+UPLOAD_ERRORS = "413 500 502 503 504"
+
 
 def path_literal(path: Path) -> str:
     value = str(path)
@@ -87,7 +89,7 @@ http {{
         if ($host != echotrace.local) {{ return 421; }}
         if ($request_method !~ ^(GET|HEAD)$) {{ return 404; }}
         location /visit/ {{ {public} }}
-        location ~ "^/[0-9a-f]{{32}}$" {{ {public} }}
+        location ~* "^/[a-z0-9][a-z0-9-]{{0,47}}/?$" {{ {public} }}
         location = / {{ return 308 https://echotrace.local/; }}
         location / {{ return 404; }}
     }}
@@ -103,9 +105,22 @@ http {{
             limit_req_status 429;
             {join}
         }}
-        location ~ ^/(setup|system)/restore$ {{
+        location = /setup/restore {{
             client_max_body_size 8193m;
             proxy_read_timeout 180s;
+            error_page {UPLOAD_ERRORS} = /setup/upload-failed;
+            {staff}
+        }}
+        location = /system/restore {{
+            client_max_body_size 8193m;
+            proxy_read_timeout 180s;
+            error_page {UPLOAD_ERRORS} = /system/upload-failed;
+            {staff}
+        }}
+        location ~ ^/(setup|system)/upload-failed$ {{
+            client_max_body_size 0;
+            proxy_pass_request_body off;
+            proxy_set_header Content-Length "";
             {staff}
         }}
         location ~ ^/(setup-recovery|setup/certificate|system/recovery-stick)$ {{
@@ -115,6 +130,7 @@ http {{
         location = /system/update/upload {{
             client_max_body_size 4097m;
             proxy_read_timeout 180s;
+            error_page {UPLOAD_ERRORS} = /system/upload-failed;
             {staff}
         }}
         location = /system/logo/upload {{

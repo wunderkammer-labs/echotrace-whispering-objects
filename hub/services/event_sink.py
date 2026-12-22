@@ -107,7 +107,7 @@ class EventSink:
                 event.producer,
                 "Information",
                 event.kind,
-                f"object {context['object_id']} journey {context['journey']}",
+                f"{context['name']}, journey {context['journey']}",
                 received,
                 node_id=event.producer,
             )

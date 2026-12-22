@@ -163,6 +163,25 @@ def stage_data(
     sync_directory(staged)
 
 
+DEVICE_ISSUE_KINDS = (
+    "not_responding", "hub_unreachable", "old_settings", "old_release", "unassigned",
+    "token_unseen", "battery_low", "certificate_expiring", "clock_unconfirmed",
+)
+
+
+def settle_device_issues(db: sqlite3.Connection, now: Moment) -> None:
+    marks = ",".join("?" * len(DEVICE_ISSUE_KINDS))
+    facts = [row[0] for row in db.execute(
+        f"SELECT a.fact_id FROM active_issue a JOIN issue_fact f ON f.id=a.fact_id"
+        f" WHERE f.kind IN ({marks})",
+        DEVICE_ISSUE_KINDS,
+    )]
+    db.executemany(
+        "UPDATE issue_fact SET resolved_ms=? WHERE id=?", [(now.wall_ms, f) for f in facts],
+    )
+    db.executemany("DELETE FROM active_issue WHERE fact_id=?", [(f,) for f in facts])
+
+
 def prepare_restore(db: sqlite3.Connection, recovery_id: str, now: Moment) -> None:
     with mutation(db):
         for row in db.execute("SELECT * FROM journey WHERE result='in_progress'").fetchall():
@@ -173,6 +192,7 @@ def prepare_restore(db: sqlite3.Connection, recovery_id: str, now: Moment) -> No
         db.execute("DELETE FROM active_visit")
         db.execute("DELETE FROM node_state")
         db.execute("DELETE FROM object_check")
+        settle_device_issues(db, now)
         db.execute("DELETE FROM staff_session")
         db.execute("DELETE FROM staff_operation")
         db.execute("DELETE FROM ingest_receipt")

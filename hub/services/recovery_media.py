@@ -1,14 +1,16 @@
 import hashlib
 import json
 import os
+import shutil
 import socket
 import sqlite3
 import ssl
+import subprocess
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from hub import identity_bundle
+from hub import identity_bundle, recovery_key
 from hub.db.store import connect, mutation
 from hub.local_control import read_packet, write_packet
 from hub.recovery_key import AUTHORIZED_KEYS
@@ -17,6 +19,7 @@ from hub.services.diagnostics import signal_issue
 from hub.services.generation import Generations, write_text
 from hub.services.time import Moment
 from hub.services.visits import installation
+from shared.recovery_keys import public_key
 
 FILESYSTEMS = frozenset({"vfat", "exfat"})
 CERT_DIR = "echotrace"
@@ -24,6 +27,18 @@ RECOVERY_DIR = "echotrace-recovery"
 BUNDLE = "installation.age"
 CERTIFICATE = "echotrace-certificate.crt"
 FINGERPRINT = "echotrace-fingerprint.txt"
+RECOVERY_KEY = "recovery-key"
+HUB_KEY = "hub-key.pub"
+TOOLS = (
+    ("fix-hub-clock-mac.command", "Fix the hub clock (Mac).command"),
+    ("fix-hub-clock-windows.cmd", "Fix the hub clock (Windows).cmd"),
+    ("fix-hub-clock.ps1", "fix-hub-clock.ps1"),
+)
+STICK_FILES = frozenset({BUNDLE, RECOVERY_KEY, HUB_KEY, *(name for _, name in TOOLS)})
+COMPUTER_LEFTOVERS = frozenset({
+    ".DS_Store", ".Spotlight-V100", ".TemporaryItems", ".Trashes", ".fseventsd",
+    ".metadata_never_index", "$RECYCLE.BIN", "System Volume Information",
+})
 
 
 def configured_socket() -> Path | None:
@@ -38,10 +53,17 @@ def passphrase_error(value: str) -> str:
     return ""
 
 
+def _contents(folder: Path) -> set[Path]:
+    return {
+        entry for entry in folder.iterdir()
+        if entry.name not in COMPUTER_LEFTOVERS and not entry.name.startswith("._")
+    }
+
+
 def _empty(mount: Path, filesystem: str) -> None:
     if filesystem not in FILESYSTEMS:
         raise ValueError("Choose a FAT32 or exFAT USB stick.")
-    if mount.is_symlink() or not mount.is_dir() or any(mount.iterdir()):
+    if mount.is_symlink() or not mount.is_dir() or _contents(mount):
         raise ValueError("Choose an empty USB stick.")
 
 
@@ -70,28 +92,33 @@ def certificate_usb(mount: Path, filesystem: str, ca: Path) -> None:
         sync_directory(mount)
 
 
-def _revision(db: sqlite3.Connection, root: Path) -> str:
+def _installed_key(keys: Path) -> str:
+    return keys.read_text().strip() if keys.is_file() else ""
+
+
+def _revision(db: sqlite3.Connection, root: Path, key: str) -> str:
     nodes = [tuple(row) for row in db.execute(
-        "SELECT id,role,expected_release,credential_id,revoked FROM node ORDER BY id"
+        "SELECT id,role,credential_id,revoked FROM node ORDER BY id"
     )]
     transport = root / "transport"
-    key = AUTHORIZED_KEYS.read_text().strip() if AUTHORIZED_KEYS.is_file() else ""
     current = transport / "current"
     revision = current.readlink().name if current.is_symlink() else ""
     payload = json.dumps([installation(db)["installation_id"], revision, key, nodes])
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def status(db: sqlite3.Connection, root: Path) -> str:
+def status(db: sqlite3.Connection, root: Path, keys: Path = AUTHORIZED_KEYS) -> str:
     try:
         previous = (root / "transport" / "recovery-stick").read_text().strip()
     except FileNotFoundError:
         return "missing"
-    return "current" if previous == _revision(db, root) else "stale"
+    return "current" if previous == _revision(db, root, _installed_key(keys)) else "stale"
 
 
-def sync_issues(db: sqlite3.Connection, root: Path, now: Moment) -> None:
-    state = status(db, root)
+def sync_issues(
+    db: sqlite3.Connection, root: Path, now: Moment, keys: Path = AUTHORIZED_KEYS,
+) -> None:
+    state = status(db, root, keys)
     accounted = db.execute("SELECT 1 FROM staff_account").fetchone() is not None
     with mutation(db):
         signal_issue(
@@ -104,28 +131,63 @@ def sync_issues(db: sqlite3.Connection, root: Path, now: Moment) -> None:
         )
 
 
+def _new_key_pair(work: Path, passphrase: str) -> tuple[Path, Path]:
+    private = work / RECOVERY_KEY
+    subprocess.run(
+        ["ssh-keygen", "-q", "-t", "ed25519", "-C", "echotrace recovery", "-f", str(private)],
+        input=f"{passphrase}\n{passphrase}\n".encode(), capture_output=True, check=True,
+        timeout=30, start_new_session=True,
+    )
+    entry = work / "authorized-keys"
+    entry.write_text(f"restrict {public_key(private.with_suffix('.pub'))}\n", encoding="ascii")
+    return private, entry
+
+
+def _copy(source: Path, target: Path) -> None:
+    with source.open("rb") as reader, target.open("xb") as writer:
+        shutil.copyfileobj(reader, writer)
+        writer.flush()
+        os.fsync(writer.fileno())
+
+
+def _stage_tools(folder: Path) -> None:
+    tools = Path(__file__).resolve().parent.parent / "data" / "recovery"
+    for packaged, name in TOOLS:
+        _copy(tools / packaged, folder / name)
+
+
+def _existing_stick(mount: Path, filesystem: str, folder: Path) -> bool:
+    if not folder.is_dir() or folder.is_symlink():
+        _empty(mount, filesystem)
+        return False
+    names = {entry.name for entry in _contents(folder)}
+    if (
+        filesystem not in FILESYSTEMS or _contents(mount) != {folder}
+        or not names <= STICK_FILES or (folder / BUNDLE).is_symlink()
+        or not (folder / BUNDLE).is_file()
+        or any((folder / name).is_symlink() for name in names)
+    ):
+        raise ValueError("Use a separate empty or existing recovery stick.")
+    return True
+
+
 def recovery_usb(
     mount: Path, filesystem: str, root: Path, authorized_keys: Path, passphrase: str,
 ) -> None:
     if error := passphrase_error(passphrase):
         raise ValueError(error)
     folder = mount / RECOVERY_DIR
-    if folder.is_dir() and not folder.is_symlink():
-        if (
-            filesystem not in FILESYSTEMS or set(mount.iterdir()) != {folder}
-            or set(folder.iterdir()) != {folder / BUNDLE} or (folder / BUNDLE).is_symlink()
-            or not (folder / BUNDLE).is_file()
-        ):
-            raise ValueError("Use a separate empty or existing recovery stick.")
-    else:
-        _empty(mount, filesystem)
+    existing = _existing_stick(mount, filesystem, folder)
     generations = Generations(root)
     identity = root / "identity"
+    host_key = identity / "ssh_host_ed25519_key.pub"
+    pin = public_key(host_key)
     with generations.maintenance(shared=True), closing(
         connect(generations.path(generations.selected()) / "hub.db", readonly=True),
-    ) as db:
+    ) as db, TemporaryDirectory(prefix="echotrace-recovery-key-") as keys:
+        private, entry = _new_key_pair(Path(keys), passphrase)
         db.execute("BEGIN")
-        revision = _revision(db, root)
+        revision = _revision(db, root, entry.read_text().strip())
         nodes = [
             identity_bundle.NodeRecord(
                 row["id"], row["role"], row["release"], row["credential"], bool(row["revoked"]),
@@ -140,14 +202,21 @@ def recovery_usb(
             staged_folder.mkdir()
             identity_bundle.create(
                 identity, nodes, [item.id for item in nodes if item.revoked],
-                staged_folder / BUNDLE, passphrase, authorized_keys=authorized_keys,
+                staged_folder / BUNDLE, passphrase, authorized_keys=entry,
             )
-            if folder.is_dir():
-                os.replace(staged_folder / BUNDLE, folder / BUNDLE)
-                sync_directory(folder)
-            else:
-                staged_folder.rename(folder)
+            _copy(private, staged_folder / RECOVERY_KEY)
+            with (staged_folder / HUB_KEY).open("x", encoding="ascii") as stream:
+                stream.write(f"{pin}\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            _stage_tools(staged_folder)
+            sync_directory(staged_folder)
+            if existing:
+                retired = Path(staged) / "retired"
+                folder.rename(retired)
+            staged_folder.rename(folder)
             sync_directory(mount)
+        recovery_key.install(private.with_suffix(".pub"), authorized_keys)
     write_text(root / "transport" / "recovery-stick", revision + "\n", mode=0o644)
 
 

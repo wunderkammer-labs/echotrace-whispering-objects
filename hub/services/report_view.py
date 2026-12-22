@@ -162,6 +162,7 @@ def object_rows(projection: Projection) -> list[dict[str, Any]]:
             "wait": m.often_wait, "problems": projection.had_problems(oid),
             "outage": projection.outage_minutes(oid), "enough": m.noticed >= 20,
             "updated": date_label(date.fromisoformat(updated)) if updated else "",
+            "removed": obj["removed_ms"] is not None,
         })
     return rows
 
@@ -190,7 +191,7 @@ def journey_summary(
     projection: Projection, row: dict[str, Any], now: Moment,
 ) -> dict[str, Any]:
     oid = row["id"]
-    trail = [projection.object_name(oid, obj) for obj, _ in projection.hear_order.get(oid, [])]
+    trail = [projection.object_name(oid, obj) for obj, _ in projection.route(oid)]
     return _journey_summary(row, trail, projection.prompts_received(oid), now)
 
 
@@ -258,7 +259,7 @@ def _journey_detail(
              f"So far, as of {clock(now.wall_ms, zone)}" if live else "From check-out"),
             ("Whispers heard", len(summary["trail"]), "So far" if live else ""),
             ("Prompts received", len(summary["prompts"]),
-             "None yet" if not summary["prompts"] else ""),
+             ("None yet" if live else "None") if not summary["prompts"] else ""),
             ("Result", summary["result_label"], end_label),
         ],
     }
@@ -271,7 +272,7 @@ def journey_detail(
     summary = journey_summary(projection, row, now)
     heard = [
         (projection.object_name(row["id"], obj), ms)
-        for obj, ms in projection.hear_order.get(row["id"], [])
+        for obj, ms in projection.route(row["id"])
     ]
     return _journey_detail(db, row, summary, heard, now)
 

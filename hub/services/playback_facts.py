@@ -106,7 +106,7 @@ def begin_playback(
     if details["object_id"] != context["object_id"] and purpose != "prompt":
         raise ValueError("Playback version belongs to a different object")
     if (context["role"] == "whisper") != (kind == "whisper"):
-        raise ValueError("Playback kind does not match the node's object")
+        raise ValueError("Playback kind does not match the node’s object")
     db.execute(
         "INSERT OR IGNORE INTO playback_fact(id,object_id,revision_id,language_id,started_ms,kind)"
         " VALUES (?,?,?,?,?,?)",
@@ -182,9 +182,16 @@ def record_ending(
         )
 
 
+def journey_finished(db: sqlite3.Connection, journey_id: str) -> bool:
+    row = db.execute("SELECT result FROM journey WHERE id=?", (journey_id,)).fetchone()
+    return row is not None and row["result"] == "finished"
+
+
 def mark_object(db: sqlite3.Connection, context: sqlite3.Row, flag: str) -> None:
     if flag not in {"noticed", "started", "heard"}:
         raise ValueError("Unknown object fact")
+    if journey_finished(db, context["journey"]):
+        return
     db.execute(
         f"""
         INSERT INTO journey_object(journey_id,object_id,object_name,location,{flag})
@@ -237,6 +244,8 @@ def continue_playback(
     elif kind == "playback.ended":
         db.execute("UPDATE playback_fact SET ended_ms=? WHERE id=?", (now.wall_ms, playback))
     elif fact["kind"] == "whisper":
+        if journey_finished(db, context["journey"]):
+            return
         mark_object(db, context, "heard")
         db.execute(
             "INSERT INTO journey_step VALUES (?,?,?,?,?)",

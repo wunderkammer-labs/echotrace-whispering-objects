@@ -63,7 +63,7 @@ def _fetch() -> str:
         )
         response = client.getresponse()
         if response.status == 404:
-            raise ValueError("No stable release is available.")
+            return ""
         if response.status != 200:
             raise ValueError("GitHub did not return a release.")
         payload = response.read(1_048_577)

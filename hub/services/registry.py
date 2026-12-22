@@ -52,7 +52,7 @@ class Registry:
                 raise ValueError("Node role does not match its assignment")
             scope = Scope(installation(self.db)["recovery_id"], connection, self.hub_boot)
             current = self.db.execute(
-                "SELECT boot,connection,hub_boot,hello_seq FROM node_state WHERE node_id=?",
+                "SELECT boot,connection,hub_boot,hello_seq,fault FROM node_state WHERE node_id=?",
                 (request.producer,),
             ).fetchone()
             if current is not None and tuple(current)[:3] == (
@@ -78,8 +78,8 @@ class Registry:
                 """
                 INSERT INTO node_state
                 (node_id,boot,connection,hub_boot,release,protocol,anchor_node_ms,anchor_hub_ms,
-                 sync_node_ms,sync_hub_ms,hello_seq)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                 sync_node_ms,sync_hub_ms,hello_seq,fault)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                 """,
                 (
                     request.producer,
@@ -93,6 +93,8 @@ class Registry:
                     node_time,
                     now.mono_ms,
                     request.seq,
+                    current["fault"]
+                    if current is not None and current["boot"] == request.boot else None,
                 ),
             )
         return scope

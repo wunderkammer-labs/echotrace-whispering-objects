@@ -25,7 +25,8 @@ from nodes.reader import FakeReader, RecoveringReader
 from nodes.runtime import Runtime
 from nodes.sense import Beacons, Sense
 from nodes.sensing import DistanceSource, Injected, open_source
-from nodes.software_update import apply as apply_software
+from nodes.software_update import RETRY_MS
+from nodes.software_update import request as request_software
 from nodes.sound import Sound
 from nodes.zones import ZoneSettings
 from shared.mqtt_topics import HUB_CHANNELS, ROLES, fields, named, topic
@@ -143,15 +144,15 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
     next_lease = started
     update_thread: Thread | None = None
     next_update = started
-    updated = Event()
     update_root = cfg.get("update_root")
 
     def update() -> None:
-        if fetcher_used is not None and isinstance(update_root, str) and apply_software(
-            Path(update_root), fetcher_used.base_url, fetcher_used.context,
-        ):
-            updated.set()
-            stop.set()
+        nonlocal next_update
+        if fetcher_used is not None and isinstance(update_root, str):
+            delay = request_software(
+                Path(update_root), fetcher_used.base_url, fetcher_used.context,
+            )
+            next_update = time.monotonic_ns() // 1_000_000 + delay
 
     link.start()
     try:
@@ -162,7 +163,7 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
                 and not endpoint.exhibit_open and now >= next_update
                 and (update_thread is None or not update_thread.is_alive())
             ):
-                next_update = now + 120_000
+                next_update = now + RETRY_MS
                 update_thread = Thread(target=update, name="object-update", daemon=True)
                 update_thread.start()
             try:
@@ -234,9 +235,15 @@ def serve(cfg: dict[str, object], base: Path, feeder: Feeder | None = None) -> N
             reader.close()
         link.close()
         sound.close()
-    if updated.is_set():
-        launch = "/usr/lib/echotrace/launch"
-        os.execv(launch, [launch, "node"])
+
+
+def selected_runtime(store: Generations) -> Path:
+    while True:
+        try:
+            with store.maintenance():
+                return store.path(store.recover()) / "runtime"
+        except BlockingIOError:
+            time.sleep(2)
 
 
 def main() -> None:
@@ -245,9 +252,7 @@ def main() -> None:
     args = parser.parse_args()
     config = read_config(args.config)
     if isinstance(update_root := config.get("update_root"), str):
-        store = Generations(Path(update_root))
-        with store.maintenance():
-            selected = store.path(store.recover()) / "runtime"
+        selected = selected_runtime(Generations(Path(update_root)))
         if Path(sys.prefix).resolve() != selected.resolve():
             launch = "/usr/lib/echotrace/launch"
             os.execv(launch, [launch, "node"])

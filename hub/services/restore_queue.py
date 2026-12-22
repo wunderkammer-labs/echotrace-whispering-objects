@@ -34,8 +34,10 @@ def _operation(root: Path, identifier: str) -> Path:
     return root / ".restore" / identifier
 
 
-def stage(root: Path, stream: IO[bytes]) -> tuple[str, dict[str, object]]:
-    facts = restore.inspect_backup(stream)
+def stage(
+    root: Path, stream: IO[bytes], zone: str | None = "UTC",
+) -> tuple[str, dict[str, object]]:
+    facts = restore.inspect_backup(stream, zone or "UTC")
     identifier, directory = reserve(root)
     try:
         file = directory / "backup.zip"
@@ -50,6 +52,9 @@ def stage(root: Path, stream: IO[bytes]) -> tuple[str, dict[str, object]]:
                 "SELECT 1 FROM staff_account WHERE role='administrator' AND active=1"
             ).fetchone():
                 raise archives.ArchiveError("The backup has no active administrator.")
+            made_ms = facts["made_ms"]
+            if zone is None and isinstance(made_ms, int):
+                facts["made"] = restore.made_text(made_ms, _saved_zone(saved))
         shutil.rmtree(extracted)
         write_text(directory / "facts.json", json.dumps(facts, sort_keys=True), mode=0o640)
         sync_directory(directory)
@@ -57,6 +62,11 @@ def stage(root: Path, stream: IO[bytes]) -> tuple[str, dict[str, object]]:
         shutil.rmtree(directory, ignore_errors=True)
         raise
     return identifier, facts
+
+
+def _saved_zone(saved: sqlite3.Connection) -> str:
+    row = saved.execute("SELECT timezone FROM installation WHERE id=1").fetchone()
+    return str(row[0]) if row is not None and row[0] else "UTC"
 
 
 def reserve(root: Path) -> tuple[str, Path]:

@@ -1,4 +1,4 @@
-{% from "staff/macros.html" import visitor_card %}
+{% from "staff/macros.html" import visitor_card, dialog %}
 <!doctype html>
 <html lang="en" data-staff-theme="default">
 <head>
@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Visitor cards</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/design-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/visitor-cards.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/cards-print.css') }}">
 <style>{{ font_faces_css | safe }}
@@ -21,6 +22,7 @@
 </div>
 {% endfor %}
 <p role="status" data-print-status></p>
+{{ dialog("cards-printed", "Did the cards print?", "Choose Not yet if printing was cancelled. The cards stay marked To print.", "Yes", cancel="Not yet", attrs={"data-printed-dialog": ""}) }}
 <script src="{{ url_for('static', filename='js/cards-print.js') }}"></script>
 </body>
 </html>

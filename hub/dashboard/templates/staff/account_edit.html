@@ -12,7 +12,7 @@
 <form class="account-banner" method="post" action="{{ address }}/restore">
 <input type="hidden" name="csrf" value="{{ account['csrf'] }}">
 {{ alert_banner("This account is deactivated",
-  person.full_name ~ " can’t log in. Everything they did is kept. Restore the account to let them log in again with their own password.",
+  person.full_name ~ " can’t log in. Everything they did is kept. Restore the account to let them log in again " ~ ("with the temporary password you set." if person.temporary_password else "with their own password."),
   action="Restore account") }}
 </form>
 {% endif %}
