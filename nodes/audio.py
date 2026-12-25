@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from shared.audio_format import SAMPLE_RATE
+from shared.incidents import record
 
 BLOCK_MS = 20
 WIDTH = 2
@@ -250,5 +251,6 @@ def open_output(config: dict[str, object]) -> tuple[Output, bool]:
     name = config.get("name")
     try:
         return SoundDeviceOutput(name if isinstance(name, str) else None), False
-    except Exception:
+    except Exception as error:
+        record("audio", "output_unavailable", "failed", error=error, device=name)
         return NullOutput(), True

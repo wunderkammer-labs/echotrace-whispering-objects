@@ -3,9 +3,12 @@ import os
 from collections.abc import Iterable
 from pathlib import Path
 
+from shared.incidents import record
+
 CAP_BYTES = 1 << 30
 LOW_WATER_BYTES = 768 << 20
 DIGEST_BYTES = 32
+CHUNK_BYTES = 64 << 10
 
 
 def digest_of(data: bytes) -> str:
@@ -23,6 +26,9 @@ class ContentCache:
         self.cap_bytes = cap_bytes
         self.low_water_bytes = low_water_bytes
         self.root.mkdir(parents=True, exist_ok=True)
+        self.checked: set[str] = set()
+        self.damaged: set[str] = set()
+        self.replaced: set[str] = set()
 
     def store(self, digest: str, data: bytes) -> Path:
         return self.receive(digest, [data])
@@ -43,7 +49,40 @@ class ContentCache:
             os.replace(temporary, target)
         finally:
             temporary.unlink(missing_ok=True)
+        self.checked.add(digest)
+        if digest in self.damaged:
+            self.damaged.discard(digest)
+            self.replaced.add(digest)
         return target
+
+    def holds(self, digest: str) -> bool:
+        return digest not in self.damaged and self.path(digest) is not None
+
+    def doubt(self, digest: str) -> None:
+        self.checked.discard(digest)
+
+    def check_one(self, digests: Iterable[str]) -> None:
+        for digest in digests:
+            if digest not in self.checked and self.holds(digest):
+                self._check(digest)
+                return
+
+    def _check(self, digest: str) -> None:
+        self.checked.add(digest)
+        checksum = hashlib.sha256()
+        error: OSError | None = None
+        try:
+            with (self.root / digest).open("rb") as stored:
+                while chunk := stored.read(CHUNK_BYTES):
+                    checksum.update(chunk)
+        except FileNotFoundError:
+            self.checked.discard(digest)
+            return
+        except OSError as failure:
+            error = failure
+        if error is not None or checksum.hexdigest() != digest:
+            self.damaged.add(digest)
+            record("content", "file_damaged", "failed", error=error, digest=digest)
 
     def path(self, digest: str) -> Path | None:
         candidate = self.root / digest

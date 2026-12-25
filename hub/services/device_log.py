@@ -5,6 +5,7 @@ from pathlib import Path
 
 from hub.db.store import mutation
 from hub.services.time import Moment
+from shared.incidents import record
 
 LEVELS = ("Information", "Warning", "Error")
 MIN_FREE_BYTES = 1_000_000
@@ -42,6 +43,10 @@ def write(
         allow_nan=False,
     )
     if not can_write(db):
+        record(
+            "diagnostics", "device_log_not_saved", "lost", reason="disk_full", repeats=True,
+            entry=event,
+        )
         return
     with mutation(db):
         db.execute(

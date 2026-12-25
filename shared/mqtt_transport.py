@@ -12,6 +12,7 @@ from paho.mqtt.packettypes import PacketTypes
 from paho.mqtt.properties import Properties
 from paho.mqtt.reasoncodes import ReasonCode
 
+from shared.incidents import record
 from shared.mqtt_topics import MAX_PAYLOAD
 
 packet_properties = cast(Callable[[int], Properties], Properties)
@@ -50,6 +51,7 @@ class BrokerLink:
         self.client.max_queued_messages_set(128)
         self.client.reconnect_delay_set(min_delay=1, max_delay=15)
         self.client.on_connect = self._connected
+        self.client.on_connect_fail = self._unreachable
         self.client.on_disconnect = self._disconnected
         self.client.on_message = self._received
 
@@ -65,6 +67,12 @@ class BrokerLink:
             if self.subscriptions:
                 client.subscribe(self.subscriptions)
             self.connected.set()
+            record("broker", "broker_connected", "ok")
+        else:
+            record("broker", "broker_refused", "failed", reason=str(reason), repeats=True)
+
+    def _unreachable(self, client: mqtt.Client, userdata: object) -> None:
+        record("broker", "broker_unreachable", "failed", repeats=True)
 
     def _disconnected(
         self,
@@ -75,6 +83,10 @@ class BrokerLink:
         properties: Properties | None,
     ) -> None:
         self.connected.clear()
+        record(
+            "broker", "broker_disconnected", "failed" if reason.is_failure else "ok",
+            reason=str(reason),
+        )
 
     def replace_subscriptions(self, paths: Iterable[str]) -> None:
         subscriptions = [(path, 1) for path in paths]
@@ -96,7 +108,15 @@ class BrokerLink:
                     (message.topic, bytes(message.payload), bool(message.retain))
                 )
             except Full:
-                pass
+                record(
+                    "broker", "message_dropped", "lost", reason="queue_full", repeats=True,
+                    topic=message.topic,
+                )
+        else:
+            record(
+                "broker", "message_dropped", "lost", reason="too_large", repeats=True,
+                topic=message.topic, bytes=len(message.payload),
+            )
 
     def start(self) -> None:
         properties = packet_properties(PacketTypes.CONNECT)

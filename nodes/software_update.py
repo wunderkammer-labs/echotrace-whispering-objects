@@ -96,5 +96,8 @@ def request(root: Path, base: str, context: SSLContext) -> int:
             partial.unlink(missing_ok=True)
         return delay
     except (OSError, ValueError, http.client.HTTPException, zipfile.BadZipFile):
-        LOG.warning("The object update was deferred. Existing software is still available.")
+        LOG.warning(
+            "The object update was deferred. Existing software is still available.",
+            exc_info=True,
+        )
         return RETRY_MS

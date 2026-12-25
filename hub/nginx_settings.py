@@ -14,6 +14,7 @@ ROOT = Path("/var/lib/echotrace")
 CONFIG = Path("/etc/echotrace")
 NGINX_RUNTIME = Path("/run/echotrace-nginx")
 WEB_SOCKET = Path("/run/echotrace-web/web.sock")
+SYSTEM_JOURNAL = "error_log syslog:server=unix:/dev/log,nohostname notice;"
 Check = Callable[[Path], bool]
 
 
@@ -25,7 +26,7 @@ def hub_config(root: Path) -> str:
         Certificate(current / "staff/leaf.pem", current / "staff/leaf.key"),
         transport / "broker-ca.pem", node_crl=transport / "node-revocations.pem",
     )
-    return f"user www-data echotrace-proxy;\n{proxy}"
+    return f"user www-data echotrace-proxy;\n{SYSTEM_JOURNAL}\n{proxy}"
 
 
 def nginx_accepts(path: Path) -> bool:

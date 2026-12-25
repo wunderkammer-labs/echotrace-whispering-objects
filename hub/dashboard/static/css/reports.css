@@ -139,6 +139,7 @@
 .report-calendar-grid span, .report-calendar-grid button { text-align: center; min-height: 38px; }
 .report-calendar-grid button { background: none; color: inherit; border: 0; }
 .report-calendar-grid button[aria-pressed="true"] { background: var(--color-bg-brand-subtle); }
+.report-calendar-grid button:disabled { color: var(--color-text-disabled); }
 .report-calendar-heading { display: flex; align-items: center; justify-content: space-between; }
 .report-calendar-heading button { min-width: 40px; min-height: 40px; }
 [data-journey] > .back-link { margin-bottom: var(--space-24); }

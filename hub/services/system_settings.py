@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from dataclasses import asdict, replace
 
 from hub.db.store import mutation
-from hub.services import cards, clock_state, diagnostics, settings
+from hub.services import authoring, cards, clock_state, diagnostics, settings
 from hub.services.activity import log_activity
 from hub.services.time import Moment
 from hub.services.visits import installation
@@ -80,25 +80,36 @@ def object_defaults(db: sqlite3.Connection) -> settings.ObjectSettings:
     )
 
 
+def objects_with_own_values(db: sqlite3.Connection) -> list[str]:
+    return [row["name"] for row in db.execute(
+        "SELECT o.name FROM object o JOIN object_override v ON v.object_id=o.id"
+        " WHERE o.story_id=? AND o.role='whisper' AND o.removed_ms IS NULL"
+        " AND coalesce(v.notice_mm,v.volume,v.light) IS NOT NULL ORDER BY o.position",
+        (installation(db)["story_id"],),
+    )]
+
+
 def _read_defaults(
     before: settings.ObjectSettings, field: str, data: Mapping[str, str],
 ) -> settings.ObjectSettings:
-    try:
-        if field == "distances":
-            notice, lean, listen = (int(data[key]) for key in DEFAULT_FIELDS[field])
-            if not (
-                1000 <= notice <= 10000 and 300 <= lean <= 4000 and 100 <= listen < lean < notice
-            ):
-                raise ValueError
-            return replace(before, notice_mm=notice, lean_mm=lean, listen_mm=listen)
-        value = int(data[field])
-        if field == "volume" and 0 <= value <= 100:
-            return replace(before, volume=value)
-        if field == "light" and value in (0, 1):
-            return replace(before, light=bool(value))
-    except (KeyError, ValueError):
-        pass
-    raise ValueError("Check the values and try again.")
+    if field == "distances":
+        notice, lean, listen = authoring.distances_from_form(data)
+        return replace(before, notice_mm=notice, lean_mm=lean, listen_mm=listen)
+    if field == "volume":
+        volume = authoring.checked_volume(data.get("volume"))
+        if volume is None:
+            raise authoring.FieldError("volume", "Enter volume as a number.")
+        return replace(before, volume=volume)
+    return replace(before, light=data.get("light") == "on")
+
+
+def form_values(defaults: settings.ObjectSettings) -> dict[str, str]:
+    return {
+        "notice_m": f"{defaults.notice_mm / 1000:g}",
+        "lean_m": f"{defaults.lean_mm / 1000:g}",
+        "listen_cm": f"{defaults.listen_mm / 10:g}",
+        "volume": str(defaults.volume),
+    }
 
 
 def change(

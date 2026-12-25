@@ -1,5 +1,7 @@
 from typing import Protocol
 
+from shared.incidents import record
+
 
 class Reader(Protocol):
     def poll(self) -> str | None: ...
@@ -29,10 +31,13 @@ class RecoveringReader:
             if self.device is None:
                 self.device = open_reader(self.config)
             tag = self.device.poll()
-        except (ImportError, OSError, ValueError):
+        except (ImportError, OSError, ValueError) as error:
+            record("reader", "reader_failed", "failed", error=error, repeats=True)
             self.fault = True
             self.close()
             return None
+        if self.fault:
+            record("reader", "reader_recovered", "ok")
         self.fault = False
         return tag
 

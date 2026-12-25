@@ -1,3 +1,4 @@
+import atexit
 import os
 from collections.abc import Callable, Iterable
 from contextlib import closing
@@ -7,7 +8,8 @@ from typing import Any
 from flask import Flask, Response, jsonify, request, send_file
 
 from hub import __version__
-from hub.dashboard import staff
+from hub.dashboard import staff, web_records
+from hub.dashboard.web_records import note
 from hub.db.store import connect
 from hub.services import object_join, restore_queue
 from hub.services.assets import asset_path
@@ -22,6 +24,7 @@ def application(state_root: Path) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config["ECHOTRACE_STATE_ROOT"] = state_root
     app.register_blueprint(visitor_blueprint)
+    web_records.watch(app)
 
     @app.errorhandler(RestoreInProgress)
     def restore_in_progress(_error: RestoreInProgress) -> Response:
@@ -81,9 +84,11 @@ def application(state_root: Path) -> Flask:
                     result["broker_ca"] = (state_root / "transport" / "broker-ca.pem").read_text(
                         encoding="ascii",
                     )
-        except (BlockingIOError, FileNotFoundError):
+        except (BlockingIOError, FileNotFoundError) as error:
+            note(error)
             return Response(status=503)
-        except (ValueError, UnicodeError):
+        except (ValueError, UnicodeError) as error:
+            note(error)
             return Response(status=403)
         response = jsonify(result)
         response.headers["Cache-Control"] = "no-store"
@@ -102,7 +107,8 @@ def application(state_root: Path) -> Flask:
                 return Response(status=503)
             root = generations.path(generations.selected())
             path = asset_path(root / "assets", digest)
-        except (FileNotFoundError, ValueError):
+        except (FileNotFoundError, ValueError) as error:
+            note(error)
             return Response(status=404)
         db = connect(root / "hub.db", readonly=True)
         try:
@@ -156,7 +162,8 @@ def application(state_root: Path) -> Flask:
                     path, mimetype="application/zip", as_attachment=True,
                     download_name=f"echotrace-{__version__}.zip",
                 )
-        except (BlockingIOError, FileNotFoundError, ValueError):
+        except (BlockingIOError, FileNotFoundError, ValueError) as error:
+            note(error)
             return Response(status=503)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Echotrace-Release"] = __version__
@@ -183,4 +190,7 @@ def by_channel(gateway: WSGI, staff_pages: WSGI) -> WSGI:
 
 def from_environment() -> WSGI:
     root = Path(os.environ["ECHOTRACE_STATE_ROOT"])
+    saver = web_records.Saver(root)
+    saver.start()
+    atexit.register(saver.stop)
     return by_channel(application(root), staff.application(root))

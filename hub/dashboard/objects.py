@@ -17,6 +17,7 @@ from hub.dashboard.common import (
     redirect_with_toast,
     staff_clock,
 )
+from hub.dashboard.web_records import note
 from hub.db.store import mutation
 from hub.services import (
     authoring,
@@ -30,6 +31,7 @@ from hub.services import (
 from hub.services import (
     cards as cards_service,
 )
+from hub.services.activity import log_activity
 from hub.services.assets import asset_path
 from hub.services.issue_rows import Context, describe
 from hub.services.issues import open_issues
@@ -278,6 +280,7 @@ def object_add(role: str) -> Response | str:
             )
             volume = authoring.checked_volume(request.form.get("volume"))
         except authoring.CompletionError as error:
+            note(error)
             if error.field == "completion_mode":
                 return _object_add_page(
                     role, form, {}, behavior_form,
@@ -289,6 +292,7 @@ def object_add(role: str) -> Response | str:
                 completion=_completion_view(role, submitted), volume=shown_volume,
             )
         except authoring.AuthoringError as error:
+            note(error)
             return _object_add_page(
                 role, form, {"volume": [str(error)]}, behavior_form,
                 completion=_completion_view(role, submitted), volume=shown_volume,
@@ -328,6 +332,7 @@ def object_add(role: str) -> Response | str:
             )
             cards_service.sync_reminder(g.db, staff_clock())
     except (authoring.AuthoringError, authoring.CompletionError, content.ContentError) as error:
+        note(error)
         if str(error) == authoring.MYSTERY_EXISTS:
             return _object_add_page(
                 role, form, {}, behavior_form,
@@ -351,7 +356,8 @@ def _draft_key(new: bool = False) -> str:
     try:
         if value is not None and str(UUID(value)) == value:
             return value
-    except ValueError:
+    except ValueError as error:
+        note(error)
         pass
     abort(400, "Open a fresh editor to continue.")
 
@@ -460,6 +466,7 @@ def object_add_content_audio_upload(role: str) -> Response:
             now=staff_clock(),
         )
     except content.ContentError as error:
+        note(error)
         return jsonify({"error": str(error)})
     staging.collect_released(g.db, _assets_root())
     return jsonify({
@@ -497,7 +504,8 @@ def object_add_content_transcript_save(role: str) -> Response:
             return jsonify({"error": "That transcript is larger than 1 MB."})
         try:
             text = raw.decode("utf-8-sig")
-        except UnicodeDecodeError:
+        except UnicodeDecodeError as error:
+            note(error)
             return jsonify({
                 "error": (
                     "That file is not UTF-8 text. Upload it as UTF-8, or type the text instead."
@@ -590,7 +598,8 @@ def object_detail(object_id: str) -> Response | str:
     page_error = None
     try:
         revision = int(request.form.get("revision", ""))
-    except ValueError:
+    except ValueError as error:
+        note(error)
         abort(400)
     previous_picture = _picture_view(object_id)
     record_picture_description = previous_picture["description"] if previous_picture else None
@@ -627,6 +636,7 @@ def object_detail(object_id: str) -> Response | str:
             )
             volume = authoring.checked_volume(request.form.get("volume"))
         except authoring.CompletionError as error:
+            note(error)
             if error.field == "completion_mode":
                 page_error = str(error)
             else:
@@ -642,6 +652,7 @@ def object_detail(object_id: str) -> Response | str:
                 volume=shown_volume,
             )
         except authoring.AuthoringError as error:
+            note(error)
             errors["volume"] = [str(error)]
             return _object_detail_page(
                 record,
@@ -680,8 +691,10 @@ def object_detail(object_id: str) -> Response | str:
                     (description, object_id),
                 )
                 g.db.execute("UPDATE object SET revision=revision+1 WHERE id=?", (object_id,))
+                _log_picture("picture_description_changed", object_id)
             cards_service.sync_reminder(g.db, staff_clock())
     except (authoring.AuthoringError, authoring.CompletionError) as error:
+        note(error)
         message = str(error)
         if isinstance(error, (authoring.CompletionError, authoring.FieldError)):
             errors[error.field] = [message]
@@ -779,7 +792,8 @@ def _converted_logo(digest: str, ink: str) -> Response:
             if not source.is_file():
                 source = None
                 reason = "missing"
-        except (OSError, ValueError):
+        except (OSError, ValueError) as error:
+            note(error)
             source = None
             reason = "missing"
     if source is None and digest != "echotrace":
@@ -792,6 +806,7 @@ def _converted_logo(digest: str, ink: str) -> Response:
         else:
             data, media = visitor_assets.converted_logo(source, ink)
     except (OSError, ValueError) as error:
+        note(error)
         if source is None:
             abort(404)
         LOGGER.warning("staff logo fallback digest=%s reason=%s", digest, error)
@@ -907,6 +922,12 @@ def _staged_picture_view(target: str, draft: str) -> dict[str, object] | None:
     }
 
 
+def _log_picture(kind: str, object_id: str) -> None:
+    log_activity(
+        g.db, staff_clock().wall_ms, kind, {"object": object_id}, actor_id=g.account["id"],
+    )
+
+
 def _commit_picture(object_id: str, row: sqlite3.Row, description: str) -> None:
     pictures.attach_picture(
         g.db, _generation_root(), object_id, row["digest"], row["phone_digest"], description,
@@ -914,6 +935,7 @@ def _commit_picture(object_id: str, row: sqlite3.Row, description: str) -> None:
     )
     g.db.execute("UPDATE object SET revision=revision+1 WHERE id=?", (object_id,))
     staging.discard_staged(g.db, _assets_root(), row["id"])
+    _log_picture("picture_saved", object_id)
 
 
 @objects_bp.get("/story/objects/new/<target>/picture/staged")
@@ -941,6 +963,7 @@ def object_picture_upload(target: str) -> Response:
     try:
         picture = pictures.inspect_picture(upload.stream, upload.filename)
     except pictures.PictureError as error:
+        note(error)
         return jsonify({"error": str(error)})
     return jsonify(_stage_picture(target, picture))
 
@@ -955,6 +978,7 @@ def object_picture_from_url(target: str) -> Response:
         )
         picture = pictures.inspect_picture(io.BytesIO(data), name)
     except (pictures.PictureError, ValueError) as error:
+        note(error)
         return jsonify({"error": str(error) if isinstance(error, pictures.PictureError)
                         else pictures.ADDRESS_ERROR})
     return jsonify(_stage_picture(target, picture))
@@ -981,6 +1005,8 @@ def object_picture_remove(object_id: str) -> Response:
                 f"/story/objects/{object_id}",
                 "This object changed after you opened it. Review the picture again.", "error",
             )
+        if _picture_view(object_id) is not None:
+            _log_picture("picture_removed", object_id)
         pictures.remove_picture(g.db, _generation_root(), object_id)
         g.db.execute("UPDATE object SET revision=revision+1 WHERE id=?", (object_id,))
     staging.collect_released(g.db, _assets_root())
@@ -1005,6 +1031,7 @@ def object_remove(object_id: str) -> Response:
             now=staff_clock(),
         )
     except authoring.AuthoringError as error:
+        note(error)
         return redirect_with_toast(
             f"/story/objects/{object_id}", str(error), "error"
         )
@@ -1073,6 +1100,7 @@ def object_content_audio_upload(object_id: str) -> Response:
         finally:
             staging.discard_staged(g.db, _assets_root(), staged_id)
     except content.ContentError as error:
+        note(error)
         return jsonify({"error": str(error)})
     row = _current_content(object_id, purpose, language_id)
     return jsonify({"ok": True, "name": upload.filename, "duration_ms": duration,
@@ -1104,7 +1132,8 @@ def object_content_transcript_save(object_id: str) -> Response:
             return jsonify({"error": "That transcript is larger than 1 MB."})
         try:
             text = raw.decode("utf-8-sig")
-        except UnicodeDecodeError:
+        except UnicodeDecodeError as error:
+            note(error)
             return jsonify({
                 "error": (
                     "That file is not UTF-8 text. Upload it as UTF-8, or type the text instead."
@@ -1129,6 +1158,7 @@ def object_content_transcript_save(object_id: str) -> Response:
                 now=staff_clock(),
             )
     except content.ContentError as error:
+        note(error)
         return jsonify({"error": str(error)})
     staging.collect_released(g.db, _assets_root())
     row = _current_content(object_id, purpose, language_id)
@@ -1170,6 +1200,7 @@ def object_content_remove(object_id: str) -> Response:
                 now=staff_clock(),
             )
     except content.ContentError as error:
+        note(error)
         return jsonify({"error": str(error)})
     staging.collect_released(g.db, _assets_root())
     row = _current_content(object_id, purpose, language_id)

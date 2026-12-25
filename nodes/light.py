@@ -1,5 +1,7 @@
 from typing import Protocol
 
+from shared.incidents import record
+
 STATES = {
     "off": (0.0, 0.0, 0.0),
     "murmur": (1.0, 0.62, 0.36),
@@ -66,5 +68,6 @@ def build(role: str, config: dict[str, object]) -> Light:
             gpiozero.PWMLED(_pin(config["green_pin"])),
             gpiozero.PWMLED(_pin(config["blue_pin"])),
         )
-    except Exception:
+    except Exception as error:
+        record("light", "light_unavailable", "failed", error=error)
         return NullLight()

@@ -1,6 +1,6 @@
 import math
 import sqlite3
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
@@ -140,11 +140,11 @@ def create_object(
 
 
 def _number(
-    form: dict[str, str], field: str, label: str, low: float, high: float | None,
+    form: Mapping[str, str], field: str, label: str, low: float, high: float | None,
 ) -> float:
     try:
         parsed = float(form[field])
-    except ValueError:
+    except (KeyError, ValueError):
         raise FieldError(field, f"Enter {label} as a number.") from None
     if not math.isfinite(parsed):
         raise FieldError(field, f"Enter {label} as a number.")
@@ -159,7 +159,7 @@ def _number(
     return parsed
 
 
-def _behavior_from_form(defaults: sqlite3.Row, form: dict[str, str]) -> Behavior:
+def distances_from_form(form: Mapping[str, str]) -> tuple[int, int, int]:
     notice_mm = round(_number(form, "notice_m", "Notice", 1, 10) * 1000)
     lean_mm = round(_number(form, "lean_m", "Lean in", 0.3, 4) * 1000)
     listen_mm = round(_number(form, "listen_cm", "Listen", 10, None) * 10)
@@ -167,6 +167,11 @@ def _behavior_from_form(defaults: sqlite3.Row, form: dict[str, str]) -> Behavior
         raise FieldError("lean_m", "Lean in has to be closer than Notice.")
     if listen_mm >= lean_mm:
         raise FieldError("listen_cm", "Listen has to be closer than Lean in.")
+    return notice_mm, lean_mm, listen_mm
+
+
+def _behavior_from_form(defaults: sqlite3.Row, form: dict[str, str]) -> Behavior:
+    notice_mm, lean_mm, listen_mm = distances_from_form(form)
     volume = checked_volume(form["volume"])
     if volume is None:
         raise FieldError("volume", "Enter volume as a number.")

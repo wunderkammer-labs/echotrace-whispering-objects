@@ -1,0 +1,21 @@
+{% from "staff/macros.html" import button, icon %}
+{% macro date_fields(first, last) -%}
+<div class="report-dates">
+{% for name, day in (("from", first), ("to", last)) %}
+<div><span class="type-interface-body-strong">{{ name | capitalize }}</span><input type="hidden" name="{{ name }}" value="{{ day }}"><button type="button" class="button button-secondary report-date-button type-interface-body" data-log-date="{{ name }}" aria-haspopup="dialog" aria-expanded="false"><span></span>{{ icon("chevron-down") }}</button></div>
+{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro date_picker(key, earliest, latest) -%}
+<dialog class="report-date-picker" data-log-picker aria-labelledby="{{ key }}-dates">
+<form>
+<h2 class="report-sr" id="{{ key }}-dates">Choose dates</h2>
+<div class="report-calendar" data-report-calendar data-today="{{ latest }}" data-min="{{ earliest }}" data-max="{{ latest }}"></div>
+<div class="report-calendar-footer">
+<strong data-report-date-range></strong>
+{{ button("Apply", "secondary", type="submit") }}
+</div>
+</form>
+</dialog>
+{%- endmacro %}

@@ -1,5 +1,6 @@
 import io
 import os
+import re
 import sqlite3
 import time
 from pathlib import Path
@@ -16,6 +17,24 @@ from hub.services.activity import log_activity
 from hub.services.assets import record_asset, write_asset
 from hub.services.time import Moment
 from hub.services.visits import installation
+
+ADDRESS_ERROR = (
+    "We couldn’t open that address. Check the link, or download the logo and choose the file."
+)
+SVG_ROOT = re.compile(
+    r"(?>\s+|<\?.*?\?>|<!--.*?-->|<!doctype[^>\[]*(?>\[.*?\])?[^>]*>)*+<(?:[\w.-]+:)?svg[\s/>]",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+class AddressError(ValueError):
+    def __init__(self, message: str = ADDRESS_ERROR) -> None:
+        super().__init__(message)
+
+
+class UnsupportedFormat(ValueError):
+    def __init__(self) -> None:
+        super().__init__("File format not supported. Use SVG or PNG.")
 
 
 def prepare(source: IO[bytes], work: Path) -> tuple[bytes, str]:
@@ -36,9 +55,9 @@ def _validate(data: bytes, work: Path) -> tuple[bytes, str]:
         try:
             text = data.decode("utf-8-sig")
         except UnicodeError as error:
-            raise ValueError("File format not supported. Use SVG or PNG.") from error
-        if not text.lstrip().startswith("<"):
-            raise ValueError("File format not supported. Use SVG or PNG.")
+            raise UnsupportedFormat from error
+        if SVG_ROOT.match(text) is None:
+            raise UnsupportedFormat
     try:
         with TemporaryDirectory(dir=work, prefix=".logo-") as temporary:
             path = Path(temporary) / "logo"
@@ -46,7 +65,7 @@ def _validate(data: bytes, work: Path) -> tuple[bytes, str]:
             _, media = report_resources.logo(path)
             visitor_assets.converted_logo(path, visitor_assets.BLACK)
     except ElementTree.ParseError as error:
-        raise ValueError("File format not supported. Use SVG or PNG.") from error
+        raise UnsupportedFormat from error
     except ValueError as error:
         message = str(error)
         if "print dimensions" in message:
@@ -55,7 +74,7 @@ def _validate(data: bytes, work: Path) -> tuple[bytes, str]:
                 " Use one at least 600 pixels wide, or an SVG."
             ) from error
         if "unsupported format" in message:
-            raise ValueError("File format not supported. Use SVG or PNG.") from error
+            raise UnsupportedFormat from error
         raise
     except (OSError, UnicodeError, Image.DecompressionBombError) as error:
         raise ValueError("The hub couldn’t read this logo.") from error

@@ -66,6 +66,7 @@ class PlaybackEngine:
         self.settings = settings
         self.heard_share = heard_share
         self.current: Playback | None = None
+        self.ended: tuple[Playback, str] | None = None
         self.pending: list[Pending] = []
         self.heard: dict[tuple[str, str], bool] = {}
         self.served: dict[tuple[str, str], bool] = {}
@@ -87,18 +88,19 @@ class PlaybackEngine:
         may_start: bool | None = None,
     ) -> list[Event]:
         events: list[Event] = []
+        self.ended = None
         self._observe(now_ms, zone, presence, visits, events)
         if self.current is not None and not permitted:
-            self._finish(served=False)
+            self._finish("permission_lost", served=False)
         if self.current is not None and all(
             self._away(zone, presence, listener.visit.token, now_ms)
             for listener in self.current.listeners.values()
         ):
-            self._finish(served=False)
+            self._finish("listeners_left", served=False)
         if self.current is not None:
             self._credit(now_ms, zone, presence, events)
             if now_ms >= self.current.ends_ms:
-                self._finish()
+                self._finish("finished")
         if self.current is None and (permitted if may_start is None else may_start):
             self._start(now_ms, clips, events)
         self.last_tick = now_ms
@@ -130,7 +132,7 @@ class PlaybackEngine:
                 events.append(
                     Event("notice", token, visit.journey, visit.generation, visit.language, "", "")
                 )
-            if not self._listening(zone, presence, token, now_ms):
+            if not self.listening(zone, presence, token, now_ms):
                 if self._away(zone, presence, token, now_ms):
                     self.heard[key] = False
                     self.served[key] = False
@@ -148,7 +150,7 @@ class PlaybackEngine:
         self.pending = [
             pending
             for pending in self.pending
-            if self._listening(zone, presence, pending.visit.token, now_ms)
+            if self.listening(zone, presence, pending.visit.token, now_ms)
         ]
 
     def _depart(self, token: str) -> None:
@@ -242,8 +244,9 @@ class PlaybackEngine:
                     )
                 )
 
-    def _finish(self, served: bool = True) -> None:
+    def _finish(self, reason: str, served: bool = True) -> None:
         assert self.current is not None
+        self.ended = (self.current, reason)
         if served:
             for listener in self.current.listeners.values():
                 if not listener.left:
@@ -251,7 +254,7 @@ class PlaybackEngine:
         self.waited = {key for key in self.waited if key[0] != self.current.playback_id}
         self.current = None
 
-    def _listening(self, zone: str, presence: Presence, token: str, now_ms: int) -> bool:
+    def listening(self, zone: str, presence: Presence, token: str, now_ms: int) -> bool:
         if zone != LISTEN:
             return False
         level = presence.level_of(token, now_ms)

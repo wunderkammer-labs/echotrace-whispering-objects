@@ -8,7 +8,8 @@ LEASE_MS = 5_000
 REFUSED_MS = 0
 VERSIONS = (1,)
 NODE_CHANNELS = frozenset(
-    {"hello", "applied", "health", "lease/request", "test/result", "events", "pairing/result"}
+    {"hello", "applied", "health", "lease/request", "test/result", "events", "pairing/result",
+     "diagnostics"}
 )
 HUB_CHANNELS = frozenset(
     {
@@ -19,6 +20,7 @@ HUB_CHANNELS = frozenset(
         "command/placement",
         "events/ack",
         "pairing/request",
+        "diagnostics/ack",
     }
 )
 NODE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,47}")
@@ -40,6 +42,8 @@ STREAMS = {
     "lease/reply": "lease",
     "events": "events",
     "events/ack": "events",
+    "diagnostics": "diagnostics",
+    "diagnostics/ack": "diagnostics",
 }
 
 

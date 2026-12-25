@@ -2,7 +2,7 @@ import io
 import shutil
 import sqlite3
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import closing, contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -33,6 +33,8 @@ from hub.dashboard.common import (
     staff_clock,
     write_recovery_stick,
 )
+from hub.dashboard.web_records import note
+from hub.dashboard.web_records import save as save_records
 from hub.db.store import connect, mutation
 from hub.services import (
     accounts,
@@ -48,6 +50,7 @@ from hub.services import (
     recovery_media,
     releases,
     restore_queue,
+    support_bundle,
     system_clock,
     system_settings,
     update_check,
@@ -236,7 +239,8 @@ def account_edit(username: str) -> Response | str:
                 accounts.regenerate_username(
                     g.db, wall_ms=now, account_id=person["id"], actor_id=actor
                 )
-    except accounts.AccountError:
+    except accounts.AccountError as error:
+        note(error)
         return _account_edit_page(_person(username), form=form, errors=errors)
     full_name = form["full_name"].strip()
     return redirect_with_toast("/system#staff-accounts", f"Changes saved for {full_name}.")
@@ -283,7 +287,8 @@ def _set_active(username: str, active: bool, wording: str) -> Response:
                 active=active,
                 actor_id=g.account["id"],
             )
-    except accounts.AccountError:
+    except accounts.AccountError as error:
+        note(error)
         return redirect(f"/system/accounts/{username}")
     return redirect_with_toast(
         f"/system/accounts/{username}", wording.format(person["full_name"])
@@ -324,7 +329,8 @@ def _account_edit_page(
 
 def render_system(
     editing: str = "", setting_error: str = "", restore_facts: dict[str, object] | None = None,
-    update_facts: dict[str, str] | None = None,
+    update_facts: dict[str, str] | None = None, refused: Mapping[str, str] | None = None,
+    error_field: str = "",
 ) -> str:
     row = g.account
     listed = _staff_accounts(g.db, row["id"]) if row["role"] == "administrator" else None
@@ -338,7 +344,7 @@ def render_system(
         f"Notice {defaults.notice_mm / 1000:g} m · Lean in {defaults.lean_mm / 1000:g} m"
         f" · Listen {defaults.listen_mm / 10:g} cm"
     )
-    storage = f"{disk.used / 10**9:.1f} GB used · {disk.free / 10**9:.1f} GB free"
+    used_gb, free_gb = round(disk.used / 10**9), round(disk.free / 10**9)
     backup_date, backup_helper = _backup_display(g.db, local)
     log_first, log_last = device_logs.date_range(g.db, staff_clock().wall_ms)
     oldest = g.db.execute("SELECT min(occurred_ms) FROM device_log").fetchone()[0]
@@ -347,8 +353,7 @@ def render_system(
         "+coalesce(length(cast(node_id AS blob)),0)),0) FROM device_log"
     ).fetchone()[0]
     if oldest is None:
-        log_oldest = "No entries yet"
-        log_size_text = "0 KB"
+        log_kept = "The last 90 days. No entries yet."
     else:
         oldest_local = local_moment(oldest, hub["timezone"])
         log_oldest = f"{oldest_local:%B} {oldest_local.day}, {oldest_local.year}"
@@ -356,6 +361,7 @@ def render_system(
             f"{log_size / 1_000_000:.1f} MB" if log_size >= 1_000_000
             else f"{log_size / 1000:.1f} KB"
         )
+        log_kept = f"The last 90 days. Oldest entry {log_oldest}. {log_size_text}."
     update = update_check.current(_state_root())
     update_checked = ""
     if update.checked_ms:
@@ -374,11 +380,19 @@ def render_system(
     zones = _time_zones() if listed is not None else ()
     return render_template(
         "staff/system.html", active="system", staff_accounts=listed, hub=hub,
-        date_time=f"{date} · {clock}",
+        date_time=f"{date}, {clock}",
         time_zone_label=system_settings.time_zone_label(hub["timezone"]),
         time_zone_groups=system_settings.time_zone_options(zones, hub["timezone"]),
-        hub_address=cards_service.HUB_ADDRESS, storage=storage, distances=distances,
-        defaults=defaults, editing=editing, setting_error=setting_error,
+        hub_address=cards_service.HUB_ADDRESS, distances=distances,
+        storage=f"{used_gb} GB used of {used_gb + free_gb} GB", storage_free=f"{free_gb} GB free.",
+        defaults=defaults, own_values=system_settings.objects_with_own_values(g.db),
+        editing=editing, setting_error=setting_error,
+        form={
+            "wifi_name": hub["wifi_name"] or "", "timezone": hub["timezone"],
+            "date": date, "time": clock, **system_settings.form_values(defaults),
+            **(refused or {}),
+        },
+        field_errors={error_field: [setting_error]} if error_field else {},
         backup_date=backup_date, backup_helper=backup_helper, restore_facts=restore_facts,
         update=update, software_version=__version__, update_checked=update_checked,
         update_facts=update_facts, update_running=update_running,
@@ -390,10 +404,11 @@ def render_system(
         if listed is not None else "",
         clock_online=clock_state.os_clock_synchronised() if listed is not None else False,
         time_zones=zones,
-        system_date=local.date().isoformat(), system_time=f"{local:%H:%M}",
         log_first=log_first.isoformat(), log_last=log_last.isoformat(),
         log_default=max(log_first, log_last - timedelta(days=6)).isoformat(),
-        log_oldest=log_oldest, log_size=log_size_text,
+        log_kept=log_kept,
+        activity_first=(log_last - timedelta(days=activity_view.KEPT_DAYS - 1)).isoformat(),
+        activity_presets=activity_view.PRESETS,
     )
 
 
@@ -446,9 +461,12 @@ def save_system_setting(field: str) -> Response | tuple[str, int]:
             g.db, field, request.form, g.account["id"], staff_clock(),
         )
     except ValueError as error:
+        note(error)
         if field == "confirm-clock":
             return redirect_with_toast(destination, str(error), "error")
-        return render_system(field, str(error)), 400
+        return render_system(
+            field, str(error), refused=request.form, error_field=getattr(error, "field", ""),
+        ), 400
     if changed and field == "wifi_name":
         message = "Wi-Fi network name updated. Print new cards in Visitor Cards."
         return redirect_with_toast(destination, message)
@@ -473,10 +491,12 @@ def download_backup() -> Response:
                 output.open("rb"), mimetype="application/zip", as_attachment=True,
                 download_name=f"echotrace-backup-{period}.zip",
             )
-    except export_job.ExportBusy:
+    except export_job.ExportBusy as error:
+        note(error)
         return redirect_with_toast("/system#hub-settings", "Another export is preparing.",
                                    "error")
-    except (OSError, ValueError, sqlite3.Error, export_job.ExportFailed):
+    except (OSError, ValueError, sqlite3.Error, export_job.ExportFailed) as error:
+        note(error)
         return redirect_with_toast("/system#hub-settings", "The backup couldn’t be prepared.",
                                    "error")
     response.cache_control.no_store = True
@@ -492,7 +512,8 @@ def prepare_backup() -> tuple[Response, int]:
             _generation_root(), g.account["digest"], f"echotrace-backup-{period}.zip",
             now.wall_ms,
         )
-    except (OSError, export_job.ExportBusy):
+    except (OSError, export_job.ExportBusy) as error:
+        note(error)
         return jsonify({"error": "The backup didn’t download. Try again."}), 409
     return jsonify({"id": identifier}), 202
 
@@ -510,22 +531,63 @@ def backup_download(identifier: str) -> Response:
         if status["state"] != "ready" or not path.is_file():
             abort(409)
         now = staff_clock()
-        with mutation(g.db):
-            saved = g.db.execute(
-                "SELECT 1 FROM activity_log WHERE kind='backup_downloaded'"
-                " AND json_extract(details,'$.download')=?", (identifier,),
-            ).fetchone()
-            if saved is None:
-                log_activity(
-                    g.db, now.wall_ms, "backup_downloaded", {"download": identifier},
-                    g.account["id"],
-                )
+        if _record_download("backup_downloaded", identifier):
+            with mutation(g.db):
                 diagnostics.signal_issue(
                     g.db, "backup_due", "hub", "backup_due", "reminder", False, now,
                 )
         response = send_file(path, as_attachment=True, download_name=status["filename"])
     response.cache_control.no_store = True
     return response
+
+
+@system_bp.post("/system/support-bundle/prepare")
+def prepare_support_bundle() -> tuple[Response, int]:
+    now = staff_clock()
+    period = device_logs.date_range(g.db, now.wall_ms)[1]
+    save_records(_state_root())
+    try:
+        identifier = backup_downloads.start(
+            _generation_root(), g.account["digest"], f"echotrace-support-bundle-{period}.zip",
+            now.wall_ms, "support_bundle", support_bundle.settled,
+        )
+    except (OSError, export_job.ExportBusy) as error:
+        note(error)
+        return jsonify({"error": "The support bundle couldn’t be prepared."}), 409
+    return jsonify({"id": identifier}), 202
+
+
+@system_bp.get("/api/system/support-bundle/<identifier>")
+@system_bp.get("/api/system/support-bundle/<identifier>/file")
+def support_bundle_download(identifier: str) -> Response:
+    found = backup_downloads.status(
+        _generation_root(), g.account["digest"], identifier, "support_bundle",
+    )
+    if found is None:
+        abort(404)
+    status, path = found
+    if not request.path.endswith("/file"):
+        response = jsonify(status)
+    else:
+        if status["state"] != "ready" or not path.is_file():
+            abort(409)
+        response = send_file(path, as_attachment=True, download_name=status["filename"])
+        _record_download("support_bundle_downloaded", identifier)
+    response.cache_control.no_store = True
+    return response
+
+
+def _record_download(kind: str, identifier: str) -> bool:
+    with mutation(g.db):
+        saved = g.db.execute(
+            "SELECT 1 FROM activity_log WHERE kind=?"
+            " AND json_extract(details,'$.download')=?", (kind, identifier),
+        ).fetchone()
+        if saved is None:
+            log_activity(
+                g.db, staff_clock().wall_ms, kind, {"download": identifier}, g.account["id"],
+            )
+    return saved is None
 
 
 @system_bp.post("/system/device-log")
@@ -537,7 +599,8 @@ def download_device_log() -> Response:
         last = date.fromisoformat(request.form.get("to", ""))
         if not earliest <= first <= last <= latest:
             raise ValueError
-    except ValueError:
+    except ValueError as error:
+        note(error)
         return redirect_with_toast("/system#logs", "Choose dates within the last 90 days.",
                                    "error")
     try:
@@ -550,9 +613,35 @@ def download_device_log() -> Response:
             filename = f"echotrace-device-log-{first}-to-{last}.zip"
             response = send_file(file.open("rb"), mimetype="application/zip",
                                  as_attachment=True, download_name=filename)
-    except (OSError, sqlite3.Error, export_job.ExportBusy):
+    except (OSError, sqlite3.Error, export_job.ExportBusy) as error:
+        note(error)
         return redirect_with_toast("/system#logs", "The device log couldn’t be prepared.",
                                    "error")
+    response.cache_control.no_store = True
+    return response
+
+
+@system_bp.post("/system/activity/download")
+def download_activity() -> Response:
+    now = staff_clock()
+    try:
+        with export_job.export_slot(_state_root()):
+            made = activity_view.export(g.db, now.wall_ms, request.form.to_dict())
+            log_activity(g.db, now.wall_ms, "activity_downloaded",
+                         {"from": made.first.isoformat(), "to": made.last.isoformat()},
+                         g.account["id"])
+    except ValueError as error:
+        note(error)
+        return redirect_with_toast("/system#logs", str(error), "error")
+    except (OSError, sqlite3.Error, export_job.ExportBusy) as error:
+        note(error)
+        return redirect_with_toast(
+            "/system#logs", "The activity couldn’t be prepared. Try again in a moment.", "error",
+        )
+    response = send_file(
+        io.BytesIO(made.content), mimetype="text/csv", as_attachment=True,
+        download_name=f"echotrace-activity-{made.first}-to-{made.last}.csv",
+    )
     response.cache_control.no_store = True
     return response
 
@@ -566,14 +655,25 @@ def _log_snapshot(db: sqlite3.Connection) -> Iterator[None]:
         db.rollback()
 
 
+def _imported_logo(url: str) -> tuple[tuple[bytes, str], str]:
+    try:
+        data, name = pictures.open_picture_url(url, _import_hosts())
+        return museum_logo.prepare(io.BytesIO(data), _generation_root()), name or "logo"
+    except museum_logo.UnsupportedFormat as error:
+        raise museum_logo.AddressError from error
+    except pictures.PictureError as error:
+        if str(error) == pictures.ADDRESS_ERROR:
+            raise museum_logo.AddressError from error
+        raise museum_logo.AddressError(str(error)) from error
+
+
 def _prepared_logo() -> tuple[tuple[bytes, str], str]:
     upload = request.files.get("logo")
     if upload is not None and upload.filename:
         return museum_logo.prepare(upload.stream, _generation_root()), upload.filename
     url = request.form.get("url", "").strip()
     if url:
-        data, imported = pictures.open_picture_url(url, _import_hosts())
-        return museum_logo.prepare(io.BytesIO(data), _generation_root()), imported or "logo"
+        return _imported_logo(url)
     raise ValueError("Choose a logo file.")
 
 
@@ -585,10 +685,14 @@ def check_system_logo() -> Response | tuple[Response, int]:
             _generation_root(), prepared, name, staff_clock().wall_ms,
         )
     except (ValueError, OSError, sqlite3.Error) as error:
+        note(error)
         message = (str(error) if isinstance(error, ValueError)
                    else "The hub couldn’t read this logo. Try again.")
-        return jsonify({"error": message}), 400
-    return jsonify({"ready": True, "token": token, "name": name})
+        field = "url" if isinstance(error, museum_logo.AddressError) else "file"
+        return jsonify({"error": message, "field": field}), 400
+    return jsonify({
+        "ready": True, "token": token, "name": name, "size": len(prepared[0]),
+    })
 
 
 @system_bp.get("/system/logo/preview/<token>")
@@ -597,7 +701,8 @@ def preview_system_logo(token: str) -> Response:
         data, media, _ = museum_logo.load_prepared(
             _generation_root(), token, staff_clock().wall_ms,
         )
-    except ValueError:
+    except ValueError as error:
+        note(error)
         abort(404)
     response = Response(data, mimetype=media)
     response.cache_control.no_store = True
@@ -628,6 +733,7 @@ def save_system_logo(action: str) -> Response | tuple[Response, int] | tuple[str
         if staged:
             museum_logo.discard_prepared(_generation_root(), staged)
     except (ValueError, OSError, sqlite3.Error) as error:
+        note(error)
         message = (str(error) if isinstance(error, ValueError)
                    else "The hub couldn’t save the logo. Try again.")
         if wants_json:
@@ -653,7 +759,8 @@ def save_system_logo(action: str) -> Response | tuple[Response, int] | tuple[str
 def check_software_update() -> Response:
     try:
         update_check.check(_state_root(), staff_clock().wall_ms, force=True)
-    except OSError:
+    except OSError as error:
+        note(error)
         return redirect_with_toast(
             "/system#hub-settings", "The hub couldn’t check for an update. Try again.", "error",
         )
@@ -703,6 +810,7 @@ def upload_software_update() -> str | tuple[str, int]:
             _state_root(), upload.stream, filename,
         )
     except (OSError, ValueError, zipfile.BadZipFile) as error:
+        note(error)
         return render_system("update", update_refusal(filename, error)), 400
     facts = {
         "version": version, "filename": filename,
@@ -732,7 +840,8 @@ def confirm_software_update() -> Response:
             _state_root(), identifier, g.generation_root.name, actor=g.account["id"],
             version=version, sha256=digest, online=online,
         )
-    except (BadData, TypeError, ValueError, OSError):
+    except (BadData, TypeError, ValueError, OSError) as error:
+        note(error)
         return redirect_with_toast(
             destination, "The update couldn’t start. Try again.", "error",
         )
@@ -745,6 +854,7 @@ def system_activity() -> Response | str:
     try:
         entries = activity_view.page(g.db, staff_clock().wall_ms, request.args.to_dict())
     except ValueError as error:
+        note(error)
         return redirect_with_toast("/system/activity", str(error), "error")
     return render_template("staff/system_activity.html", active="system", entries=entries)
 
@@ -771,8 +881,10 @@ def restore_inspect() -> Response | str:
         )
         facts["ticket"] = _restore_ticket().dumps(identifier)
     except RestoreRefused as refused:
+        note(refused)
         message = refused_message(refused.reason, refused.backup_version)
-    except (ValueError, OSError, KeyError, sqlite3.Error, zipfile.BadZipFile):
+    except (ValueError, OSError, KeyError, sqlite3.Error, zipfile.BadZipFile) as error:
+        note(error)
         message = refused_message("incomplete")
     else:
         return _setup_response(facts=facts) if setup else render_system(restore_facts=facts)
@@ -807,7 +919,8 @@ def restore_confirm() -> Response:
             actor=g.account["id"] if g.get("account") else None,
             details=restore_queue.facts(_state_root(), identifier),
         )
-    except (BadData, ValueError, OSError):
+    except (BadData, ValueError, OSError) as error:
+        note(error)
         if request.path.startswith("/setup/"):
             return _setup_response(restore_error=RESTORE_FAILED_MESSAGE)
         return redirect_with_toast("/system#hub-settings", RESTORE_FAILED_MESSAGE, "error")
@@ -819,7 +932,8 @@ def restore_confirm() -> Response:
 def hub_restarting(identifier: str) -> Response | str:
     try:
         status = restore_queue.status(_state_root(), identifier)
-    except (ValueError, OSError):
+    except (ValueError, OSError) as error:
+        note(error)
         abort(404)
     if status == "complete":
         return redirect("/login")

@@ -1,3 +1,5 @@
+import { calendar } from "./date-calendar.js";
+
 const surface = document.querySelector("[data-reports]");
 const detail = document.querySelector("[data-journey]");
 const contents = surface?.querySelector("[data-report-content]");
@@ -137,69 +139,6 @@ async function refresh(interaction = false, focus = "") {
   }
 }
 
-function calendar(dialog, trigger) {
-  const grid = dialog.querySelector("[data-report-calendar]");
-  let first = grid.dataset.from;
-  let last = grid.dataset.to;
-  let current = new Date(`${first}T12:00:00Z`);
-  let selectingEnd = false;
-  const localToday = grid.dataset.today;
-  const format = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" });
-  const month = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
-
-  function paint(focusDate = "") {
-    const year = current.getUTCFullYear();
-    const index = current.getUTCMonth();
-    const offset = (new Date(Date.UTC(year, index, 1)).getUTCDay() + 6) % 7;
-    const length = new Date(Date.UTC(year, index + 1, 0)).getUTCDate();
-    const days = Array.from({ length }, (_unused, day) => {
-      const date = new Date(Date.UTC(year, index, day + 1, 12));
-      const iso = date.toISOString().slice(0, 10);
-      const picked = iso >= first && iso <= (selectingEnd ? first : last);
-      const edge = iso === first || (!selectingEnd && iso === last);
-      return `<button type="button" data-day="${iso}" aria-label="${format.format(date)}" aria-pressed="${picked}"${edge ? " data-date-edge" : ""}${iso === localToday ? ' aria-current="date"' : ""}>${day + 1}</button>`;
-    });
-    const titles = ["M", "T", "W", "T", "F", "S", "S"].map(day => `<span>${day}</span>`).join("");
-    grid.innerHTML = `<div class="report-calendar-heading"><button type="button" data-step="-1" aria-label="Previous month">‹</button><strong>${month.format(current)}</strong><button type="button" data-step="1" aria-label="Next month">›</button></div><div class="report-calendar-grid">${titles}${"<span></span>".repeat(offset)}${days.join("")}</div>`;
-    const start = new Date(`${first}T12:00:00Z`);
-    const end = new Date(`${last}T12:00:00Z`);
-    let description = format.format(start);
-    if (last !== first) {
-      description = start.getUTCFullYear() === end.getUTCFullYear() && start.getUTCMonth() === end.getUTCMonth()
-        ? description.replace(/,.*$/, ` to ${end.getUTCDate()}, ${end.getUTCFullYear()}`)
-        : `${description} to ${format.format(end)}`;
-    }
-    dialog.querySelector("[data-report-date-range]").textContent = description;
-    if (focusDate) grid.querySelector(`[data-day="${focusDate}"]`)?.focus();
-  }
-
-  grid.onclick = (event) => {
-    const step = event.target.closest("[data-step]");
-    if (step) {
-      current = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() + Number(step.dataset.step), 1, 12));
-      paint();
-      grid.querySelector(`[data-step="${step.dataset.step}"]`).focus();
-      return;
-    }
-    const day = event.target.closest("[data-day]")?.dataset.day;
-    if (!day) return;
-    if (!selectingEnd) { first = day; last = day; }
-    else if (day < first) { last = first; first = day; }
-    else last = day;
-    selectingEnd = !selectingEnd;
-    paint(day);
-  };
-  dialog.querySelector("form").onsubmit = (event) => {
-    event.preventDefault();
-    set("range", "custom");
-    set("from", first);
-    set("to", last);
-    dialog.close();
-    refresh(true, `[data-report-dates="${trigger.dataset.reportDates}"]`);
-  };
-  paint();
-}
-
 function exportLabel() {
   const menu = contents.querySelector("[data-report-export]");
   if (!menu) return;
@@ -316,7 +255,12 @@ if (surface) {
       const x = Math.max(0, Math.min(field.left - page.left, page.width - 312));
       dialog.style.setProperty("--date-x", `${x}px`);
       dialog.style.setProperty("--date-y", `${field.bottom - page.top + 6}px`);
-      calendar(dialog, trigger);
+      calendar(dialog, (first, last) => {
+        set("range", "custom");
+        set("from", first);
+        set("to", last);
+        refresh(true, `[data-report-dates="${trigger.dataset.reportDates}"]`);
+      });
       dialog.show();
       trigger.setAttribute("aria-expanded", "true");
       dialog.querySelector("[data-date-edge]")?.focus({ preventScroll: true });

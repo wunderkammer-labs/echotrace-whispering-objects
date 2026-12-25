@@ -5,6 +5,7 @@ from threading import Event, Thread
 
 from nodes.audio import BLOCK_MS, Mixer, Source
 from nodes.light import Light
+from shared.incidents import record
 
 
 @dataclass
@@ -84,6 +85,10 @@ class Sound:
         self.thread = Thread(target=self._run, name="sound", daemon=True)
         self.thread.start()
 
+    def stopped_by(self, error: BaseException) -> None:
+        self.failed = True
+        record("audio", "output_failed", "failed", error=error)
+
     def close(self) -> None:
         self.stop_event.set()
         if self.thread is not None:
@@ -96,8 +101,8 @@ class Sound:
             now = time.monotonic_ns() // 1_000_000
             try:
                 self.step(now)
-            except (OSError, RuntimeError):
-                self.failed = True
+            except (OSError, RuntimeError) as error:
+                self.stopped_by(error)
                 return
             elapsed = time.monotonic_ns() // 1_000_000 - now
             self.stop_event.wait(max(0.0, (BLOCK_MS - elapsed) / 1000))

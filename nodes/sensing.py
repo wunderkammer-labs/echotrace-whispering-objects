@@ -2,6 +2,7 @@ import time
 from typing import Protocol
 
 from nodes.zones import FAR_READING_MM
+from shared.incidents import record
 
 DEFAULT_ADDRESS = 0x29
 
@@ -49,6 +50,7 @@ class Vl53L1X:
         deadline = time.monotonic() + 0.2
         while not self.sensor.check_for_data_ready():
             if time.monotonic() >= deadline:
+                record("sensor", "distance_late", "failed", reason="no_answer", repeats=True)
                 return None
             time.sleep(0.002)
         millimetres = self.sensor.get_distance()
@@ -84,5 +86,6 @@ def open_source(config: dict[str, object]) -> tuple[DistanceSource, bool]:
         return build(config), False
     try:
         return build(config), False
-    except Exception:
+    except Exception as error:
+        record("sensor", "sensor_unavailable", "failed", error=error)
         return FixedFar(), True

@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 
+from shared.incidents import record
 from shared.mqtt_topics import NODE_ID, named
 from shared.mqtt_transport import BrokerCredentials
 
@@ -110,7 +111,8 @@ def join(
     while not stop.is_set():
         try:
             result = request_join(context, hostname, code, request)
-        except (OSError, http.client.HTTPException):
+        except (OSError, http.client.HTTPException) as error:
+            record("service", "join_failed", "failed", error=error, repeats=True)
             result = None
         if result and result.get("state") == "issued":
             accept(broker, result)

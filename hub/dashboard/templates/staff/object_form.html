@@ -290,17 +290,17 @@ Keep the line breaks as the speaker said them.</p>
 </div>
 </dialog>
 {% endmacro %}
-{% macro behavior_field(name, label, value, unit, errors) %}
+{% macro behavior_field(name, label, value, unit, errors, labelled=True) %}
 {% set error = errors.get(name, []) | first | default("") %}
 <div class="field{% if error %} field-error{% endif %}" data-behavior-field>
-<label class="field-label type-interface-body-strong" for="field-{{ name }}">{{ label }}
-<span class="visually-hidden"> in {{ unit }}</span></label>
+{% if labelled %}<label class="field-label type-interface-body-strong" for="field-{{ name }}">{{ label }}
+<span class="visually-hidden"> in {{ unit }}</span></label>{% endif %}
 <div class="field-unit-wrap">
 <input class="field-input type-interface-body" id="field-{{ name }}" name="{{ name }}"
   type="text" inputmode="{{ 'numeric' if name == 'volume' else 'decimal' }}"
   value="{{ value }}" autocomplete="off" aria-describedby="error-{{ name }}"
   {% if error %}aria-invalid="true"{% endif %}>
-<span class="field-unit type-interface-small" aria-hidden="true">{{ unit }}</span>
+<span class="field-unit type-data-data" aria-hidden="true">{{ unit }}</span>
 </div>
 <p id="error-{{ name }}" class="field-helper type-interface-small" data-behavior-error
   {% if not error %}hidden{% endif %}>{{ icon("circle-x", "icon field-helper-icon") }}<span>{{ error }}</span></p>
@@ -354,7 +354,7 @@ Keep the line breaks as the speaker said them.</p>
 <input class="field-input type-interface-body" id="field-volume" name="volume" type="text"
   inputmode="decimal" value="{{ value }}" autocomplete="off"
   {% if errors.volume %}aria-invalid="true"{% endif %}>
-<span class="field-unit type-interface-small" aria-hidden="true">%</span>
+<span class="field-unit type-data-data" aria-hidden="true">%</span>
 </div>
 {% if errors.volume %}
 <p class="field-helper type-interface-small">{{ icon("circle-x", "icon field-helper-icon") }}{{ errors.volume | first }}</p>

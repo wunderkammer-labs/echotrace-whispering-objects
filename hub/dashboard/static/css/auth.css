@@ -121,22 +121,6 @@
   height: var(--border-width-focus);
 }
 
-.restore-facts {
-  display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: var(--space-4) var(--space-16);
-  margin: 0;
-  color: var(--color-text-primary);
-}
-
-.restore-facts dt {
-  color: var(--color-text-secondary);
-}
-
-.restore-facts dd {
-  margin: 0;
-}
-
 @media (max-width: 480px) {
   .auth-main {
     padding: var(--space-16);
@@ -145,9 +129,5 @@
   .auth-card {
     padding: calc(var(--space-24) - var(--auth-border));
     overflow-wrap: anywhere;
-  }
-
-  .restore-facts {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

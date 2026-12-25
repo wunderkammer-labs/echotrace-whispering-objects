@@ -17,6 +17,8 @@ from shared.recover import MAX_UTC_MS, MIN_UTC_MS
 SOCKET = Path("/run/echotrace-core/system-clock.sock")
 LOCALTIME = Path("/etc/localtime")
 CLOCK_FIELDS = frozenset({"timezone", "date", "time", "browser_ms"})
+DATE_FORMS = ("%B %d %Y", "%b %d %Y", "%Y-%m-%d")
+TIME_FORMS = ("%I:%M %p", "%I:%M%p", "%H:%M")
 
 
 def change(
@@ -67,11 +69,20 @@ def adopt_system_zone(db: sqlite3.Connection, localtime: Path | None = None) -> 
         )
 
 
+def _typed(text: object, forms: tuple[str, ...]) -> datetime:
+    words = " ".join(str(text or "").replace(",", " ").replace(".", "").split())
+    for form in forms:
+        try:
+            return datetime.strptime(words, form)
+        except ValueError:
+            continue
+    raise ValueError("Choose a valid date and time in the museum time zone.")
+
+
 def _timestamp(data: Mapping[str, object], zone: ZoneInfo) -> int:
     try:
-        local = datetime.fromisoformat(f"{data.get('date', '')}T{data.get('time', '')}")
-        if local.tzinfo is not None:
-            raise ValueError
+        day = _typed(data.get("date"), DATE_FORMS)
+        local = datetime.combine(day, _typed(data.get("time"), TIME_FORMS).time())
         candidates = {local.replace(tzinfo=zone, fold=fold).timestamp() for fold in (0, 1)}
         matching = {
             candidate for candidate in candidates

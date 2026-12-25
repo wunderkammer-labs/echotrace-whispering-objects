@@ -1,5 +1,4 @@
 import argparse
-import logging
 import os
 import pwd
 import signal
@@ -12,11 +11,20 @@ from pathlib import Path
 from queue import Empty
 from threading import Event, Thread
 
+from hub import __version__
 from hub.audit_queue import AUDIT_QUEUE, import_audit
 from hub.db.store import connect, mutation, open_current
 from hub.local_control import ControlSocket, read_packet, write_packet
 from hub.renewal import expiry_ms
-from hub.services import content, recovery_media, restore_queue, staging, system_clock, update_check
+from hub.services import (
+    content,
+    incident_log,
+    recovery_media,
+    restore_queue,
+    staging,
+    system_clock,
+    update_check,
+)
 from hub.services.beacon_listener import BeaconListener, take_in
 from hub.services.clock_recovery import ClockRecovery
 from hub.services.clock_state import os_clock_synchronised, start_clock
@@ -26,20 +34,21 @@ from hub.services.generation import Generations
 from hub.services.releases import configured_repository
 from hub.services.time import HubClock, Moment
 from hub.services.visits import installation
+from shared.incidents import RECORDER, capture_program_errors, record
 from shared.mqtt_topics import NODE_CHANNELS, fields, integer, named, topic
 from shared.mqtt_transport import BrokerLink
 from shared.runtime_config import broker_config, read_config
 
-LOG = logging.getLogger("echotrace.core")
 BEACON_INTAKE_MS = 1_000
+RECORDS_MS = 1_000
 make_listener = BeaconListener
 
 
 def check_release(root: Path, wall_ms: int) -> None:
     try:
         update_check.check(root, wall_ms)
-    except OSError:
-        LOG.debug("The release check is unavailable")
+    except OSError as error:
+        record("updates", "release_check", "failed", error=error)
 
 
 def staff_certificate_valid(cert: dict[str, object]) -> bool:
@@ -70,9 +79,17 @@ def host_operation(action: str, *, timeout: int = 5, **arguments: object) -> boo
             client.connect("/run/echotrace-host/control.sock")
             with client.makefile("rwb") as stream:
                 write_packet(stream, {"action": action, **arguments})
-                return read_packet(stream).get("ok") is True
-    except (OSError, ValueError):
+                answer = read_packet(stream)
+    except (OSError, ValueError) as error:
+        record("service", "host_operation", "failed", error=error, repeats=True, action=action)
         return False
+    if answer.get("ok") is not True:
+        record(
+            "service", "host_operation", "refused", repeats=True, action=action,
+            detail=str(answer.get("error", "")),
+        )
+        return False
+    return True
 
 
 def set_host_clock(value: int) -> None:
@@ -83,7 +100,8 @@ def set_host_clock(value: int) -> None:
 def certificate_expiry(cert: dict[str, object]) -> int | None:
     try:
         return expiry_ms(Path(named(cert.get("certificate"), maximum=4096)))
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        record("service", "certificate_unreadable", "failed", error=error, repeats=True)
         return None
 
 
@@ -131,6 +149,19 @@ def run(
     db: sqlite3.Connection, cfg: dict[str, object], stopping: Event, pending_restore: Path,
 ) -> None:
     open_current(db)
+    incident_log.started(db, "core", RECORDER, __version__)
+    try:
+        coordinate(db, cfg, stopping, pending_restore)
+    except BaseException as error:
+        record("core", "service_failed", "failed", error=error)
+        incident_log.flush(db, RECORDER, everything=True)
+        raise
+    incident_log.stopped(db, "core", RECORDER)
+
+
+def coordinate(
+    db: sqlite3.Connection, cfg: dict[str, object], stopping: Event, pending_restore: Path,
+) -> None:
     clock = HubClock()
 
     def subscriptions() -> list[str]:
@@ -161,6 +192,7 @@ def run(
     next_tick = 0
     next_subscriptions = 0
     next_beacons = 0
+    next_records = 0
     with ExitStack() as scope:
         listener = make_listener()
         listener.start()
@@ -195,6 +227,7 @@ def run(
                 )
                 return {"ok": True}
             except ValueError as error:
+                record("settings", "clock_change", "refused", error=error)
                 return {"error": str(error)}
 
         repair = ClockRecovery(
@@ -228,23 +261,25 @@ def run(
                 next_tick = now.mono_ms + 250
                 try:
                     coordinator.tick(now)
-                except ConnectionError:
+                except ConnectionError as error:
+                    record("messages", "send_failed", "failed", error=error, repeats=True)
                     coordinator.last_signature = None
+            if now.mono_ms >= next_records:
+                next_records = now.mono_ms + RECORDS_MS
+                incident_log.flush(db, RECORDER)
             try:
                 path, data, retained = link.incoming.get(timeout=0.10)
             except Empty:
                 continue
             received = clock.now(bool(installation(db)["clock_confirmed"]))
-            try:
-                coordinator.receive(path, data, received, retained)
-            except (ValueError, ConnectionError):
-                LOG.debug("Ignored invalid or unavailable node message")
+            coordinator.take(path, data, received, retained)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, required=True)
     args = parser.parse_args()
+    capture_program_errors("core")
     cfg = read_config(args.config)
     stop = Event()
     for name in (signal.SIGINT, signal.SIGTERM):
@@ -266,6 +301,7 @@ def main() -> None:
                     generations.root, HubClock().now(False),
                     lambda: host_operation("restart-web", timeout=20),
                 )
+                incident_log.save(generations.root, RECORDER)
                 if restart:
                     os.execv(launch, [launch, "core"])
             except BlockingIOError:

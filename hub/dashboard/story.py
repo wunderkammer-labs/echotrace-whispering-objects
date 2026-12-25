@@ -18,6 +18,7 @@ from flask import (
 from werkzeug import Response
 
 from hub.dashboard.common import redirect_with_toast, staff_clock
+from hub.dashboard.web_records import note
 from hub.services import exhibit, retirement, staff_tests
 from hub.services import languages as languages_service
 from hub.services import story as story_service
@@ -65,6 +66,7 @@ def create_story() -> Response | str:
             now=staff_clock(),
         )
     except story_service.StoryError as error:
+        note(error)
         if str(error) != story_service.NAME_BLANK:
             return redirect_with_toast("/story", str(error), "error")
         return render_template(
@@ -91,6 +93,7 @@ def rename_story() -> Response | str:
             expected=_submitted_story(),
         )
     except story_service.StoryError as error:
+        note(error)
         if str(error) != story_service.NAME_BLANK:
             return redirect_with_toast("/story", str(error), "error")
         return _overview(story, rename_error=str(error), rename_open=True)
@@ -129,6 +132,7 @@ def add_language() -> Response:
             now=staff_clock(),
         )
     except languages_service.LanguageError as error:
+        note(error)
         return redirect_with_toast("/story#languages", str(error), "error")
     name = g.db.execute("SELECT name FROM language WHERE id=?", (language_id,)).fetchone()["name"]
     return redirect_with_toast("/story#languages", f"{name} added as a draft.")
@@ -147,6 +151,7 @@ def publish_language(language_id: str) -> Response:
             now=staff_clock(),
         )
     except languages_service.LanguageError as error:
+        note(error)
         return redirect_with_toast("/story#languages", str(error), "error")
     name = g.db.execute("SELECT name FROM language WHERE id=?", (language_id,)).fetchone()["name"]
     return redirect_with_toast(
@@ -168,6 +173,7 @@ def unpublish_language(language_id: str) -> Response:
             now=staff_clock(),
         )
     except languages_service.LanguageError as error:
+        note(error)
         return redirect_with_toast("/story#languages", str(error), "error")
     message = f"{name} is unpublished."
     if tokens:
@@ -198,6 +204,7 @@ def save_order() -> Response:
             expected=_submitted_story(),
         )
     except story_service.StoryError as error:
+        note(error)
         return redirect_with_toast("/story", str(error), "error")
     return redirect_with_toast("/story", "Story order saved.")
 
@@ -219,6 +226,7 @@ def make_main_language(language_id: str) -> Response:
             now=staff_clock(),
         )
     except languages_service.LanguageError as error:
+        note(error)
         return redirect_with_toast("/story#languages", str(error), "error")
     name = g.db.execute("SELECT name FROM language WHERE id=?", (language_id,)).fetchone()["name"]
     return redirect_with_toast("/story#languages", f"{name} is now the main language.")
@@ -238,6 +246,7 @@ def remove_language(language_id: str) -> Response:
             now=staff_clock(),
         )
     except languages_service.LanguageError as error:
+        note(error)
         return redirect_with_toast("/story#languages", str(error), "error")
     return redirect_with_toast("/story#languages", f"{name} is removed, with its files.")
 
@@ -434,6 +443,7 @@ def start_new_submit() -> Response | str:
     try:
         jobs.start(confirmation, staff_clock())
     except retirement.RetirementError as error:
+        note(error)
         return _start_new_form(story, name, footer_error=str(error))
     return _go(url_for("story.retirement_status", operation=confirmation.operation))
 
@@ -484,7 +494,8 @@ def _earlier_download(earlier_id: str, kind: str) -> Response:
     digest = str(row["pdf_digest"] if kind == "pdf" else row["csv_digest"])
     try:
         path = asset_path(g.generation_root / "assets", digest)
-    except ValueError:
+    except ValueError as error:
+        note(error)
         abort(404)
     timezone = installation(g.db)["timezone"]
     media = "application/pdf" if kind == "pdf" else "application/zip"

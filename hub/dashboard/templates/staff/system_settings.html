@@ -1,27 +1,68 @@
-{% from "staff/macros.html" import button, dialog, field, icon, select %}
-{% macro row(title, value, helper) -%}
+{% from "staff/macros.html" import button, callout, dialog, field, form_message, icon, select %}
+{% from "staff/log_macros.html" import date_fields, date_picker %}
+{% from "staff/object_form.html" import behavior_field %}
+{% macro row(title, value, helper, error="") -%}
+{% set actions = caller() | trim %}
 <div class="system-setting">
-<h3 class="type-interface-heading-3">{{ title }}</h3>
-<div><p>{{ value }}</p><p class="system-help">{{ helper }}</p>{{ caller() }}</div>
+<h3 class="type-interface-body-strong">{{ title }}</h3>
+<div class="type-interface-body"><p>{{ value }}</p><p class="system-help">{{ helper }}</p>{% if error %}{{ form_message(error) }}{% endif %}</div>
+{% if actions %}<div class="system-actions">{{ actions }}</div>{% endif %}
 </div>
 {%- endmacro %}
-{% macro change(field, section) -%}
-{% if staff_accounts is not none %}
-<details{% if editing == field %} open{% endif %} class="system-edit" data-edit="{{ field }}">
-<summary class="button button-secondary">Change</summary>
-<form action="/system/settings/{{ field }}" method="post" class="system-form">
+{% macro edit_row(key, title, value, helper, section, field_id=None, kind="line", locked=False, actions="") -%}
+{% set refused = editing == key and setting_error and not locked %}
+<div class="system-row" data-row="{{ key }}">
+<div class="system-setting" data-row-summary{% if refused %} hidden{% endif %}>
+<h3 class="type-interface-body-strong">{{ title }}</h3>
+<div class="type-interface-body"><p>{{ value }}</p><p class="system-help">{{ helper }}</p>{% if editing == key and locked %}{{ form_message(setting_error) }}{% endif %}</div>
+{% if staff_accounts is not none %}<div class="system-actions">{{ button("Change", "secondary", disabled=locked, attrs={"data-row-change": ""}) }}{{ actions }}</div>{% endif %}
+</div>
+{% if staff_accounts is not none and not locked %}
+<form class="system-setting system-setting-{{ kind }}" action="/system/settings/{{ key }}" method="post" novalidate data-row-form{% if not refused %} hidden{% endif %}>
 <input name="csrf" type="hidden" value="{{ account.csrf }}">
-{% if editing == field and setting_error %}<p class="form-error" role="alert">{{ setting_error }}</p>{% endif %}
+{% if field_id %}<label class="type-interface-body-strong" for="{{ field_id }}">{{ title }}</label>
+{% else %}<h3 class="type-interface-body-strong" id="{{ key }}-title">{{ title }}</h3>{% endif %}
+<div class="system-row-editor">
 {{ caller() }}
-{{ button("Cancel", "secondary", href="/system#" ~ section) }}
+</div>
+<div class="system-actions">
+{% if refused %}{{ button("Cancel", "secondary", href="/system#" ~ section) }}{% else %}{{ button("Cancel", "secondary", attrs={"data-row-cancel": ""}) }}{% endif %}
 {{ button("Save", type="submit") }}
+</div>
 </form>
-</details>
 {% endif %}
+</div>
+{%- endmacro %}
+{% macro log_row(key, title, value, helper, action, label, presets, earliest, words) -%}
+<div class="system-log" id="{{ key }}" data-log-download{{ words | xmlattr }}>
+<div class="system-setting" data-log-summary>
+<h3 class="type-interface-body-strong">{{ title }}</h3>
+<div class="type-interface-body"><p>{{ value }}</p><p class="system-help">{{ helper }}</p></div>
+<div class="system-actions">{{ caller() }}{{ button(label, "secondary", attrs={"data-log-open": ""}) }}</div>
+</div>
+<form class="system-setting system-log-chooser" action="{{ action }}" method="post" data-log-form hidden>
+<input name="csrf" type="hidden" value="{{ account.csrf }}">
+<h3 class="type-interface-body-strong">{{ title }}</h3>
+<div class="system-log-dates log-dates type-interface-body">
+<div class="report-quick log-picks" role="group" aria-labelledby="{{ key }}-picks">
+<span class="type-interface-body-strong" id="{{ key }}-picks">Quick picks</span>
+<div class="report-controls">
+{% for days, name in presets.items() %}
+<button type="button" class="report-chip" data-log-days="{{ days }}" aria-pressed="{{ 'true' if days == 7 else 'false' }}">{{ name }}</button>
+{% endfor %}
+</div>
+</div>
+{{ date_fields(log_default, log_last) }}
+<p class="system-help">{{ helper }}</p>
+</div>
+<div class="system-actions">{{ button("Cancel", "secondary", attrs={"data-log-cancel": ""}) }}{{ button(label, type="submit") }}</div>
+</form>
+{{ date_picker(key, earliest, log_last) }}
+</div>
 {%- endmacro %}
 <section class="system-section tab-section" id="museum-settings" aria-labelledby="museum-settings-heading">
 <h2 class="type-interface-heading-2" id="museum-settings-heading">Museum settings</h2>
-<p class="system-help">The logo, the Wi-Fi network name and the paper size.</p>
+<p class="type-interface-body system-help">The logo, the Wi-Fi network name and the paper size.</p>
 {% set digest = hub.logo_digest or "echotrace" %}
 <div class="system-settings-panel system-logo-panel">
 <div class="system-logo-previews">
@@ -74,7 +115,7 @@
 <div>
 <p class="system-logo-file">{{ hub.logo_name if hub.logo_digest else "No logo uploaded. The echotrace logo is used." }}</p>
 <p class="system-help">SVG, or PNG at least 600 pixels wide.</p>
-{% if editing == "logo" %}<p class="form-error" role="alert">{{ setting_error }}</p>{% endif %}
+{% if editing == "logo" %}{{ form_message(setting_error) }}{% endif %}
 </div>
 {{ button("Replace logo" if hub.logo_digest else "Upload logo", "secondary", attrs={"data-dialog": "upload-museum-logo"}) }}
 {% if hub.logo_digest %}
@@ -82,89 +123,99 @@
 {{ dialog("remove-museum-logo", "Remove your logo?", "Visitor cards, the PDF report and transcript pages go back to the echotrace logo. Cards you’ve already printed keep your logo until you print new ones.", "Remove", "danger", post_to="/system/logo/remove", csrf=account.csrf) }}
 {% endif %}
 </div>
-<dialog class="dialog" id="upload-museum-logo" aria-labelledby="upload-museum-logo-heading">
+<dialog class="dialog dialog-picture dialog-logo" id="upload-museum-logo" aria-labelledby="upload-museum-logo-heading" data-logo-dialog>
 <div class="dialog-form">
+<button class="dialog-close" type="button" data-dialog-close aria-label="Close">{{ icon("x", "icon dialog-close-icon") }}</button>
 <h2 class="dialog-title type-interface-heading-2" id="upload-museum-logo-heading">{{ "Replace logo" if hub.logo_digest else "Upload logo" }}</h2>
-<form class="system-form" action="/system/logo/upload" method="post" enctype="multipart/form-data" data-logo-upload data-logo-file-form>
+<div class="picture-dropzone" data-logo-drop>
+<svg class="logo-drop-outline" aria-hidden="true"><rect rx="8"/></svg>
+{{ icon("upload", "icon picture-drop-icon") }}
+<p class="picture-drop-text type-interface-body">Drag your logo here, or
+<button class="link-button type-interface-body-strong" type="button" data-logo-choose autofocus>choose a file</button></p>
+<p class="picture-drop-helper type-interface-small">SVG, or PNG at least 600 pixels wide.</p>
+</div>
+<input class="visually-hidden" type="file" accept=".svg,.png,image/svg+xml,image/png" data-logo-input aria-hidden="true" tabindex="-1">
+<div class="picture-file-row" data-logo-row role="status" hidden>
+<img class="picture-file-thumb" alt="" data-logo-thumbnail hidden>
+<span class="picture-file-blank" data-logo-blank>{{ icon("image", "icon") }}</span>
+<div class="picture-file-text">
+<p class="picture-file-name type-interface-body-strong" data-logo-name></p>
+<p class="logo-file-status type-interface-small"><span data-logo-status></span><strong data-logo-percent></strong></p>
+<div class="logo-file-track" role="progressbar" aria-label="Upload" aria-valuemin="0" aria-valuemax="100" data-logo-bar><span></span></div>
+</div>
+<button class="logo-file-mark logo-file-cancel" type="button" aria-label="Cancel upload" data-logo-cancel>{{ icon("x") }}</button>
+{{ icon("circle-check", "icon logo-file-mark logo-file-ready") }}
+{{ icon("circle-x", "icon logo-file-mark logo-file-refused") }}
+</div>
+<div class="picture-divider" aria-hidden="true"><span></span>
+<p class="picture-divider-text type-interface-small">OR</p><span></span></div>
+<form class="field logo-address" novalidate data-logo-address>
+<label class="field-label type-interface-body-strong" for="logo-url">Import from URL</label>
+<div class="picture-url-controls">
+<input class="field-input type-interface-body" id="logo-url" name="url" type="url" placeholder="https://" autocomplete="off" aria-describedby="logo-url-error">
+<button class="picture-url-button type-interface-body-strong" type="submit" data-logo-import>Upload</button>
+</div>
+<p class="field-helper type-interface-small" id="logo-url-error" role="alert" data-logo-address-error hidden>{{ icon("circle-x", "icon field-helper-icon") }}<span></span></p>
+</form>
+{{ callout("Printed cards still show the old logo", "Visitor cards you’ve already printed keep the old logo until you print new ones.", tone="warning", attrs={"data-logo-warning": "", "hidden": ""}) }}
+<form class="dialog-actions" action="/system/logo/upload" method="post" data-logo-save>
 <input name="csrf" type="hidden" value="{{ account.csrf }}">
 <input name="staged" type="hidden" value="">
 <input name="logo_name" type="hidden" value="">
-<label class="system-logo-drop">Drag your logo here, or choose a file
-<input name="logo" type="file" accept=".svg,.png,image/svg+xml,image/png" required>
-</label>
-<p class="system-help">SVG, or PNG at least 600 pixels wide.</p>
-<p class="system-help">Printed cards still show the old logo. Visitor cards you’ve already printed keep the old logo until you print new ones.</p>
-<div class="system-logo-progress" data-logo-progress role="status" hidden>
-<p><span data-logo-name></span></p>
-<div class="system-logo-progress-track"><progress max="100" value="0" data-logo-bar></progress></div>
-<p><span data-logo-percent>0%</span> · <span data-logo-time></span></p>
-<p class="system-logo-ready" data-logo-ready hidden>{{ icon("circle-check", "icon icon-16") }}<span>Ready</span><img alt="Uploaded logo thumbnail" data-logo-thumbnail></p>
-<p class="form-error" data-logo-error role="alert" hidden></p>
-{{ button("Cancel", "secondary", size="small", attrs={"data-logo-cancel": ""}) }}
-</div>
-<div class="system-logo-upload-actions">
-{{ button("Cancel", "ghost", attrs={"data-dialog-close": "upload-museum-logo"}) }}
+{{ button("Cancel", "ghost", attrs={"data-dialog-close": ""}) }}
 {{ button("Use this logo", type="submit", disabled=True, attrs={"data-logo-use": ""}) }}
-</div>
 </form>
-<p class="system-help">OR</p>
-<details><summary>Import from URL</summary>
-<form class="system-form" action="/system/logo/import" method="post" data-logo-upload data-logo-url-form>
-<input name="csrf" type="hidden" value="{{ account.csrf }}">
-<label>Logo URL <input class="field-input" type="url" name="url" required></label>
-{{ button("Upload", type="submit") }}
-</form></details>
 </div>
 </dialog>
 </div>
 <div class="system-settings-panel">
-{% call row("Wi-Fi network name", hub.wifi_name or "No network name set", "Printed on every visitor card.") %}
-{% call change("wifi_name", "museum-settings") %}
-<label>Wi-Fi network name <input class="field-input" name="wifi_name" maxlength="32" value="{{ hub.wifi_name }}"></label>
-<p class="system-help">Printed cards still show the old name. Visitor cards you’ve already printed keep the old Wi-Fi network name until you print new ones.</p>
+{% set wifi_error = setting_error if editing == "wifi_name" else "" %}
+{% call edit_row("wifi_name", "Wi-Fi network name", hub.wifi_name or "No network name set", "Printed on every visitor card.", "museum-settings", field_id="field-wifi_name", kind="top") %}
+<div class="field{% if wifi_error %} field-error{% endif %}">
+<input class="field-input type-interface-body" id="field-wifi_name" name="wifi_name" maxlength="32" value="{{ form.wifi_name }}" autocomplete="off" aria-describedby="field-wifi_name-helper"{% if wifi_error %} aria-invalid="true" autofocus{% endif %}>
+<p class="field-helper type-interface-small" id="field-wifi_name-helper"{% if wifi_error %} role="alert"{% endif %}>{% if wifi_error %}{{ icon("circle-x", "icon field-helper-icon") }}{{ wifi_error }}{% else %}Printed on every visitor card.{% endif %}</p>
+</div>
+{{ callout("Printed cards still show the old name", "Visitor cards you’ve already printed keep the old Wi-Fi network name until you print new ones.", tone="warning") }}
 {% endcall %}
-{% endcall %}
-{% call row("Paper size", hub.paper or "Letter", "For the PDF report.") %}
-{% call change("paper", "museum-settings") %}
-<label>Paper size
-<select class="field-input" name="paper">
-<option value="Letter"{% if hub.paper != "A4" %} selected{% endif %}>Letter</option>
-<option value="A4"{% if hub.paper == "A4" %} selected{% endif %}>A4</option>
-</select></label>
-{% endcall %}
+{% call edit_row("paper", "Paper size", hub.paper or "Letter", "For the PDF report.", "museum-settings") %}
+<div class="system-choices" role="radiogroup" aria-labelledby="paper-title">
+{% for size in ("Letter", "A4") %}
+<label class="radio type-interface-body"><input class="radio-input" type="radio" name="paper" value="{{ size }}"{% if size == (hub.paper or "Letter") %} checked{% endif %}>{{ size }}</label>
+{% endfor %}
+</div>
+<p class="system-help type-interface-body">For the PDF report.</p>
 {% endcall %}
 </div>
 </section>
 <section class="system-section tab-section" id="hub-settings" aria-labelledby="hub-settings-heading">
 <h2 class="type-interface-heading-2" id="hub-settings-heading">Hub settings</h2>
-<p class="system-help">{% if staff_accounts is not none %}The hub’s clock, software, address, storage, object defaults and backup.{% else %}The hub’s clock, software, address, storage and object defaults.{% endif %}</p>
+<p class="type-interface-body system-help">{% if staff_accounts is not none %}The hub’s clock, software, address, storage, object defaults and backup.{% else %}The hub’s clock, software, address, storage and object defaults.{% endif %}</p>
 <div class="system-settings-panel">
 {% set settings_locked = hub.is_open or update_running or restore_running %}
 {% set date_helper = time_zone_label if not hub.is_open else time_zone_label ~ ". Close the exhibit to change the date and time." %}
-{% call row("Date and time", date_time, date_helper) %}
-{% if not hub.is_open and not update_running and not restore_running %}
-{% call change("date-time", "hub-settings") %}
-{{ select("Time zone", "timezone", time_zone_groups, value=hub.timezone, find="Find a city or time zone", noun=("time zone", "time zones")) }}
-{% if clock_online %}
-<p class="system-help">The hub keeps its own date and time while it is connected to the internet.</p>
-{% else %}
-<label>Date <input class="field-input" type="date" name="date" value="{{ system_date }}" required></label>
-<label>Time <input class="field-input" type="time" name="time" value="{{ system_time }}" required></label>
-<input type="hidden" name="browser_ms">
-{{ button("Use this computer’s time", "secondary", attrs={"data-computer-time": ""}) }}
-{% endif %}
-{% endcall %}
-{% elif staff_accounts is not none %}
-{{ button("Change", "secondary", disabled=True) }}
-{% endif %}
+{% set confirm_clock %}
 {% if not hub.clock_confirmed and staff_accounts is not none and not update_running and not restore_running %}
 {{ button("Confirm date and time", "secondary", attrs={"data-dialog": "confirm-system-clock"}) }}
 {{ dialog("confirm-system-clock", "Confirm the hub’s date and time?", "Use the date and time shown on the hub. It will record this as checked until the next restart or an internet check.", "Confirm", post_to="/system/settings/confirm-clock", csrf=account.csrf) }}
 {% endif %}
+{% endset %}
+{% call edit_row("date-time", "Date and time", date_time, date_helper, "hub-settings", kind="clock", locked=settings_locked, actions=confirm_clock) %}
+{{ select("Time zone", "timezone", time_zone_groups, value=form.timezone, find="Find a city or time zone", noun=("time zone", "time zones")) }}
+{% if clock_online %}
+<div class="type-interface-body"><p>{{ date_time }}</p><p class="system-help">The hub keeps its own date and time while it is connected to the internet.</p></div>
+{% else %}
+<div class="system-clock-fields">
+{{ field("Date", "date", value=form.date, attrs={"autocomplete": "off"}) }}
+{{ field("Time", "time", value=form.time, attrs={"autocomplete": "off"}) }}
+</div>
+<input type="hidden" name="browser_ms">
+<div>{{ button("Use this computer’s time", "secondary", attrs={"data-computer-time": ""}) }}</div>
+{% endif %}
+{% if editing == "date-time" and setting_error %}{{ form_message(setting_error) }}{% endif %}
 {% endcall %}
 <div class="system-setting">
-<h3 class="type-interface-heading-3">Software version</h3>
-<div>
+<h3 class="type-interface-body-strong">Software version</h3>
+<div class="type-interface-body">
 {% set available = update.available and not update.error %}
 {% if update_running %}
 <p>Installing version {{ update_running }} on the hub…</p>
@@ -182,16 +233,20 @@ You have the current version.
 {% else %}
 No update check yet.
 {% endif %}
-{% if update_checked and not available %}Last checked {{ update_checked }}.{% endif %}
 {% if available and staff_accounts is none %}<a href="{{ update.notes_url }}" target="_blank" rel="noopener">What’s new {{ icon("external-link", "icon icon-16") }}</a>{% endif %}
 </p>
-{% if update_failed %}<p class="form-error">The update didn’t finish. The hub is still on version {{ software_version }}.</p>{% endif %}
-{% if editing == "update" %}<p class="form-error" role="alert">{{ setting_error }}</p>{% endif %}
+{% if update_checked and not available %}<p class="system-help">Last checked {{ update_checked }}.</p>{% endif %}
+{% if update_failed %}{{ form_message("The update didn’t finish. The hub is still on version " ~ software_version ~ ".", role=None) }}{% endif %}
+{% if editing == "update" %}{{ form_message(setting_error) }}{% endif %}
 {% if staff_accounts is not none %}
 {% if available %}<p><a href="{{ update.notes_url }}" target="_blank" rel="noopener">What’s new {{ icon("external-link", "icon icon-16") }}</a></p>{% endif %}
 {% if hub.is_open %}<p class="system-help">Close the exhibit to update.</p>{% endif %}
 {% if restore_running %}<p class="system-help">Restoring from a backup now.</p>{% endif %}
-<div class="system-form">
+{% elif available %}<p class="system-help">Ask an administrator to update the hub.</p>{% endif %}
+{% endif %}
+</div>
+{% if staff_accounts is not none and not update_running %}
+<div class="system-actions">
 {% if not available %}
 <form action="/system/update/upload" method="post" enctype="multipart/form-data">
 <input name="csrf" type="hidden" value="{{ account.csrf }}">
@@ -214,40 +269,42 @@ No update check yet.
 {% if update_facts%}<input type="hidden" name="ticket" value="{{ update_facts.ticket }}">{% endif %}
 {% endcall %}
 {% endif %}
-{% elif available %}<p class="system-help">Ask an administrator to update the hub.</p>{% endif %}
 {% endif %}
 </div>
-</div>
 {% call row("Hub address", hub_address, "The start of the link printed on every visitor card.") %}{% endcall %}
-{% call row("Storage", storage, "Used and free space on the hub.") %}{% endcall %}
+{% call row("Storage", storage, storage_free) %}{% endcall %}
 </div>
-<p class="system-help">Object defaults: where every object starts. Change any object on its own page when the defaults don’t suit its place.</p>
-<div class="system-settings-panel">
-{% call row("Listening distances", distances, "How close a visitor with a token must be before an object murmurs (Notice), words surface (Lean in) and the whisper plays (Listen). Notice is approximate: it comes from the token’s Bluetooth signal.") %}
-{% call change("distances", "hub-settings") %}
-<label>Notice (mm) <input class="field-input" type="number" name="notice_mm" min="1000" max="10000" value="{{ defaults.notice_mm }}" required></label>
-<label>Lean in (mm) <input class="field-input" type="number" name="lean_mm" min="300" max="4000" value="{{ defaults.lean_mm }}" required></label>
-<label>Listen (mm) <input class="field-input" type="number" name="listen_mm" min="100" max="3999" value="{{ defaults.listen_mm }}" required></label>
+<p class="type-interface-body system-help">Object defaults: where every object starts. Change any object on its own page when the defaults don’t suit its place.</p>
+<div class="system-settings-panel system-defaults">
+{% set distances_help = "How close a visitor with a token must be before an object murmurs (Notice), words surface (Lean in) and the whisper plays (Listen). Notice is approximate: it comes from the token’s Bluetooth signal." %}
+{% call edit_row("distances", "Listening distances", distances, distances_help, "hub-settings", kind="fields") %}
+<div class="system-default-fields">
+{{ behavior_field("notice_m", "Notice", form.notice_m, "m", field_errors) }}
+{{ behavior_field("lean_m", "Lean in", form.lean_m, "m", field_errors) }}
+{{ behavior_field("listen_cm", "Listen", form.listen_cm, "cm", field_errors) }}
+</div>
+<p class="system-help type-interface-body">{{ distances_help }}</p>
 {% endcall %}
+{% set volume_help = "Volume depends on each object’s speaker and amplifier, so the same setting can sound different at another object. Always test each object before visitors arrive." %}
+{% call edit_row("volume", "Volume", defaults.volume ~ "%", volume_help, "hub-settings", field_id="field-volume", kind="top") %}
+{{ behavior_field("volume", "Volume", form.volume, "%", field_errors, labelled=False) }}
+<p class="system-help type-interface-body">{{ volume_help }}</p>
 {% endcall %}
-{% call row("Volume", defaults.volume ~ "%", "Volume depends on each object’s speaker and amplifier, so the same setting can sound different at another object. Always test each object before visitors arrive.") %}
-{% call change("volume", "hub-settings") %}
-<label>Volume (%) <input class="field-input" type="number" name="volume" min="0" max="100" value="{{ defaults.volume }}" required></label>
-{% endcall %}
-{% endcall %}
-{% call row("Light shows playback", "On" if defaults.light else "Off", "The light glows while the whisper plays, and changes once it counts as heard.") %}
-{% call change("light", "hub-settings") %}
-<label>Light shows playback <select class="field-input" name="light">
-<option value="1"{% if defaults.light %} selected{% endif %}>On</option>
-<option value="0"{% if not defaults.light %} selected{% endif %}>Off</option>
-</select></label>
-{% endcall %}
+{% set light_help = "The light glows while the whisper plays, and changes once it counts as heard." %}
+{% call edit_row("light", "Light shows playback", "On" if defaults.light else "Off", light_help, "hub-settings", field_id="field-light") %}
+<span class="toggle">
+<input class="toggle-input" type="checkbox" role="switch" id="field-light" name="light" value="on"{% if defaults.light %} checked{% endif %}>
+<span class="toggle-state toggle-state-off type-interface-body" aria-hidden="true">Off</span>
+<span class="toggle-state toggle-state-on type-interface-body" aria-hidden="true">On</span>
+</span>
+<p class="system-help type-interface-body">{{ light_help }}</p>
 {% endcall %}
 </div>
+{% if own_values %}<p class="type-interface-body system-help system-own-values">{{ own_values | length }} {{ "object uses its" if own_values | length == 1 else "objects use their" }} own values: {{ own_values | join(", ") }}.</p>{% endif %}
 {% if staff_accounts is not none %}
-<div class="system-settings-panel">
-<h3 class="type-interface-heading-3">Waiting objects</h3>
-{% if editing == "waiting-objects" %}<p class="form-error" role="alert">{{ setting_error }}</p>{% endif %}
+<div class="system-settings-panel system-waiting">
+<h3 class="type-interface-body-strong">Waiting objects</h3>
+{% if editing == "waiting-objects" %}{{ form_message(setting_error) }}{% endif %}
 {% for object in waiting_objects %}
 <div class="system-setting">
 <p>{{ object.hostname }}</p>
@@ -272,10 +329,11 @@ No update check yet.
 {{ button("Download backup", "secondary", type="submit") }}
 </form>
 {% endcall %}
-{% call row("Restore", "Replace everything on this hub with what is in a backup file.", "Only while the exhibit is closed.") %}
-{% if setting_error and editing == "restore" %}<p class="form-error" role="alert">{{ setting_error }}</p>{% endif %}
-{% if restore_running %}<p class="system-help">Restoring from the backup now.</p>
-{% elif hub.is_open or update_running %}<p class="system-help">Close the exhibit before restoring a backup.</p>
+{% call row("Restore", "Replace everything on this hub with what is in a backup file.",
+    "Restoring from the backup now." if restore_running else "Only while the exhibit is closed.",
+    setting_error if editing == "restore" else "") %}
+{% if hub.is_open or update_running or restore_running %}
+{{ button("Restore from a backup", "secondary", disabled=True) }}
 {% else %}
 <form action="/system/restore" method="post" enctype="multipart/form-data">
 <input name="csrf" type="hidden" value="{{ account.csrf }}">
@@ -290,7 +348,7 @@ No update check yet.
 {{ button("Update recovery stick", "secondary", attrs={"data-dialog": "update-recovery-stick"}) }}
 {% set recovery_dialog_attrs = {"data-open": ""} if editing == "recovery-stick" else {} %}
 {% call dialog("update-recovery-stick", "Update recovery stick", "Plug in the recovery stick or a separate empty FAT32 or exFAT USB stick. Keep the passphrase somewhere safe.", "Update recovery stick", post_to="/system/recovery-stick", csrf=account.csrf, attrs=recovery_dialog_attrs) %}
-{% if editing == "recovery-stick" %}<p class="form-error" role="alert">{{ setting_error }}</p>{% endif %}
+{% if editing == "recovery-stick" %}{{ form_message(setting_error) }}{% endif %}
 {{ field("Passphrase", "passphrase", type="password", attrs={"autocomplete": "new-password", "required": "", "minlength": "10", "maxlength": "160"}) }}
 {{ field("Repeat passphrase", "repeat_passphrase", type="password", attrs={"autocomplete": "new-password", "required": "", "minlength": "10", "maxlength": "160"}) }}
 <p role="status" data-usb-progress hidden>Preparing the recovery stick…</p>
@@ -303,9 +361,9 @@ No update check yet.
     "Restore", "danger", post_to="/system/restore/confirm", csrf=account.csrf, attrs={"data-open": ""}, backup_first=True) %}
 <input type="hidden" name="ticket" value="{{ restore_facts.ticket }}">
 <dl class="restore-facts">
-<dt>Story</dt><dd>{{ restore_facts.story }}</dd>
-<dt>Backup made</dt><dd>{{ restore_facts.made }}</dd>
-<dt>Software version</dt><dd>{{ restore_facts.version_label or restore_facts.version }}</dd>
+<dt class="type-interface-body">Story</dt><dd class="type-interface-body">{{ restore_facts.story }}</dd>
+<dt class="type-interface-body">Backup made</dt><dd class="type-interface-body">{{ restore_facts.made }}</dd>
+<dt class="type-interface-body">Software version</dt><dd class="type-interface-body">{{ restore_facts.version_label or restore_facts.version }}</dd>
 </dl>
 {% endcall %}
 {% endif %}
@@ -314,30 +372,29 @@ No update check yet.
 </section>
 <section class="system-section tab-section" id="logs" aria-labelledby="logs-heading">
 <h2 class="type-interface-heading-2" id="logs-heading">Logs</h2>
-<p class="system-help">{% if staff_accounts is not none %}Two records the hub keeps by itself. Activity is kept for one year, the device log for 90 days.{% else %}A record of what the hub, the objects and the tokens did, kept for 90 days.{% endif %}</p>
-<div class="system-settings-panel">
+<p class="type-interface-body system-help">{% if staff_accounts is not none %}Two records the hub keeps by itself. Activity is kept for one year, the device log for 90 days.{% else %}A record of what the hub, the objects and the tokens did, kept for 90 days.{% endif %}</p>
+<div class="system-settings-panel system-logs">
 {% if staff_accounts is not none %}
-{% call row("Activity", "Kept for one year", "Who did what in the dashboard, and when.") %}
-{{ button("Open Activity", "secondary", href="/system/activity") }}
+{% call log_row("activity-log", "Activity", "Who did what in the dashboard, and when.", "Kept for one year.",
+    "/system/activity/download", "Download activity", activity_presets, activity_first,
+    {"data-working": "Preparing activity…", "data-done": "Activity downloaded.",
+     "data-failed": "The activity couldn’t be prepared. Try again in a moment.", "data-type": "text/csv"}) %}
+{{ button("View activity", "secondary", href="/system/activity") }}
 {% endcall %}
 {% endif %}
-{% call row("Device log", "The last 90 days", "Oldest entry: " ~ log_oldest ~ " · " ~ log_size ~ ". Download the daily records as a ZIP file.") %}
-<div class="system-device-log-control" data-device-log-control>
-{{ button("Download device log", "secondary", attrs={"data-device-log-open": ""}) }}
-<form class="system-form" action="/system/device-log" method="post" data-device-log-form hidden>
+{% call log_row("device-log", "Device log", "What the hub, the nodes and the tokens did.", log_kept,
+    "/system/device-log", "Download device log",
+    {1: "Today", 3: "Last 3 days", 7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days"}, log_first,
+    {"data-working": "Preparing log…", "data-done": "Device log downloaded.",
+     "data-failed": "The device log couldn’t be prepared.", "data-type": "application/zip"}) %}{% endcall %}
+<div class="system-log" id="support-bundle">
+<form class="system-setting" action="/system/support-bundle/prepare" method="post" data-log-prepare="/api/system/support-bundle/" data-working="Preparing bundle…" data-done="Support bundle downloaded." data-failed="The support bundle couldn’t be prepared. Try again in a moment.">
 <input name="csrf" type="hidden" value="{{ account.csrf }}">
-<div class="report-controls" role="group" aria-label="Choose a range">
-{% for days, title in ((1, "Today"), (3, "Last 3 days"), (7, "Last 7 days"), (30, "Last 30 days"), (90, "Last 90 days")) %}
-{{ button(title, "secondary", attrs={"data-log-days": days, "data-log-end": log_last, "aria-pressed": "true" if days == 7 else "false"}) }}
-{% endfor %}
-</div>
-<label>From <input class="field-input" type="date" name="from" min="{{ log_first }}" max="{{ log_last }}" value="{{ log_default }}" required></label>
-<label>To <input class="field-input" type="date" name="to" min="{{ log_first }}" max="{{ log_last }}" value="{{ log_last }}" required></label>
-{{ button("Cancel", "ghost", attrs={"data-device-log-cancel": ""}) }}
-{{ button("Download device log", "secondary", type="submit") }}
+<h3 class="type-interface-body-strong">Support bundle</h3>
+<div class="type-interface-body"><p>Download hub and node diagnostics from the last 24 hours.</p><p class="system-help">Save the ZIP file and send it when you report a problem.</p></div>
+<div class="system-actions">{{ button("Download support bundle", "secondary", type="submit") }}</div>
 </form>
 </div>
-{% endcall %}
 </div>
 </section>
 {% if release_repository %}

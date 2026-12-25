@@ -7,6 +7,7 @@ from pathlib import Path
 from threading import Event, Thread
 
 from nodes.content import ContentCache
+from shared.incidents import record
 
 TIMEOUT_S = 10
 CHUNK_BYTES = 64 << 10
@@ -48,13 +49,15 @@ def wanted(manifest: Manifest) -> list[str]:
 def sync(cache: ContentCache, manifest: Manifest, fetch: Fetch) -> list[str]:
     verified: list[str] = []
     for digest in wanted(manifest):
-        if cache.path(digest) is not None:
+        if cache.holds(digest):
             verified.append(digest)
             continue
         try:
             cache.receive(digest, fetch(digest))
-        except (OSError, ValueError):
+        except (OSError, ValueError) as error:
+            record("content", "download", "failed", error=error, repeats=True, digest=digest)
             continue
+        record("content", "download", "ok", digest=digest)
         verified.append(digest)
     return verified
 
@@ -73,13 +76,13 @@ class ContentPoller:
         self.next_ms = 0
 
     def update(self, now_ms: int, manifest: Manifest, epoch: object) -> list[str]:
-        missing = [
-            digest for digest in wanted(manifest) if self.cache.path(digest) is None
-        ]
+        digests = wanted(manifest)
+        self.cache.check_one(digests)
+        missing = [digest for digest in digests if not self.cache.holds(digest)]
         changed = epoch != self.epoch
         due = missing and now_ms >= self.next_ms
         if not changed and not due:
-            return [digest for digest in wanted(manifest) if self.cache.path(digest)]
+            return [digest for digest in digests if digest not in missing]
         self.epoch = epoch
         self.next_ms = now_ms + self.interval_ms
         return sync(self.cache, manifest, self.fetch)

@@ -8,6 +8,7 @@ from hub.services.activity import log_activity
 from hub.services.assets import sync_directory
 from hub.services.clock_state import mark_confirmed, os_boot_id
 from hub.services.generation import durable_text
+from shared.incidents import record
 
 AUDIT_QUEUE = Path("/var/lib/echotrace/audit-queue")
 QUEUE_LIMIT = 32
@@ -81,7 +82,11 @@ def import_audit(
     for path in queued(directory):
         try:
             identity, occurred, kind, details, recorded_boot = parse(path)
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            record(
+                "service", "audit_unreadable", "failed", error=error, repeats=True,
+                file=path.name,
+            )
             continue
         with mutation(db):
             fresh = db.execute(

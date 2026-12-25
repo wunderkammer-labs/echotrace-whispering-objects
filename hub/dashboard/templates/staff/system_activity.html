@@ -1,62 +1,81 @@
 {% extends "staff/shell.html" %}
 {% from "staff/macros.html" import back_link, button %}
+{% from "staff/log_macros.html" import date_fields, date_picker %}
 {% block title %}Activity{% endblock %}
 {% block page %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/system.css') }}">
 {{ back_link("Back to System", "/system#logs") }}
+<div class="page-head-row">
 <div class="page-header">
 <h1 class="page-title type-interface-display">Activity</h1>
 <p class="page-description type-interface-body-large">Who did what in the dashboard, and when. Kept for one year.</p>
 </div>
+<form action="/system/activity/download" method="post" data-log-download data-log-form data-working="Preparing activity…" data-done="Activity downloaded." data-failed="The activity couldn’t be prepared. Try again in a moment." data-type="text/csv">
+{% for name, value in (("csrf", account.csrf), ("from", entries.first), ("to", entries.last), ("category", entries.category), ("find", entries.find), ("sort", entries.order), ("direction", entries.direction)) %}
+<input name="{{ name }}" type="hidden" value="{{ value }}">
+{% endfor %}
+{{ button("Download activity", "secondary", type="submit") }}
+</form>
+</div>
 {% macro activity_url() -%}
 {{ url_for("staff_system.system_activity", **kwargs) }}
 {%- endmacro %}
-<div class="system-form">
-<div><strong>Quick picks</strong>
+<div class="activity-filters" data-activity-filters>
+<div class="report-quick log-picks type-interface-body">
+<span class="type-interface-body-strong">Quick picks</span>
 <div class="report-controls">
 {% for days, title in entries.presets.items() %}
 <a class="report-chip" {% if days == entries.preset %}aria-current="true"{% endif %} href="{{ activity_url(days=days, category=entries.category, find=entries.find) }}">{{ title }}</a>
 {% endfor %}
 </div></div>
-<form class="system-form">
-<label>From <input class="field-input" name="from" type="date" value="{{ entries.first }}" min="{{ entries.oldest }}" max="{{ entries.today }}" required></label>
-<label>To <input class="field-input" name="to" type="date" value="{{ entries.last }}" min="{{ entries.oldest }}" max="{{ entries.today }}" required></label>
-<label>Find an entry <input class="field-input" name="find" type="search" value="{{ entries.find }}" maxlength="160"></label>
-<input type="hidden" name="category" value="{{ entries.category }}">
-{{ button("Apply", "secondary", type="submit") }}
+<form class="log-dates type-interface-body" data-activity-dates>
+{{ date_fields(entries.first, entries.last) }}
+<input name="category" type="hidden" value="{{ entries.category }}">
+<input name="find" type="hidden" value="{{ entries.find }}">
 </form>
+<form class="activity-find" role="search" data-activity-find>
+{% if entries.preset %}<input name="days" type="hidden" value="{{ entries.preset }}">{% else %}<input name="from" type="hidden" value="{{ entries.first }}"><input name="to" type="hidden" value="{{ entries.last }}">{% endif %}
+<input name="category" type="hidden" value="{{ entries.category }}">
+<label class="type-interface-body-strong" for="activity-find">Find an entry</label>
+<input class="field-input type-interface-body" id="activity-find" name="find" type="search" value="{{ entries.find }}" maxlength="160" placeholder="Name or words" autocomplete="off">
+</form>
+{{ date_picker("activity", entries.oldest, entries.today) }}
 </div>
-<div class="report-toolbar"><div class="report-chips">
+<div data-activity-results>
+<div class="filter-chips activity-chips">
 {% for category in entries.categories %}
-<a class="report-chip" {% if category == entries.category %}aria-current="true"{% endif %} href="{{ activity_url(days=entries.preset or none, from=entries.first, to=entries.last, category=category, find=entries.find) }}">{{ category }} <span>{{ entries.counts.get(category, 0) }}</span></a>
+<a class="filter-chip" {% if category == entries.category %}aria-current="true"{% endif %} href="{{ activity_url(days=entries.preset or none, from=entries.first, to=entries.last, category=category, find=entries.find) }}"><span class="type-interface-nav">{{ category }}</span> <span class="filter-chip-count type-interface-body">{{ entries.counts.get(category, 0) }}</span></a>
 {% endfor %}
-</div></div>
-<div class="report-table-wrap">
-<div class="report-table-scroll" tabindex="0" role="region" aria-label="Activity entries">
-<table class="report-table">
+</div>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Activity entries">
+<div class="table-card">
+<table class="table activity-table">
+<colgroup><col style="width: 200px"><col style="width: 220px"><col></colgroup>
 <thead><tr>
-{% for key, label in (("when", "When"), ("who", "Who"), ("what", "What")) %}
+{% for key, label in (("when", "When"), ("who", "Who"), ("what", "What happened")) %}
 <th scope="col" {% if key == entries.order %}aria-sort="{{ 'descending' if entries.direction == 'desc' else 'ascending' }}"{% endif %}>
-<a href="{{ activity_url(days=entries.preset or none, from=entries.first, to=entries.last, category=entries.category, find=entries.find, sort=key, direction='asc' if key == entries.order and entries.direction == 'desc' else 'desc') }}">{{ label }}</a>
+<a class="column-heading type-interface-label" href="{{ activity_url(days=entries.preset or none, from=entries.first, to=entries.last, category=entries.category, find=entries.find, sort=key, direction='asc' if key == entries.order and entries.direction == 'desc' else 'desc') }}"><span class="column-heading-label">{{ label }}</span>{% include "staff/icons/table/sort-arrow.svg" %}</a>
 </th>
 {% endfor %}
 </tr></thead>
-<tbody>
+<tbody class="type-interface-body">
 {% for row in entries.rows %}
-<tr><td>{{ row.when.strftime('%B') }} {{ row.when.day }}, {{ row.when.year }}<small>{{ row.when.strftime('%I:%M %p').lstrip('0').lower() }}</small></td><td>{{ row.actor }}</td><td>{{ row.wording }}</td></tr>
+<tr><td><span>{{ row.when.strftime('%B') }} {{ row.when.day }}, {{ row.when.year }}</span><span class="activity-time">{{ row.when.strftime('%I:%M %p').lstrip('0').lower() }}</span></td><td>{{ row.actor }}</td><td>{{ row.wording }}</td></tr>
 {% else %}
 <tr><td colspan="3">No entries match.</td></tr>
 {% endfor %}
 </tbody></table>
-</div>
-<div class="report-paging">
-<span>{% if entries.total %}Showing {{ (entries.page - 1) * 10 + 1 }}–{{ [entries.page * 10, entries.total] | min }} of {{ entries.total }}{% endif %}</span>
-<div class="report-controls">
+<div class="page-footer">
+<p class="page-footer-range type-interface-body">{% if entries.total %}Showing {{ (entries.page - 1) * 10 + 1 }}–{{ [entries.page * 10, entries.total] | min }} of {{ entries.total }}{% endif %}</p>
+<div class="page-footer-buttons">
 {% for title, number, enabled in (("Previous", entries.page - 1, entries.page > 1), ("Next", entries.page + 1, entries.page * 10 < entries.total)) %}
 {% set target = activity_url(days=entries.preset or none, from=entries.first, to=entries.last, category=entries.category, find=entries.find, sort=entries.order, direction=entries.direction, page=number) %}
 {{ button(title, "secondary", href=target if enabled else none, disabled=not enabled) }}
 {% endfor %}
 </div></div>
+</div></div>
 </div>
 {% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/log-downloads.js') }}"></script><script type="module" src="{{ url_for('static', filename='js/activity.js') }}"></script>{% endblock %}

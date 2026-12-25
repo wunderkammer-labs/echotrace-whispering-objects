@@ -74,20 +74,24 @@ function behaviorErrors(fields) {
 
 if (behaviorFields.length) {
   const fields = behaviorFields.map((wrapper) => wrapper.querySelector("input"));
+  const show = (item, error) => {
+    const wrapper = item.closest("[data-behavior-field]");
+    const line = wrapper.querySelector("[data-behavior-error]");
+    line.querySelector("span:last-child").textContent = error;
+    line.hidden = !error;
+    wrapper.classList.toggle("field-error", Boolean(error));
+    item.setAttribute("aria-invalid", Boolean(error));
+  };
   const visited = new Set(fields.filter((field) => field.getAttribute("aria-invalid") === "true"));
   for (const field of fields) {
     field.addEventListener("blur", () => {
       visited.add(field);
       const errors = behaviorErrors(fields);
-      for (const item of visited) {
-        const wrapper = item.closest("[data-behavior-field]");
-        const line = wrapper.querySelector("[data-behavior-error]");
-        const error = errors[item.name] || "";
-        line.querySelector("span:last-child").textContent = error;
-        line.hidden = !error;
-        wrapper.classList.toggle("field-error", Boolean(error));
-        item.setAttribute("aria-invalid", Boolean(error));
-      }
+      for (const item of visited) show(item, errors[item.name] || "");
+    });
+    field.form.addEventListener("reset", () => {
+      visited.delete(field);
+      show(field, "");
     });
   }
 }

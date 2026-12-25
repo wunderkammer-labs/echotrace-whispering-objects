@@ -3,6 +3,7 @@ from collections import deque
 from threading import Event, Thread
 
 from nodes.beacons import Reading, readings
+from shared.incidents import record
 
 QUEUE_LIMIT = 256
 
@@ -39,6 +40,7 @@ class BleScan:
             asyncio.run(self._scan())
         except Exception as error:
             self.failure = f"{type(error).__name__}: {error}"
+            record("bluetooth", "scan_failed", "failed", error=error)
 
     async def _scan(self) -> None:
         from bleak import BleakScanner  # type: ignore[import-not-found]

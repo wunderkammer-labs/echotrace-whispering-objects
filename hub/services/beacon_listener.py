@@ -78,7 +78,9 @@ class BeaconListener:
             except Exception as error:
                 failure = f"{type(error).__name__}: {error}"
                 if failure != self.failure:
-                    LOG.warning("The hub can’t listen for token beacons: %s", failure)
+                    LOG.warning(
+                        "The hub can’t listen for token beacons: %s", failure, exc_info=error,
+                    )
                 self.failure = failure
                 self.stop_event.wait(RETRY_SECONDS)
 

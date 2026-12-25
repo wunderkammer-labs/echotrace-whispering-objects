@@ -21,6 +21,7 @@ from hub.dashboard.common import (
     _session_value,
     staff_clock,
 )
+from hub.dashboard.web_records import note
 from hub.db.store import mutation
 from hub.services import (
     cards as cards_service,
@@ -28,6 +29,7 @@ from hub.services import (
 from hub.services import (
     visitor_assets,
 )
+from hub.services.activity import log_activity
 from hub.services.visits import installation
 
 cards_bp = Blueprint("staff_cards", __name__)
@@ -165,7 +167,24 @@ def save_card_heading() -> Response | tuple[Response, int]:
             cards_service.save_heading(g.db, object_id, heading, staff_clock())
         saved = cards_service.card(g.db, object_id)
         assert saved is not None
+        if saved.heading != current.heading:
+            _log_card_change("card_heading_changed", {"object": object_id})
         return jsonify(ok=True, version=saved.fingerprint)
+
+
+def _all_cards_settings(story_id: str) -> tuple[str, str]:
+    row = g.db.execute(
+        "SELECT template,language_id FROM card_preferences WHERE story_id=?", (story_id,),
+    ).fetchone()
+    if row is None:
+        return "A", _default_card_language(g.db, _published_languages(g.db))
+    return row["template"], row["language_id"] or _default_card_language(
+        g.db, _published_languages(g.db)
+    )
+
+
+def _log_card_change(kind: str, details: dict[str, object]) -> None:
+    log_activity(g.db, staff_clock().wall_ms, kind, details, actor_id=g.account["id"])
 
 
 @cards_bp.post("/visitor-cards/settings")
@@ -184,7 +203,14 @@ def save_card_settings() -> Response | tuple[Response, int]:
         story = installation(g.db)["story_id"]
         if story is None:
             abort(409)
+        before = _all_cards_settings(story)
         cards_service.save_settings(g.db, story, template, language_id, staff_clock())
+        after = _all_cards_settings(story)
+        for kind, old, new in zip(
+            ("card_template_changed", "card_language_changed"), before, after, strict=True,
+        ):
+            if old != new:
+                _log_card_change(kind, {"old": old, "new": new})
     return jsonify(ok=True)
 
 
@@ -193,9 +219,11 @@ def save_card_copy() -> Response | tuple[Response, int]:
     with mutation(g.db):
         if request.form.get("version") != _card_settings_receipt():
             return jsonify(ok=False, error="These settings changed. Reload before saving."), 409
+        language_id = request.form.get("language_id", "")
+        before = cards_service.language_copy(g.db, language_id)
         try:
             cards_service.save_language_copy(
-                g.db, request.form.get("language_id", ""),
+                g.db, language_id,
                 request.form.get("whisper_heading", "").strip(),
                 request.form.get("mystery_heading", "").strip(),
                 request.form.get("wifi_instructions", "").strip(), staff_clock(),
@@ -203,9 +231,13 @@ def save_card_copy() -> Response | tuple[Response, int]:
                 request.form.get("place_token_line", "").strip(),
             )
         except cards_service.CopyError as error:
+            note(error)
             return jsonify(ok=False, error=str(error), field=error.field), 400
         except ValueError as error:
+            note(error)
             return jsonify(ok=False, error=str(error)), 400
+        if cards_service.language_copy(g.db, language_id) != before:
+            _log_card_change("card_wording_changed", {"language": language_id})
     return jsonify(ok=True)
 
 
@@ -217,7 +249,8 @@ def _print_signer() -> URLSafeTimedSerializer:
 def mark_cards_printed() -> Response | tuple[Response, int]:
     try:
         job = _print_signer().loads(request.form.get("job", ""), max_age=1800)
-    except BadData:
+    except BadData as error:
+        note(error)
         return jsonify(ok=False, error="Open a fresh print sheet and try again."), 409
     with mutation(g.db):
         if job["story"] != installation(g.db)["story_id"]:

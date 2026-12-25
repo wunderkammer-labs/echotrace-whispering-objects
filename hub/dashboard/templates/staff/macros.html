@@ -104,10 +104,10 @@
 </div>
 {%- endmacro %}
 
-{% macro callout(title, body, action=None, href=None, class="", attrs={}) -%}
-{%- set classes = ["callout"] + (["callout-with-action"] if action else []) + ([class] if class else []) %}
+{% macro callout(title, body, action=None, href=None, class="", tone="accent", attrs={}) -%}
+{%- set classes = ["callout"] + (["callout-warning"] if tone == "warning" else []) + (["callout-with-action"] if action else []) + ([class] if class else []) %}
 <div class="{{ classes | join(' ') }}"{{ attrs | xmlattr }}>
-{{ icon("lightbulb", "icon callout-icon") }}
+{{ icon("triangle-alert" if tone == "warning" else "lightbulb", "icon callout-icon") }}
 <div class="callout-text">
 <p class="callout-title type-interface-body-strong">{{ title }}</p>
 <p class="type-interface-body">{{ body }}</p>
@@ -135,7 +135,7 @@
 <h2 class="dialog-title type-interface-heading-2" id="{{ id }}-title">{{ title }}</h2>
 <p class="dialog-body type-interface-body" id="{{ id }}-body">{{ body }}</p>
 {{- content }}
-{%- if backup_first %}<p class="form-error" role="alert" data-backup-error hidden></p>{% endif %}
+{%- if backup_first %}{{ form_message("", attrs={"data-backup-error": "", "hidden": ""}) }}{% endif %}
 <div class="dialog-actions">
 {%- if backup_first %}
 {{ button("Download a backup first", "secondary", attrs={"data-backup-download": ""}) }}

@@ -20,13 +20,17 @@ def date_range(db: sqlite3.Connection, now_ms: int) -> tuple[date, date]:
     return today - timedelta(days=DEVICE_LOG_DAYS - 1), today
 
 
-def _cell(value: str) -> str:
+def cell(value: str) -> str:
     if value.lstrip()[:1] in ("=", "+", "-", "@") or value.startswith(("\t", "\r", "\n")):
         return "'" + value
     return value
 
 
-def _entry(row: sqlite3.Row) -> tuple[str, str, str, str]:
+def stamp(at_ms: int, zone: ZoneInfo) -> str:
+    return datetime.fromtimestamp(at_ms / 1000, zone).isoformat(timespec="milliseconds")
+
+
+def entry(row: sqlite3.Row) -> tuple[str, str, str, str]:
     source = row["node_id"] or "Hub"
     level = "Information"
     event = str(row["kind"])
@@ -72,16 +76,13 @@ def write(db: sqlite3.Connection, first: date, last: date, destination: Path) ->
                     writer.writerow(FIELDS)
                     if first_row is not None:
                         for row in _rows(first_row, rows):
-                            stamp = datetime.fromtimestamp(row[0] / 1000, zone).isoformat(
-                                timespec="milliseconds"
-                            )
-                            source, level, event, detail = _entry(row)
+                            source, level, event, detail = entry(row)
                             writer.writerow((
-                                stamp,
-                                _cell(source),
+                                stamp(row[0], zone),
+                                cell(source),
                                 level,
-                                _cell(event),
-                                _cell(detail),
+                                cell(event),
+                                cell(detail),
                             ))
 
 

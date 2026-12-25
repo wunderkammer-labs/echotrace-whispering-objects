@@ -2,6 +2,7 @@
 {% from "staff/macros.html" import button, data_table, section_tabs, status_tag %}
 {% block title %}System{% endblock %}
 {% block page %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/system.css') }}">
 <div class="page-header">
 <h1 class="page-title type-interface-display">System</h1>
@@ -37,4 +38,4 @@
 {% include "staff/system_settings.html" %}
 {% endblock %}
 
-{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/setup.js') }}"></script><script type="module" src="{{ url_for('static', filename='js/system.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/setup.js') }}"></script><script type="module" src="{{ url_for('static', filename='js/system.js') }}"></script><script type="module" src="{{ url_for('static', filename='js/behavior.js') }}"></script><script type="module" src="{{ url_for('static', filename='js/logo.js') }}"></script><script type="module" src="{{ url_for('static', filename='js/log-downloads.js') }}"></script>{% endblock %}

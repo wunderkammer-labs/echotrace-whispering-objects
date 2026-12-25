@@ -9,6 +9,7 @@ from flask import Blueprint, Response, abort, g, jsonify, render_template, reque
 from werkzeug.datastructures import MultiDict
 
 from hub import export_job
+from hub.dashboard.web_records import note
 from hub.db.store import mutation
 from hub.services import report_downloads
 from hub.services import report_view as view
@@ -196,6 +197,7 @@ def report_content() -> Response | tuple[Response, int]:
         with read_snapshot(g.db):
             content = _content(request.args)
     except ValueError as error:
+        note(error)
         return jsonify({"error": str(error)}), 400
     return jsonify({"html": render_template("staff/report_content.html", **content)})
 
@@ -207,7 +209,8 @@ def issue_history() -> str:
         abort(404)
     try:
         window = _window(story, request.args)
-    except ValueError:
+    except ValueError as error:
+        note(error)
         abort(400)
     zone = installation(g.db)["timezone"]
     with read_snapshot(g.db):
@@ -323,10 +326,13 @@ def export_report(kind: str) -> tuple[Response, int]:
         }
         identifier = report_downloads.start(job, saved)
     except ValueError as error:
+        note(error)
         return jsonify({"error": str(error)}), 400
-    except report_downloads.DownloadLimit:
+    except report_downloads.DownloadLimit as error:
+        note(error)
         return jsonify({"error": "Too many recent downloads. Try again in a moment."}), 409
-    except export_job.ExportBusy:
+    except export_job.ExportBusy as error:
+        note(error)
         return jsonify({"error": "Another export is preparing. Try again in a moment."}), 409
     return jsonify({"id": identifier}), 202
 

@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from hub import __version__
 from hub.db.store import connect, migrate, mutation, open_current
-from hub.services import archives, backup, versions
+from hub.services import archives, backup, incident_log, versions
 from hub.services.activity import log_activity
 from hub.services.assets import sync_directory
 from hub.services.generation import Generations, prepare_restore
@@ -140,6 +140,7 @@ def apply(
             ).fetchone():
                 raise ValueError("The backup has no active administrator.")
             _validate_assets(staged, target)
+            incident_log.carry(old / backup.DATABASE, staged)
             with mutation(staged):
                 staged.execute(
                     "UPDATE installation SET installation_id=?,clock_confirmed=?,"

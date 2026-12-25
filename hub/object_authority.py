@@ -3,6 +3,7 @@ import sqlite3
 from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
+from subprocess import SubprocessError
 from tempfile import TemporaryDirectory
 from uuid import UUID
 
@@ -68,6 +69,31 @@ def refresh(
     write_text(acl, broker_acl(roles), mode=0o644)
     revocation_list(authority, retired, transport / "node-revocations.pem")
     reload()
+
+
+def refresh_permissions(root: Path, *, reload: Callable[[], None] | None = None) -> bool:
+    generations = Generations(root)
+    with generations.maintenance(shared=True):
+        db_path = generations.path(generations.selected()) / "hub.db"
+        with closing(connect(db_path, readonly=True)) as db:
+            roles = {
+                row["id"]: row["role"]
+                for row in db.execute("SELECT id,role FROM node WHERE revoked=0")
+            }
+            acl = root / "transport" / "broker.acl"
+            before = acl.read_text()
+            if before == broker_acl(roles):
+                return False
+            broker = root / "identity" / "broker"
+            try:
+                refresh(
+                    db, root, Certificate(broker / "issuer.pem", broker / "issuer.key"),
+                    reload=reload,
+                )
+            except (OSError, ValueError, SubprocessError):
+                write_text(acl, before, mode=0o644)
+                raise
+    return True
 
 
 def approve_next(root: Path) -> bool:

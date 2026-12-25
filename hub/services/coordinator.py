@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from hub.db.store import mutation
-from hub.services import gallery_presence, routine_checks
+from hub.services import gallery_presence, incident_log, routine_checks, system_evidence
 from hub.services.cards import sync_reminder
 from hub.services.checks import Checks
 from hub.services.clock_state import refresh_clock
@@ -18,6 +18,7 @@ from hub.services.registry import Registry
 from hub.services.revocations import pending, reconciled
 from hub.services.time import DAY_MS, HOUR_MS, MINUTE_MS, Moment
 from hub.services.visits import installation
+from shared.incidents import RECORDER, record
 from shared.mqtt_topics import (
     NODE_CHANNELS,
     REFUSED_MS,
@@ -81,6 +82,7 @@ class Coordinator:
         self.sequences: dict[str, int] = {}
         self.last_signature: tuple[int, ...] | None = None
         self.sent_revocations: set[str] = set()
+        self.permissions: dict[str, tuple[str, str]] = {}
 
     def send(
         self,
@@ -129,6 +131,15 @@ class Coordinator:
             stamp,
             node_id=node,
         )
+
+    def take(self, channel: str, payload: bytes, now: Moment, retained: bool = False) -> None:
+        try:
+            self.receive(channel, payload, now, retained)
+        except (ValueError, ConnectionError) as error:
+            record(
+                "messages", "message_ignored", "refused", error=error, repeats=True,
+                topic=channel,
+            )
 
     def receive(self, channel: str, payload: bytes, now: Moment, retained: bool = False) -> None:
         if retained:
@@ -188,16 +199,29 @@ class Coordinator:
             if admitting and "gallery" in packet.body:
                 try:
                     gallery_presence.observe(self.db, packet, state, now)
-                except ValueError:
-                    pass
-            permission = self.registry.lease(packet, now, admitting) or {
+                except ValueError as error:
+                    record(
+                        "messages", "gallery_report_ignored", "refused", error=error,
+                        repeats=True, node=node,
+                    )
+            granted = self.registry.lease(packet, now, admitting)
+            self.note_permission(node, packet, granted is not None)
+            permission = granted or {
                 "nonce": identifier(packet.body.get("nonce")), "valid_ms": REFUSED_MS,
             }
             self.send(node, "lease/reply", self.scope_for(node), permission, qos=0)
         elif kind == "events":
             self.acknowledge_event(node, packet, now)
+        elif kind == "diagnostics":
+            self.store_records(node, packet, now)
         elif kind == "test/result":
-            self.checks.check_result(packet, now.mono_ms)
+            taken = self.checks.check_result(packet, now.mono_ms)
+            result = packet.body.get("result")
+            record(
+                "check", "check_result",
+                "ignored" if not taken else "failed" if result == "failed" else "ok",
+                attempt=str(packet.body.get("check_id")), node=node, result=result,
+            )
         elif kind == "pairing/result":
             state = self.registry.bound(packet)
             if node not in self.mystery_readers():
@@ -213,19 +237,57 @@ class Coordinator:
         else:
             self.registry.bound(packet)
 
+    def note_permission(self, node: str, request: Envelope, granted: bool) -> None:
+        reason = "" if granted else self.registry.refusals.get(node, "")
+        current = ("granted" if granted else "refused", reason)
+        if self.permissions.get(node) != current:
+            self.permissions[node] = current
+            record(
+                "permission", "permission", current[0], reason=reason, node=node,
+                attempt=str(request.body.get("check_id") or ""),
+            )
+
+    def store_records(self, node: str, packet: Envelope, now: Moment) -> None:
+        self.registry.bound(packet)
+        body: dict[str, object] = {"batch": packet.body.get("batch"), "status": "stored"}
+        try:
+            if not system_evidence.receive(self.db, node, packet.body, now):
+                incident_log.receive(self.db, node, packet.body, now)
+        except ValueError as error:
+            body.update(status="rejected", reason=str(error))
+            record("diagnostics", "batch_refused", "lost", error=error, node=node)
+        except sqlite3.Error as error:
+            body["status"] = "retry"
+            record("diagnostics", "batch_not_saved", "failed", error=error, repeats=True, node=node)
+        self.send(node, "diagnostics/ack", self.scope_for(node), body)
+
     def acknowledge_event(self, node: str, event: Envelope, now: Moment) -> None:
         body: dict[str, object] = {"event_id": event.id, "status": "rejected"}
+        failure: Exception | None = None
         try:
             body["status"] = self.events.accept(event, now, self.exhibit.admitting())
         except EventRefused as refusal:
+            failure = refusal
             if refusal.reason == "closed" and self.exhibit.clock_recovery:
                 body["status"] = "retry"
             else:
                 body["reason"] = refusal.reason
-        except (ValueError, sqlite3.IntegrityError):
+        except (ValueError, sqlite3.IntegrityError) as error:
+            failure = error
             body["reason"] = "invalid"
-        except sqlite3.OperationalError:
+        except sqlite3.OperationalError as error:
+            failure = error
             body["status"] = "retry"
+        status = str(body["status"])
+        record(
+            "events", "visitor_event", "refused" if status == "rejected" else status,
+            reason=str(body.get("reason") or getattr(failure, "reason", "")), error=failure,
+            attempt=str(event.body.get("attempt") or event.body.get("placement") or ""),
+            node=node, kind=event.kind, event_id=event.id,
+            journey=(event.scope or {}).get("journey"), object=event.body.get("object"),
+            playback=event.body.get("playback"), version=event.body.get("version"),
+            placement=event.body.get("placement"), language=event.body.get("language"),
+        )
         self.send(node, "events/ack", self.scope_for(node), body)
         if event.kind == "placement" and body["status"] in ("accepted", "duplicate"):
             self.answer_placement(node, event, now)
@@ -239,10 +301,25 @@ class Coordinator:
             (placement_id, node),
         ).fetchone()
         if row is None or row["selected_revision_id"] is None:
+            saved = self.db.execute(
+                "SELECT outcome,removed_ms FROM placement_fact WHERE id=? AND node_id=?",
+                (placement_id, node),
+            ).fetchone()
+            self.note_answer(
+                node, placement_id,
+                "nothing_to_play" if saved is None or saved["outcome"] == "silent"
+                else "token_removed" if saved["removed_ms"] is not None else "already_answered",
+            )
             return
         remaining = INSTRUCTION_MS - max(0, now.wall_ms - row["instructed_ms"])
         if remaining <= 0:
+            self.note_answer(node, placement_id, "answer_too_late")
             return
+        record(
+            "placement", "placement_answer", "ok", attempt=placement_id, node=node,
+            kind=row["selected_kind"], version=row["selected_revision_id"],
+            language=row["selected_language_id"],
+        )
         self.send(
             node,
             "command/placement",
@@ -254,6 +331,11 @@ class Coordinator:
                 "language": row["selected_language_id"],
                 "valid_ms": remaining,
             },
+        )
+
+    def note_answer(self, node: str, placement: str, reason: str) -> None:
+        record(
+            "placement", "placement_answer", "refused", reason=reason, attempt=placement, node=node,
         )
 
     def tick(self, now: Moment) -> None:
@@ -274,7 +356,11 @@ class Coordinator:
             if notice not in self.sent_revocations:
                 try:
                     scope = self.scope_for(node)
-                except ValueError:
+                except ValueError as error:
+                    record(
+                        "messages", "revocation_waiting", "refused", error=error, repeats=True,
+                        node=node,
+                    )
                     continue
                 self.send(node, "command/revoke", scope, body)
                 self.sent_revocations.add(notice)
@@ -317,7 +403,11 @@ class Coordinator:
         for reader in self.mystery_readers():
             try:
                 scope = self.scope_for(reader)
-            except ValueError:
+            except ValueError as error:
+                record(
+                    "pairing", "reader_unavailable", "failed", error=error, repeats=True,
+                    node=reader, attempt=attempt["id"],
+                )
                 continue
             self.send(reader, "pairing/request", scope, {
                 "id": attempt["id"],
@@ -357,6 +447,8 @@ class Coordinator:
         if now.mono_ms >= self.next_hour_ms:
             self.next_hour_ms = now.mono_ms + HOUR_MS
             self.diagnostics.rotate_logs(now)
+            incident_log.rotate(self.db, now, RECORDER)
+            system_evidence.rotate(self.db, now, RECORDER)
             self.upkeep.renew()
             self.diagnostics.certificate_expiry_ms = self.upkeep.certificate_expiry()
 
@@ -367,10 +459,17 @@ class Coordinator:
         self, object_id: str, purpose: str, now: Moment, batch_id: str,
         deadline_ms: int | None = None,
     ) -> str:
-        self.exhibit.require_running()
-        check_id = self.checks.new_check(
-            object_id, purpose, now.mono_ms, batch_id, deadline_ms=deadline_ms,
-        )
+        try:
+            self.exhibit.require_running()
+            check_id = self.checks.new_check(
+                object_id, purpose, now.mono_ms, batch_id, deadline_ms=deadline_ms,
+            )
+        except ValueError as error:
+            record(
+                "check", "check_not_sent", "failed", error=error, object=object_id,
+                purpose=purpose, batch=batch_id,
+            )
+            raise
         node = str(
             self.db.execute(
                 "SELECT node_id FROM object_check WHERE id=?",
@@ -395,6 +494,10 @@ class Coordinator:
             if recording is not None:
                 body["version"] = recording["id"]
         self.send(node, "command/test", self.scope_for(node), body)
+        record(
+            "check", "check_sent", "ok", attempt=check_id, node=node, object=object_id,
+            purpose=purpose, batch=batch_id, version=body.get("version"),
+        )
         return check_id
 
     def dispatch_staff_tests(self, now: Moment) -> None:

@@ -10,7 +10,9 @@ from nodes.playback import Clip as PlaybackClip
 from nodes.playback import Event, PlaybackEngine, Visit
 from nodes.sense import Sample
 from nodes.sound import Playback, Sound
+from nodes.trail import Trail
 from nodes.zones import LEAN_IN, NOTICE, Presence, ZoneModel, ZoneSettings
+from shared.incidents import record
 
 STOP_FADE_MS = 1500
 NOTICE_MURMUR_GAIN = 0.35
@@ -38,6 +40,8 @@ class Endpoint(Protocol):
     def may_continue(self, journey: str, now_ms: int) -> bool: ...
 
     def may_start(self, journey: str, now_ms: int) -> bool: ...
+
+    def refusal(self, journey: str) -> str: ...
 
 
 class Runtime:
@@ -77,11 +81,15 @@ class Runtime:
         self.expires_ms = 0
         self.answered = False
         self.clock = clock
+        self.trail = Trail()
+        self.problems: dict[str, str] = {}
+        self.whisper: tuple[Playback, dict[str, str]] | None = None
 
     def apply(self, settings: dict[str, object] | None) -> None:
         try:
             zone_settings = self.settings.from_sync(settings)
-        except ValueError:
+        except ValueError as error:
+            record("settings", "settings_refused", "refused", error=error, repeats=True)
             return
         if zone_settings != self.settings:
             self.settings = zone_settings
@@ -102,6 +110,8 @@ class Runtime:
         if token in self.endpoint.visits:
             self.presence.seen(token, rssi, now_ms)
             self._gallery_observation(token, now_ms)
+        else:
+            self.trail.stranger(token, rssi, now_ms)
 
     def reset_gallery(self) -> None:
         self.gallery_observations.clear()
@@ -134,8 +144,10 @@ class Runtime:
             (row.get("id"), row.get("audio_digest"), row.get("murmur_digest"))
             for row in self.endpoint.manifest
         )
-        if signature == self.signature:
+        if signature == self.signature and not self._download_finished():
             return
+        while self.cache.replaced:
+            self.problems.pop(self.cache.replaced.pop(), None)
         clips: dict[str, PlaybackClip] = {}
         audio: dict[str, AudioClip] = {}
         murmurs: dict[str, AudioClip] = {}
@@ -161,6 +173,18 @@ class Runtime:
         self.clips, self.audio, self.murmurs = clips, audio, murmurs
         self.signature = signature
         self._evict()
+
+    def _download_finished(self) -> bool:
+        return any(
+            isinstance(digest := row.get(key), str)
+            and (
+                digest in self.cache.replaced
+                or self.problems.get(digest) == "not_downloaded"
+                and self.cache.path(digest) is not None
+            )
+            for row in self.endpoint.manifest
+            for key in ("audio_digest", "murmur_digest")
+        )
 
     def _evict(self) -> None:
         needed = self.in_use | {
@@ -193,11 +217,97 @@ class Runtime:
         events = self.engine.update(
             now_ms, zone, self.presence, visits, self.clips, holding, light_on, starting
         )
+        self._follow(now_ms, zone, visits, previous)
         self._audio(now_ms, zone, previous, holding, starting)
         self.sound.show(self.engine.light)
         for event in events:
             if self.endpoint.may_continue(event.journey, now_ms):
                 self._emit(event, now_ms)
+            else:
+                record(
+                    "events", "event_not_sent", "refused", kind=event.kind,
+                    reason=self.endpoint.refusal(event.journey), playback=event.playback,
+                    attempt=self.trail.attempt(event.token), journey=event.journey,
+                )
+
+    def _follow(
+        self, now_ms: int, zone: str, visits: dict[str, Visit], previous: object
+    ) -> None:
+        tracked = {token: seen.level for token, seen in self.presence.tracked(now_ms).items()}
+        engine = self.engine
+        self._watch_whisper()
+        self.trail.moved(zone, self.zones.distance(), max(tracked.values(), default=None))
+        if engine.ended is not None:
+            self.trail.ended(*engine.ended)
+        self.trail.follow(tracked, visits)
+        if engine.current is not None and engine.current is not previous:
+            self.trail.chosen(engine.current)
+        for token in tracked:
+            if token in visits:
+                visit = visits[token]
+                self.trail.refused(
+                    token, self._refusal(visit, now_ms, zone), journey=visit.journey,
+                    language=visit.language,
+                )
+
+    def _refusal(self, visit: Visit, now_ms: int, zone: str) -> str:
+        current = self.engine.current
+        if current is not None and visit.token in current.listeners:
+            return ""
+        if not self.engine.listening(zone, self.presence, visit.token, now_ms):
+            return ""
+        if not self.endpoint.may_start(visit.journey, now_ms):
+            return self.endpoint.refusal(visit.journey) or "no_permission"
+        if visit.language not in self.clips:
+            return self._content_problem("whisper", visit.language)
+        if current is not None:
+            return "another_playing"
+        if self.engine.served.get((visit.token, visit.journey)):
+            return "already_played"
+        return ""
+
+    def _content_problem(self, purpose: str, language: str, revision: str | None = None) -> str:
+        for row in self.endpoint.manifest:
+            if row.get("language_id") != language:
+                continue
+            if revision is None and row.get("purpose") != purpose:
+                continue
+            if revision is not None and row.get("id") != revision:
+                continue
+            for key in ("audio_digest", "murmur_digest"):
+                digest = row.get(key)
+                if key == "murmur_digest" and purpose != "whisper":
+                    continue
+                if not isinstance(digest, str):
+                    return "no_recording"
+                problem = self.problems.get(digest)
+                if problem:
+                    return problem
+        return "no_recording"
+
+    def _watch_whisper(self) -> None:
+        if self.whisper is None:
+            return
+        output, context = self.whisper
+        if output.started_ms is not None and not context.get("heard"):
+            context["heard"] = "yes"
+            self._note_sound("audio_started", "ok", "", context)
+        if output.failed or output.finished:
+            self.whisper = None
+            if output.finished:
+                self._note_sound("audio_finished", "ok", "", context)
+            elif self.sound.failed:
+                self._note_sound("audio_failed", "failed", "output_failed", context)
+            else:
+                self._note_sound("audio_stopped", "ok", "", context)
+
+    def _note_sound(
+        self, event: str, outcome: str, reason: str, context: dict[str, str]
+    ) -> None:
+        record(
+            "playback", event, outcome, reason=reason, attempt=context["attempt"],
+            playback=context["playback"], volume=self.sound.mixer.volume,
+        )
 
     def _observe_output(self, now_ms: int) -> None:
         private, output = self.private, self.output
@@ -206,10 +316,15 @@ class Runtime:
         if output.started_ms is not None and not self.reported:
             self._send_private(f"{private['kind']}.started", private, output.started_ms)
             self.reported = True
+            self._note_answer("audio_started", "ok", "", private["placement"],
+                              playback=private["playback"], volume=self.sound.mixer.volume)
         if output.finished or output.failed:
-            self._stop_private(now_ms)
+            self._stop_private(
+                now_ms, "finished" if output.finished
+                else "output_failed" if self.sound.failed else "interrupted",
+            )
         elif not self.endpoint.may_continue(str(private["journey"]), now_ms + STOP_MARGIN_MS):
-            self._stop_private(now_ms)
+            self._stop_private(now_ms, "permission_lost")
 
     def _private_clip(
         self, revision: str, kind: str, language: str | None = None
@@ -233,22 +348,32 @@ class Runtime:
         placement = self.placement
         if instruction is None or placement is None:
             return
+        spot = str(placement["id"])
+        journey = str(placement["journey"])
         if now_ms >= self.expires_ms:
             self.pending = None
+            self._note_answer(
+                "answer_expired", "failed", self.trail.refusals.get(spot, "too_late"), spot,
+            )
             return
-        journey = str(placement["journey"])
         if not self.endpoint.connected or not self.endpoint.may_continue(journey, now_ms):
             self.pending = None
+            self._note_answer(
+                "answer_cancelled", "refused", self.endpoint.refusal(journey), spot,
+            )
             return
         if not self.endpoint.may_start(journey, now_ms):
+            self._waiting(spot, self.endpoint.refusal(journey) or "no_permission")
             return
         if not self.endpoint.may_continue(journey, now_ms + STOP_MARGIN_MS):
+            self._waiting(spot, "permission_ending")
             return
         kind = str(instruction["kind"])
         revision = str(instruction["revision"])
         language = str(instruction["language"])
         clip = self._private_clip(revision, kind, language)
         if clip is None:
+            self._waiting(spot, self._content_problem(kind, language, revision))
             return
         self.pending = None
         self.private = {
@@ -259,6 +384,18 @@ class Runtime:
         self.in_use = {clip.path.name}
         self.reported = False
         self.output = self.sound.play(clip)
+        self._note_answer(
+            "playback_chosen", "ok", "", spot, playback=self.private["playback"], kind=kind,
+            version=revision, language=language, duration_ms=clip.duration_ms,
+        )
+
+    def _waiting(self, spot: str, reason: str) -> None:
+        self.trail.refused(spot, reason, attempt=spot, event="answer_waiting")
+
+    def _note_answer(
+        self, event: str, outcome: str, reason: str, spot: object, **context: object
+    ) -> None:
+        record("playback", event, outcome, reason=reason, attempt=str(spot), more=context)
 
     def reader(self, tag: str | None, now_ms: int) -> None:
         if self.role != "mystery":
@@ -290,11 +427,17 @@ class Runtime:
             self.placement = None
             self.pending = None
             if self.private is not None:
-                self._stop_private(now_ms)
+                self._stop_private(now_ms, "token_removed")
+            self.trail.refusals.clear()
+            self._note_answer("token_removed", "ok", "", previous["id"], token=self.placed_tag)
             self._report("removal", previous, now_ms, {"placement": previous["id"]})
-        if tag is None or not paired or self.last_visit == (journey, generation):
+        if tag is None or self.last_visit == (journey, generation):
             return
-        if not self.endpoint.may_start(str(journey), now_ms):
+        if not paired or not self.endpoint.may_start(str(journey), now_ms):
+            self.trail.refused(
+                tag, self.endpoint.refusal(str(journey)) or "no_permission"
+                if paired else "visit_not_current", event="token_placed",
+            )
             return
         assert isinstance(journey, str) and isinstance(generation, int)
         self.last_visit = (journey, generation)
@@ -302,35 +445,51 @@ class Runtime:
         self.expires_ms = now_ms + 60_000
         state = {"id": str(uuid4()), "journey": journey, "generation": generation}
         self.placement = state
+        self._note_answer("token_placed", "ok", "", state["id"], token=tag, journey=journey)
         self._report("placement", state, now_ms, {"placement": state["id"]})
 
     def play(self, instruction: dict[str, object]) -> None:
         self.refresh()
         placement = self.placement
-        if self.role != "mystery" or placement is None:
-            return
-        if instruction.get("id") != placement["id"]:
+        if self.role != "mystery":
             return
         kind = instruction.get("kind")
         revision = instruction.get("revision")
         language = instruction.get("language")
-        if kind not in ("prompt", "conclusion") or not isinstance(revision, str):
-            return
-        if not isinstance(language, str):
-            return
         valid = instruction.get("valid_ms", 60_000)
-        if type(valid) is not int or valid <= 0 or self.answered or not self.endpoint.connected:
+        ignored = ""
+        if placement is None or instruction.get("id") != placement["id"]:
+            ignored = "token_removed"
+        elif (
+            kind not in ("prompt", "conclusion") or not isinstance(revision, str)
+            or not isinstance(language, str) or type(valid) is not int or valid <= 0
+        ):
+            ignored = "not_understood"
+        elif self.answered:
+            ignored = "already_answered"
+        elif not self.endpoint.connected:
+            ignored = "not_connected"
+        self._note_answer(
+            "answer_received", "refused" if ignored else "ok", ignored, instruction.get("id"),
+            kind=kind, version=revision, language=language,
+        )
+        if ignored:
             return
+        assert isinstance(valid, int)
         now = self.clock()
         self.answered = True
         self.expires_ms = min(self.expires_ms, now + valid)
         self.pending = instruction
         self._drain(now)
 
-    def _stop_private(self, now_ms: int) -> None:
+    def _stop_private(self, now_ms: int, reason: str) -> None:
         private = self.private
         if private is None:
             return
+        self._note_answer(
+            "playback_ended", "failed" if reason == "output_failed" else "ok", reason,
+            private["placement"], playback=private["playback"],
+        )
         self.private = None
         self.pending = None
         if self.output is not None and not self.output.finished:
@@ -364,6 +523,7 @@ class Runtime:
         extra: dict[str, object] | None = None,
     ) -> None:
         if self.endpoint.object_id is None or self.endpoint.story is None:
+            record("events", "event_not_sent", "refused", reason="no_object", kind=kind)
             return
         scope = {
             "journey": state["journey"],
@@ -376,8 +536,11 @@ class Runtime:
             body.update(extra)
         try:
             self.endpoint.queue_event(kind, scope, body, now_ms)
-        except (ValueError, ConnectionError):
-            return
+        except (ValueError, ConnectionError) as error:
+            record(
+                "events", "event_not_sent", "failed", error=error, kind=kind,
+                attempt=str(body.get("placement") or ""),
+            )
 
     def visits(self) -> dict[str, Visit]:
         result: dict[str, Visit] = {}
@@ -397,6 +560,7 @@ class Runtime:
     def audible(self, _object_id: str, version: str | None = None) -> Playback | None:
         self.refresh()
         if self.private is not None or self.engine.current is not None:
+            record("check", "test_not_played", "refused", reason="already_playing")
             return None
         if self.role == "mystery":
             clip = self._private_clip(version, "conclusion") if version else None
@@ -411,6 +575,10 @@ class Runtime:
                 None,
             )
         if clip is None:
+            record(
+                "check", "test_not_played", "failed", reason="no_usable_recording",
+                version=version,
+            )
             return None
         self.sound.murmur(None)
         return self.sound.play(clip)
@@ -423,7 +591,11 @@ class Runtime:
             clip = None if current is None else self.audio.get(current.language)
             if clip is not None:
                 self.in_use = {clip.path.name}
-                self.sound.play(clip)
+                assert current is not None
+                self.whisper = (self.sound.play(clip), {
+                    "playback": current.playback_id,
+                    "attempt": self.trail.attempt(next(iter(current.listeners), "")),
+                })
             else:
                 self.sound.stop(STOP_FADE_MS)
                 self.in_use = set()
@@ -457,11 +629,24 @@ class Runtime:
             return None
         path = self.cache.path(digest)
         if path is None:
+            self._unavailable(digest, "not_downloaded")
             return None
         try:
-            return AudioClip.load(path)
-        except (ValueError, OSError, wave.Error):
+            clip = AudioClip.load(path)
+        except (ValueError, OSError, wave.Error, EOFError) as error:
+            if self.problems.get(digest) != "unreadable":
+                self.cache.doubt(digest)
+            self._unavailable(digest, "unreadable", error)
             return None
+        self.problems.pop(digest, None)
+        return clip
+
+    def _unavailable(self, digest: str, reason: str, error: Exception | None = None) -> None:
+        self.problems[digest] = reason
+        record(
+            "content", "content_unavailable", "failed", reason=reason, error=error,
+            repeats=True, digest=digest,
+        )
 
     def _emit(self, event: Event, now_ms: int) -> None:
         if self.endpoint.object_id is None or self.endpoint.story is None:
@@ -480,10 +665,15 @@ class Runtime:
             "occurrence_ms": now_ms,
             "language": event.language,
         }
+        if attempt := self.trail.attempt(event.token):
+            body["attempt"] = attempt
         if event.kind != "notice":
             body["playback"] = event.playback
             body["version"] = event.version
         try:
             self.endpoint.queue_event(event.kind, scope, body, now_ms)
-        except ValueError:
-            return
+        except ValueError as error:
+            record(
+                "events", "event_not_sent", "failed", error=error, kind=event.kind,
+                attempt=self.trail.attempt(event.token),
+            )

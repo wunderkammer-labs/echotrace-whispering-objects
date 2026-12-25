@@ -61,7 +61,7 @@ def session_digest(cookie: str) -> str:
     return sessions.digest_of(cookie)
 
 
-def _client_address() -> str:
+def client_address() -> str:
     return request.headers.get("X-Echotrace-Address") or request.remote_addr or ""
 
 
@@ -222,6 +222,7 @@ def _forgery_refusal(row: sqlite3.Row | None) -> Response | None:
 
 
 def _set_toast(response: Response, message: str, tone: str = "success") -> None:
+    g.toast = (tone, message)
     _set_cookie(response, TOAST_COOKIE, quote(f"{tone}|{message}"), max_age=60)
 
 

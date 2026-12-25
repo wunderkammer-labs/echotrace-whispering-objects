@@ -12,6 +12,7 @@ from hub.services.assets import sync_directory
 from hub.services.releases import REPOSITORY, VERSION
 from hub.services.restore_queue import pending as pending_restore
 from hub.services.time import DAY_MS
+from shared.incidents import record
 
 RELEASES_API = "/repos/wunderkammer-labs/echotrace-whispering-objects/releases/latest"
 
@@ -103,6 +104,7 @@ def check(root: Path, now_ms: int, *, force: bool = False) -> Check:
                 raise ValueError("The update source is not configured.")
             result = Check(now_ms, now_ms, _fetch())
         except (ValueError, OSError, http.client.HTTPException) as error:
+            record("updates", "release_check", "failed", error=error)
             reason = str(error) if isinstance(error, ValueError) and not isinstance(
                 error, (json.JSONDecodeError, UnicodeError),
             ) else "The hub couldn’t reach the release source."

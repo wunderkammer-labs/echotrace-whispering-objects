@@ -9,13 +9,13 @@ from hub.dashboard.common import (
     ROLE_LABEL,
     SESSION_COOKIE,
     _clear_cookie,
-    _client_address,
     _csrf_token,
     _joined_names,
     _session_cookie,
     _session_value,
     _set_cookie,
     _state_root,
+    client_address,
     redirect_with_toast,
     staff_clock,
     write_recovery_stick,
@@ -67,7 +67,7 @@ def login_submit() -> Response:
     username = (request.form.get("username") or "").strip().lower()
     password = request.form.get("password") or ""
     keep = request.form.get("keep") == "on"
-    address = _client_address()
+    address = client_address()
     if sessions.throttled(username, address, now):
         return _login_response(error=LOGIN_MISMATCH, username=username, keep=keep)
     account = accounts.by_username(db, username)
@@ -179,7 +179,7 @@ def _password_change_errors(row: sqlite3.Row) -> dict[str, list[str]]:
     if not (current or new_password or confirm):
         return {}
     now = staff_clock().wall_ms
-    address = _client_address()
+    address = client_address()
     person = accounts.by_username(g.db, row["username"])
     matched = not sessions.throttled(row["username"], address, now) and (
         accounts.password_matches_account(current, person)

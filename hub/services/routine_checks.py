@@ -6,6 +6,7 @@ from uuid import uuid4
 from hub.db.store import mutation
 from hub.services.time import Moment
 from hub.services.visits import installation
+from shared.incidents import record
 
 CHECK_MS = 10_000
 HUB_TICK_MS = 1000
@@ -173,7 +174,11 @@ def _advance(db: sqlite3.Connection, batch: sqlite3.Row, now: Moment, dispatch: 
                     continue
                 try:
                     check = dispatch(row["object_id"], "readiness", now, key, batch["deadline_ms"])
-                except (ValueError, ConnectionError):
+                except (ValueError, ConnectionError) as error:
+                    record(
+                        "check", "readiness_not_asked", "failed", error=error, repeats=True,
+                        object=row["object_id"], batch=key,
+                    )
                     continue
                 db.execute(
                     "UPDATE routine_object SET check_id=? WHERE batch_id=? AND object_id=?",

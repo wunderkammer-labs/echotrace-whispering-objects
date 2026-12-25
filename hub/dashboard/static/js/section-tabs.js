@@ -18,7 +18,8 @@ function watch(row) {
   }
 
   function reached(section) {
-    const line = parseFloat(getComputedStyle(section).scrollMarginTop) + 1;
+    const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const line = covered + parseFloat(getComputedStyle(section).scrollMarginTop) + 1;
     return section.getBoundingClientRect().top <= line;
   }
 

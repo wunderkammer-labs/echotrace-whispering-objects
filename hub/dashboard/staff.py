@@ -6,6 +6,7 @@ from flask import Flask, g, jsonify, redirect, render_template, request
 from jinja2 import ChoiceLoader, FileSystemLoader
 from werkzeug import Response
 
+from hub.dashboard import web_records
 from hub.dashboard.auth import auth_bp
 from hub.dashboard.cards import cards_bp
 from hub.dashboard.common import (
@@ -35,6 +36,7 @@ from hub.dashboard.reports import reports_bp
 from hub.dashboard.story import story_bp
 from hub.dashboard.system import system_bp
 from hub.dashboard.tokens import tokens_bp
+from hub.dashboard.web_records import note
 from hub.db.store import connect
 from hub.services import (
     accounts,
@@ -104,7 +106,8 @@ def application(state_root: Path) -> Flask:
                     return Response(status=503)
             g.generation_root = generations.path(generations.selected())
             db = connect(g.generation_root / "hub.db", readonly=pending_system)
-        except (BlockingIOError, FileNotFoundError, ValueError):
+        except (BlockingIOError, FileNotFoundError, ValueError) as error:
+            note(error)
             return Response(status=503)
         g.db = db
         if not pending_system and not g.get("swept_staged"):
@@ -203,6 +206,8 @@ def application(state_root: Path) -> Flask:
             _clear_cookie(response, TOAST_COOKIE)
         return response
 
+    web_records.watch(app)
+    app.register_blueprint(web_records.browser_bp)
     app.extensions["retirement_jobs"] = RetirementJobs()
     app.register_blueprint(story_bp)
     app.register_blueprint(reports_bp)

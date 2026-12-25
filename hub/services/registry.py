@@ -18,6 +18,12 @@ from shared.mqtt_topics import (
 
 READY_MS = 120_000
 EARLY_MS = 500
+NOT_APPLIED = {
+    "settings_epoch": "settings_not_applied",
+    "content_epoch": "content_not_applied",
+    "gate_rev": "opening_not_applied",
+    "eligibility_epoch": "visits_not_applied",
+}
 FAULTS = {"none", "audio", "reader", "storage", "sensor", "settings", "unsupported"}
 
 
@@ -25,6 +31,7 @@ class Registry:
     def __init__(self, db: sqlite3.Connection, hub_boot: str) -> None:
         self.db = db
         self.hub_boot = hub_boot
+        self.refusals: dict[str, str] = {}
 
     def hello(self, request: Envelope, now: Moment) -> Scope:
         if request.scope is not None:
@@ -242,7 +249,7 @@ class Registry:
         current = installation(self.db)
         check = request.body.get("check_id")
         if check is None and not admitting:
-            return None
+            return self._refuse(request, "exhibit_closed")
         if check is not None:
             check_id = identifier(check)
             permitted = self.db.execute(
@@ -258,20 +265,23 @@ class Registry:
                 ),
             ).fetchone()
             if permitted is None:
-                return None
+                return self._refuse(request, "check_not_running")
         fields = ("settings_epoch", "content_epoch", "gate_rev", "eligibility_epoch")
-        if (
-            state["object_id"] is None
-            or not self.ready(request.producer, now.mono_ms)
-            or any(state[field] != current[field] for field in fields)
-        ):
-            return None
+        if state["object_id"] is None:
+            return self._refuse(request, "no_object")
+        if (state["fault"] or "none") != "none":
+            return self._refuse(request, "node_fault")
+        for field in fields:
+            if state[field] != current[field]:
+                return self._refuse(request, NOT_APPLIED[field])
+        if not self.ready(request.producer, now.mono_ms):
+            return self._refuse(request, "health_overdue")
         if any(request.body.get(key) != current[key] for key in ("gate_rev", "eligibility_epoch")):
-            return None
+            return self._refuse(request, "request_out_of_date")
         sent = integer(request.body.get("sent_ms"))
         projected = state["sync_hub_ms"] + sent - state["sync_node_ms"]
         if sent < state["anchor_node_ms"] or not -EARLY_MS <= now.mono_ms - projected < LEASE_MS:
-            return None
+            return self._refuse(request, "request_late")
         started = min(projected, now.mono_ms)
         expiry = started + 5000
         result = {key: request.body[key] for key in ("gate_rev", "eligibility_epoch")}
@@ -298,4 +308,9 @@ class Registry:
                 "UPDATE node_state SET sync_node_ms=?,sync_hub_ms=? WHERE node_id=?",
                 (sent, now.mono_ms, request.producer),
             )
+        self.refusals.pop(request.producer, None)
         return result
+
+    def _refuse(self, request: Envelope, reason: str) -> dict[str, object] | None:
+        self.refusals[request.producer] = reason
+        return None

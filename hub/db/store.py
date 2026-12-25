@@ -15,6 +15,7 @@ from hub.db.cards import (
     CARD_PRINT_STATE,
 )
 from hub.db.catalogue import CATALOGUE
+from hub.db.incidents import INCIDENTS
 from hub.db.installation import INSTALLATION, LOGO_NAME_MIGRATION, TOKEN_MIGRATION
 from hub.db.language_history import LANGUAGE_HISTORY
 from hub.db.mystery import MYSTERY, PLACEMENT_PLAYBACK
@@ -60,6 +61,7 @@ MIGRATIONS = (
     Migration(21, LOGO_NAME_MIGRATION),
     Migration(22, RETIRED_LINKS),
     Migration(23, CARD_PAGE_LINES),
+    Migration(24, INCIDENTS),
 )
 WAL_LIMIT_BYTES = 4 * 1024 * 1024
 

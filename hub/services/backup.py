@@ -34,7 +34,8 @@ TRANSIENT = (
     "publish_outbox", "node_state", "staff_test", "object_check", "staged_asset",
     "released_asset", "beacon_sighting", "pairing_attempt", "pending_tag",
     "routine_batch", "routine_runtime", "gallery_coverage", "gallery_sighting",
-    "object_join",
+    "object_join", "diagnostic_record", "diagnostic_session", "system_log",
+    "device_snapshot",
 )
 
 

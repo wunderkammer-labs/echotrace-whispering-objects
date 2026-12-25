@@ -7,6 +7,7 @@ from threading import Event, Thread
 from nodes.beacons import Reading
 from nodes.sensing import DistanceSource
 from nodes.zones import FAR_READING_MM
+from shared.incidents import record
 
 QUEUE_LIMIT = 256
 DISTANCE_MS = 50
@@ -75,7 +76,8 @@ class Sense:
     def _distance(self) -> float:
         try:
             reading = self.source.read_mm()
-        except OSError:
+        except OSError as error:
+            record("sensor", "distance_failed", "failed", error=error, repeats=True)
             self.failed = True
             reading = None
         return float(FAR_READING_MM if reading is None else reading)

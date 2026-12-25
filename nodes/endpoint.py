@@ -6,6 +6,7 @@ from hub import __version__
 from nodes.event_queue import Events
 from nodes.lease import PlaybackLease
 from nodes.sound import Playback
+from shared.incidents import record
 from shared.mqtt_topics import (
     HUB_CHANNELS,
     PLACEMENT_KINDS,
@@ -59,6 +60,8 @@ class NodeEndpoint:
         self.unclaimed = False
         self.role: str | None = None
         self.on_placement: Callable[[dict[str, object]], None] | None = None
+        self.on_records: Callable[[dict[str, object]], None] | None = None
+        self.permission: bool | None = None
         self.last_received: dict[str, int] = {}
         self.connected = False
         self.last_hub_ms = 0
@@ -125,6 +128,10 @@ class NodeEndpoint:
             return
         scope = Scope.parse(frame.scope)
         if scope.connection != self.nonce or scope.hub_boot != frame.boot:
+            record(
+                "messages", "hub_message_ignored", "refused", reason="earlier_connection",
+                repeats=True, channel=channel,
+            )
             return
         if frame.seq <= self.last_received.get(stream(channel), 0):
             return
@@ -149,14 +156,21 @@ class NodeEndpoint:
             )
             self.eligible.clear()
             self.exhibit_open = False
+            record("permission", "permission_withdrawn", "ok", gate_rev=frame.body.get("gate_rev"))
             if self.gallery_reset is not None:
                 self.gallery_reset()
         elif channel == "lease/reply":
-            self.lease.accept(scope, frame.body, now_ms)
+            granted = self.lease.accept(scope, frame.body, now_ms)
+            if granted != self.permission:
+                self.permission = granted
+                record("permission", "permission_reply", "granted" if granted else "refused",
+                       valid_ms=frame.body.get("valid_ms"))
         elif channel == "command/test":
             self.check(frame.body, now_ms)
         elif channel == "events/ack":
             self.events.acknowledge(frame.body)
+        elif channel == "diagnostics/ack" and self.on_records is not None:
+            self.on_records(frame.body)
         self.last_received[stream(channel)] = frame.seq
         self.last_hub_ms = now_ms
 
@@ -187,10 +201,18 @@ class NodeEndpoint:
         if not self.exhibit_open and self.gallery_reset is not None:
             self.gallery_reset()
         self.lease.sync(scope, epochs["gate_rev"], epochs["eligibility_epoch"])
+        record(
+            "messages", "settings_received", "ok", more=epochs, exhibit=body.get("exhibit"),
+            object=self.object_id, recordings=len(self.manifest), visits=len(self.visits),
+        )
         self.publish("applied", {**epochs, "content": sorted(self.verified)}, scope=scope)
 
     def check(self, body: dict[str, object], now_ms: int) -> None:
         if not self.object_id or body.get("object") != self.object_id:
+            record(
+                "check", "check_ignored", "refused", reason="other_object",
+                attempt=str(body.get("check_id")), object=body.get("object"),
+            )
             return
         key = identifier(body.get("check_id"))
         if body.get("intent") == "readiness":
@@ -200,16 +222,23 @@ class NodeEndpoint:
                 return
             duration = integer(body.get("valid_ms"), minimum=1, maximum=10_000)
             version = identifier(body["version"]) if "version" in body else None
-            self.cancel_check()
+            self.cancel_check("replaced")
             self.active_check = AudibleCheck(key, version, now_ms + duration)
             self.request_lease(now_ms)
 
-    def result(self, key: str, outcome: str) -> None:
+    def result(self, key: str, outcome: str, reason: str = "") -> None:
+        record(
+            "check", "check_started" if outcome == "playing" else "check_finished",
+            "failed" if outcome == "failed" else "ok", reason=reason, attempt=key,
+        )
         self.publish(
             "test/result", {"check_id": key, "result": outcome}, scope=self.lease.scope
         )
 
-    def cancel_check(self) -> None:
+    def cancel_check(self, reason: str = "connection_lost") -> None:
+        if self.active_check and reason:
+            record("check", "check_cancelled", "failed", reason=reason,
+                   attempt=self.active_check.id)
         if self.active_check and self.active_check.output:
             self.active_check.output.cancelled = True
         self.active_check = None
@@ -223,8 +252,8 @@ class NodeEndpoint:
             return
         permitted = self.lease.can_start(now_ms, check.id)
         if not check.playing and now_ms >= check.deadline_ms:
-            self.cancel_check()
-            self.result(check.id, "failed")
+            self.cancel_check("")
+            self.result(check.id, "failed", "not_started" if permitted else "no_permission")
             return
         if check.output is None:
             if not permitted:
@@ -233,8 +262,11 @@ class NodeEndpoint:
                 check.output = self.audible(self.object_id, check.version)
         output = check.output
         if not permitted or output is None or output.failed:
-            self.cancel_check()
-            self.result(check.id, "failed")
+            self.cancel_check("")
+            self.result(
+                check.id, "failed", "permission_lost" if not permitted
+                else "nothing_to_play" if output is None else "audio_failed",
+            )
             return
         if not check.playing and output.started_ms is not None:
             self.result(check.id, "playing")
@@ -339,6 +371,15 @@ class NodeEndpoint:
             ),
             now_ms,
         )
+
+    def refusal(self, journey: str) -> str:
+        if not self.connected or not self.lease.connected:
+            return "not_connected"
+        if not self.exhibit_open:
+            return "exhibit_closed"
+        if journey not in self.eligible:
+            return "visit_not_current"
+        return "no_permission"
 
     def may_continue(self, journey: str, now_ms: int) -> bool:
         return journey in self.eligible and self.lease.may_continue(now_ms)

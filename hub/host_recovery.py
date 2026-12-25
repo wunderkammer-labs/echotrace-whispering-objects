@@ -16,7 +16,7 @@ from threading import Event
 from hub.audit_queue import AUDIT_QUEUE, clock_recovered_this_boot, queue_audit
 from hub.db.store import connect
 from hub.local_control import ControlSocket
-from hub.object_authority import approve_next
+from hub.object_authority import approve_next, refresh_permissions
 from hub.renewal import reload_transport, renew_if_due, rotate_leaves
 from hub.services import host_files, restore_queue
 from hub.services.clock_recovery import CLOCK_REQUEST_MS
@@ -218,6 +218,7 @@ def main() -> None:
     try:
         next_join = 0.0
         next_refresh = 0.0
+        permissions_current = False
         while not stop.wait(0.025):
             listener.poll(action)
             fallback_listener.poll(fallback.handle, challenge=fallback.initiate)
@@ -225,9 +226,14 @@ def main() -> None:
             if now >= next_join:
                 next_join = now + 5
                 try:
+                    if not permissions_current:
+                        refresh_permissions(ROOT)
+                        permissions_current = True
                     approve_next(ROOT)
                 except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError):
-                    LOG.warning("Could not prepare an approved object’s credential.")
+                    LOG.warning(
+                        "Could not prepare an approved object’s credential.", exc_info=True,
+                    )
             if now >= next_refresh:
                 next_refresh = now + HOST_FILES_INTERVAL_S
                 try:
@@ -235,7 +241,9 @@ def main() -> None:
                         next_refresh = now + HOST_FILES_RETRY_S
                 except (OSError, ValueError, subprocess.SubprocessError):
                     next_refresh = now + HOST_FILES_RETRY_S
-                    LOG.warning("Could not start installing the update’s setup files.")
+                    LOG.warning(
+                        "Could not start installing the update’s setup files.", exc_info=True,
+                    )
     finally:
         listener.close()
         fallback_listener.close()

@@ -150,10 +150,16 @@ def _clear_story_traces(db: sqlite3.Connection, story_id: str) -> None:
         " OR kind GLOB 'story_*' OR kind IN"
         " ('token_checked_out','token_checked_in','token_marked_lost')"
     )
-    for table in ("activity_log", "device_log"):
+    clear_log_details(db)
+
+
+def clear_log_details(db: sqlite3.Connection) -> None:
+    for table, column in (
+        ("activity_log", "details"), ("device_log", "details"), ("diagnostic_record", "context"),
+    ):
         db.execute(
-            f"UPDATE {table} SET details=CASE WHEN json_valid(details) THEN"
-            " json_remove(details,'$.story','$.story_id','$.story_name',"
+            f"UPDATE {table} SET {column}=CASE WHEN json_valid({column}) THEN"
+            f" json_remove({column},'$.story','$.story_id','$.story_name',"
             " '$.object','$.object_id','$.object_name','$.location',"
             " '$.language','$.language_id','$.language_name',"
             " '$.journey','$.journey_id','$.visit','$.visit_id') ELSE '{}' END"

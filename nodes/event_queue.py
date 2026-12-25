@@ -3,9 +3,19 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from random import randint
 
+from shared.incidents import record
 from shared.mqtt_topics import Envelope, identifier
 
 RETRY_WINDOW_MS = 30_000
+
+
+def note(event: str, outcome: str, reason: str, frame: Envelope) -> None:
+    record(
+        "events", event, outcome, reason=reason, repeats=True, event_id=frame.id,
+        kind=frame.kind,
+        attempt=str(frame.body.get("attempt") or frame.body.get("placement") or ""),
+        playback=frame.body.get("playback"), journey=(frame.scope or {}).get("journey"),
+    )
 
 
 @dataclass
@@ -23,12 +33,13 @@ class Events:
 
     def add(self, frame: Envelope, now_ms: int) -> None:
         if len(self.pending) >= 128:
+            note("event_dropped", "lost", "queue_full", frame)
             raise ValueError("Node event queue is full")
         self.pending.append(Pending(frame, now_ms, now_ms))
 
     def ready(self, now_ms: int) -> None:
         while self.pending and self.pending[0].created_ms + RETRY_WINDOW_MS <= now_ms:
-            self.pending.popleft()
+            note("event_expired", "lost", "no_answer", self.pending.popleft().frame)
         if not self.pending or self.pending[0].next_send_ms > now_ms:
             return
         item = self.pending[0]
@@ -40,7 +51,11 @@ class Events:
         event_id = identifier(body.get("event_id"))
         if not self.pending or self.pending[0].frame.id != event_id:
             return False
-        if body.get("status") not in {"accepted", "duplicate", "rejected"}:
+        status = body.get("status")
+        if status not in {"accepted", "duplicate", "rejected"}:
+            note("event_answer", "retry", "hub_busy", self.pending[0].frame)
             return False
-        self.pending.popleft()
+        frame = self.pending.popleft().frame
+        if status == "rejected":
+            note("event_answer", "refused", str(body.get("reason", "")), frame)
         return True

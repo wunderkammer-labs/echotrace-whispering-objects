@@ -17,6 +17,7 @@ from hub.dashboard.common import (
 )
 from hub.dashboard.dashboard_view import cards as dashboard_cards
 from hub.dashboard.routine_view import close_cards, object_checks, open_copy
+from hub.dashboard.web_records import note
 from hub.services import (
     routine_actions,
     routine_checks,
@@ -125,7 +126,8 @@ def exhibit_check(kind: str) -> Response | tuple[Response, int]:
             g.db, kind, g.account["id"], session_digest(_session_value()),
             request_id=request_id,
         )
-    except ValueError:
+    except ValueError as error:
+        note(error)
         return jsonify({"state": "interrupted"}), 409
     return jsonify({"batch": key})
 
@@ -145,7 +147,8 @@ def exhibit_check_status(kind: str, batch: str) -> Response | tuple[Response, in
             if check["completed_ms"] is not None:
                 checked_ms = now.wall_ms - (now.mono_ms - check["completed_ms"])
                 checked_at = clock(checked_ms, installation(g.db)["timezone"])
-    except routine_checks.InterruptedCheck:
+    except routine_checks.InterruptedCheck as error:
+        note(error)
         return jsonify({"state": "interrupted"}), 409
     return jsonify({
         "html": html, "complete": check["completed_ms"] is not None, "proof": content["proof"],
@@ -167,9 +170,11 @@ def exhibit_confirm(kind: str) -> Response | tuple[Response, int]:
         else:
             routine_actions.confirm_close(g.db, intent)
             message = "Exhibit closed for the day."
-    except (BadData, routine_checks.InterruptedCheck):
+    except (BadData, routine_checks.InterruptedCheck) as error:
+        note(error)
         return jsonify({"state": "interrupted"}), 409
-    except routine_actions.ChangedOutcome:
+    except routine_actions.ChangedOutcome as error:
+        note(error)
         return jsonify({"state": "changed"}), 409
     except (sqlite3.Error, ValueError):
         current_app.logger.exception("Exhibit routine confirmation failed")

@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from hub.db.store import mutation
 from hub.services.registry import Registry
+from shared.incidents import record
 from shared.mqtt_topics import Envelope, identifier
 
 PERMISSION_MS = 5_000
@@ -75,6 +76,12 @@ class Checks:
 
     def expire_checks(self, now_ms: int) -> None:
         with mutation(self.db):
+            unanswered = self.db.execute(
+                "SELECT id,node_id,object_id,purpose,state FROM object_check"
+                " WHERE (state='pending' AND (deadline_ms<=? OR hub_boot!=?))"
+                " OR (state='playing' AND (hub_boot!=? OR deadline_ms + ? <= ?))",
+                (now_ms, self.hub_boot, self.hub_boot, PERMISSION_MS, now_ms),
+            ).fetchall()
             self.db.execute(
                 "UPDATE object_check SET state='expired' WHERE state='pending'"
                 " AND (deadline_ms<=? OR hub_boot!=?)",
@@ -84,4 +91,11 @@ class Checks:
                 "UPDATE object_check SET state='failed' WHERE state='playing'"
                 " AND (hub_boot!=? OR deadline_ms + ? <= ?)",
                 (self.hub_boot, PERMISSION_MS, now_ms),
+            )
+        for row in unanswered:
+            record(
+                "check", "check_unanswered", "failed",
+                reason="no_answer" if row["state"] == "pending" else "never_finished",
+                attempt=row["id"], node=row["node_id"], object=row["object_id"],
+                purpose=row["purpose"],
             )

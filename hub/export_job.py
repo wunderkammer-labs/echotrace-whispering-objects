@@ -16,6 +16,8 @@ from contextlib import closing, contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
+from shared.incidents import record
+
 WALL_SECONDS = 180
 CPU_SECONDS = 150
 OUTPUT_BYTES = 64 * 1024 * 1024
@@ -213,7 +215,9 @@ def _run(kind: str, request: ExportRequest, *, slot: int) -> dict[str, ExportRes
             process.communicate()
             raise ExportFailed("the export ran out of time")
     if process.returncode != 0:
-        tail = stderr.decode(errors="replace").strip().splitlines()
+        output = stderr.decode(errors="replace").strip()
+        record("reports", "export_stopped", "failed", detail=output, code=process.returncode)
+        tail = output.splitlines()
         raise ExportFailed(f"the export failed: {tail[-1] if tail else 'no output'}")
     try:
         results = {

@@ -8,6 +8,7 @@ from hub.services import cards, report_resources, visitor_assets
 from hub.services.assets import asset_path
 from hub.services.languages import rows as language_rows
 from hub.services.visits import installation
+from shared.incidents import record
 
 LANGUAGE_COOKIE = "echotrace_visit_language"
 
@@ -25,6 +26,13 @@ class TranscriptRequest:
     include_closed: bool = True
     allow_empty: bool = False
     staff_media: bool = False
+
+
+def _missing(kind: str, digest: object, error: Exception | None = None) -> None:
+    record(
+        "visitor", "content_unavailable", "failed", reason="" if error else "missing",
+        error=error, repeats=True, kind=kind, digest=digest,
+    )
 
 
 def _first_letter_upper(name: str) -> str:
@@ -181,9 +189,11 @@ def _picture(
         return None
     try:
         path = asset_path(assets, str(digest))
-    except (OSError, ValueError):
+    except (OSError, ValueError) as error:
+        _missing("picture", digest, error)
         return None
     if not path.is_file():
+        _missing("picture", digest)
         return None
     url = f"/assets/{digest}" if staff_media else f"{public_prefix}/{row['public_id']}/{digest}"
     return {
@@ -200,8 +210,8 @@ def _logo_url(logo_digest: str | None, assets: Path | None, prefix: str) -> tupl
         try:
             if asset_path(assets, logo_digest).is_file():
                 return f"{prefix}/{logo_digest}", "Museum logo"
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as error:
+            _missing("logo", logo_digest, error)
     return f"{prefix}/echotrace", "echotrace logo"
 
 
@@ -239,10 +249,9 @@ def _transcript_text(
         return None
     try:
         path = asset_path(assets, str(row["transcript_digest"]))
-        if not path.is_file():
-            return None
         text = path.read_text(encoding="utf-8")
-    except (OSError, ValueError):
+    except (OSError, ValueError) as error:
+        _missing("transcript", row["transcript_digest"], error)
         return None
     if purpose == "whisper":
         stripped = text.strip()
@@ -278,10 +287,9 @@ def _story_script_texts(
             continue
         try:
             path = asset_path(assets, str(digest))
-            if path.is_file():
-                texts.append(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
+            texts.append(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            _missing("transcript", digest, error)
     return texts
 
 
@@ -598,5 +606,6 @@ def public_picture(
         return None
     try:
         return asset_path(assets, digest), str(row["media_type"])
-    except (OSError, ValueError):
+    except (OSError, ValueError) as error:
+        _missing("picture", digest, error)
         return None

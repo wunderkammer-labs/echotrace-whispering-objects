@@ -18,13 +18,16 @@ LOG = logging.getLogger(__name__)
 HOST_VERSION = Path("/etc/echotrace/host-version")
 HOST_RUNTIME = Path("/usr/lib/echotrace/host-runtime")
 SYSTEMD = "/etc/systemd/system"
+JOURNAL_FILE = "echotrace-journal.conf"
+JOURNAL_SERVICES = ("systemd-journald.service", "systemd-journal-flush.service")
+JOURNAL = ("/etc/systemd/journald.conf.d/60-echotrace.conf", 0o644)
 HUB_SERVICE = "echotrace-host-files.service"
 STATE_ROOT = Path("/var/lib/echotrace")
 HUB_UNITS = (
     HUB_SERVICE, "echotrace-first-boot.service", "echotrace-broker.service",
     "echotrace-core.service",
     "echotrace-web.service", "echotrace-media.service", "echotrace-host-recovery.service",
-    "echotrace-ssh-recovery.service",
+    "echotrace-ssh-recovery.service", "echotrace-logs.socket", "echotrace-logs.service",
 )
 NODE_UNITS = (
     "echotrace-node.service", "echotrace-node-first-boot.service",
@@ -36,10 +39,12 @@ TARGETS: dict[str, dict[str, tuple[str, int]]] = {
         "launch": ("/usr/lib/echotrace/launch", 0o755),
         "sshd-recovery.conf": ("/etc/echotrace/sshd-recovery.conf", 0o644),
         "nginx-echotrace.conf": (f"{SYSTEMD}/nginx.service.d/echotrace.conf", 0o644),
+        JOURNAL_FILE: JOURNAL,
     },
     "node": {
         **{unit: (f"{SYSTEMD}/{unit}", 0o644) for unit in NODE_UNITS},
         "launch": ("/usr/lib/echotrace/launch", 0o755),
+        JOURNAL_FILE: JOURNAL,
     },
 }
 RESTARTS = {
@@ -51,10 +56,13 @@ RESTARTS = {
         "nginx-echotrace.conf": "nginx.service",
         "echotrace-web.service": "echotrace-web.service",
         "echotrace-core.service": "echotrace-core.service",
+        "echotrace-logs.socket": "echotrace-logs.socket",
     },
-    "node": {"echotrace-node-update.path": "echotrace-node-update.path"},
+    "node": {
+        "echotrace-node-update.path": "echotrace-node-update.path",
+    },
 }
-ENABLED = {"hub": (), "node": ("echotrace-node-update.path",)}
+ENABLED = {"hub": ("echotrace-logs.socket",), "node": ("echotrace-node-update.path",)}
 ALWAYS = {
     "hub": ("nginx.service", "echotrace-media.service", "echotrace-host-recovery.service"),
     "node": (),
@@ -113,9 +121,20 @@ def offered_version(archive: Path) -> str:
         return ""
 
 
-def due(archive: Path, version_file: Path = HOST_VERSION) -> bool:
+def missing(role: str, prefix: Path = Path("/")) -> bool:
+    return any(
+        not (prefix / target.lstrip("/")).is_file() for target, _ in TARGETS[role].values()
+    )
+
+
+def due(
+    archive: Path, version_file: Path = HOST_VERSION, prefix: Path = Path("/"),
+) -> bool:
     offered = offered_version(archive)
-    return bool(offered) and versions.key(offered) > versions.key(installed_version(version_file))
+    if not offered:
+        return False
+    new, installed = versions.key(offered), versions.key(installed_version(version_file))
+    return new > installed or (new == installed and missing("hub", prefix))
 
 
 def _install_file(source: Path, target: Path, mode: int) -> bool:
@@ -174,6 +193,8 @@ def finish(
     run(["daemon-reload"])
     for unit in ENABLED[role]:
         run(["enable", "--now", unit])
+    if JOURNAL_FILE in changed:
+        run(["--no-block", "restart", *JOURNAL_SERVICES])
     restarts = sorted({RESTARTS[role][name] for name in changed if name in RESTARTS[role]})
     for unit in [*(unit for unit in restarts if unit not in ALWAYS[role]), *ALWAYS[role]]:
         run(["--no-block", "restart", unit])
@@ -188,7 +209,10 @@ def apply(
 ) -> str:
     with TemporaryDirectory(prefix="echotrace-host-") as work, archive.open("rb") as source:
         package = Path(work) / "package"
-        version = verify(source, package, current=installed_version(version_file))
+        repairing = offered_version(archive) == installed_version(version_file)
+        version = verify(
+            source, package, current="0.0.0" if repairing else installed_version(version_file),
+        )
         finish(package, role, version, version_file=version_file, runtime=runtime,
                prefix=prefix, run=run, refresh=refresh, accounts=accounts)
     return version

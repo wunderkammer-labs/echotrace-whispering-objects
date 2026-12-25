@@ -11,6 +11,7 @@ from hub.dashboard.common import (
     redirect_with_toast,
     staff_clock,
 )
+from hub.dashboard.web_records import note
 from hub.db.store import mutation
 from hub.services import (
     pairing,
@@ -101,6 +102,7 @@ def token_check_out() -> Response | tuple[Response, int]:
             if row is not None:
                 number = row["number"]
     except TokenError as refusal:
+        note(refusal)
         if dashboard_action:
             return jsonify({"code": refusal.code, "message": refusal.message}), 409
         return redirect(f"/tokens?check-out={quote(number)}")
@@ -132,6 +134,7 @@ def token_check_in() -> Response | tuple[Response, int]:
             if row is not None:
                 number = row["number"]
     except TokenError as refusal:
+        note(refusal)
         if dashboard_action:
             return jsonify({"code": refusal.code, "message": refusal.message}), 409
         return redirect(f"/tokens?check-in={quote(number)}")
@@ -156,6 +159,7 @@ def token_mark_lost() -> Response:
                 number, str(uuid4()), routine_checks.staff_moment(g.db), g.account["id"],
             )
     except TokenError as refusal:
+        note(refusal)
         return redirect_with_toast("/tokens", refusal.message, "error")
     return redirect_with_toast("/tokens", f"Token {number} marked lost.")
 
@@ -171,6 +175,7 @@ def token_retire() -> Response:
                 number, str(uuid4()), routine_checks.staff_moment(g.db), g.account["id"],
             )
     except TokenError as refusal:
+        note(refusal)
         return redirect_with_toast("/tokens", refusal.message, "error")
     return redirect_with_toast("/tokens", f"Token {number} retired.")
 
@@ -197,6 +202,7 @@ def token_register() -> Response | tuple[Response, int]:
         with mutation(g.db):
             Tokens(g.db).register(number, beacon, tag, staff_clock(), g.account["id"])
     except TokenError as refusal:
+        note(refusal)
         return jsonify({"ok": False, "field": refusal.code, "error": refusal.message}), 400
     response = jsonify({"ok": True})
     _set_toast(response, f"Token {number} registered.")
