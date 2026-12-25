@@ -11,6 +11,7 @@ THROTTLE_DELAY_CAP_S = 10
 
 _lock = threading.Lock()
 _failures: dict[str, list[int]] = {}
+_recent_logins: dict[tuple[str, str], int] = {}
 
 
 def digest_of(cookie: str) -> str:
@@ -84,9 +85,25 @@ def _wait_ms(hits: list[int]) -> int:
     return min(extra, THROTTLE_DELAY_CAP_S) * 1000 if extra > 0 else 0
 
 
-def throttled(username: str, address: str, wall_ms: int) -> bool:
+def _logged_in_recently(username: str, address: str, wall_ms: int) -> bool:
+    last = _recent_logins.get((username.lower(), address))
+    return last is not None and wall_ms - last <= ABSOLUTE_MS
+
+
+def remember_login(username: str, address: str, wall_ms: int) -> None:
     with _lock:
-        for key in _keys(username, address):
+        for known in [
+            known for known in _recent_logins if not _logged_in_recently(*known, wall_ms)
+        ]:
+            del _recent_logins[known]
+        _recent_logins[(username.lower(), address)] = wall_ms
+
+
+def throttled(username: str, address: str, wall_ms: int) -> bool:
+    by_username, by_address = _keys(username, address)
+    with _lock:
+        known = _logged_in_recently(username, address, wall_ms)
+        for key in (by_address,) if known else (by_username, by_address):
             hits = _recent(key, wall_ms)
             if hits and wall_ms < hits[-1] + _wait_ms(hits):
                 return True
@@ -109,3 +126,4 @@ def clear_failures(username: str) -> None:
 def reset_throttle() -> None:
     with _lock:
         _failures.clear()
+        _recent_logins.clear()

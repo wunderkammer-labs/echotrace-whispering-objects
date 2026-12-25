@@ -102,6 +102,7 @@ def login_submit() -> Response:
         )
         db.execute("UPDATE staff_account SET last_login_ms=? WHERE id=?", (now, account["id"]))
         log_activity(db, now, "login", {"account": account["id"]}, actor_id=account["id"])
+    sessions.remember_login(username, address, now)
     response = redirect("/choose-password" if account["temporary_password"] else "/")
     _session_cookie(response, cookie, persistent=keep)
     _clear_cookie(response, RETURNING_COOKIE)

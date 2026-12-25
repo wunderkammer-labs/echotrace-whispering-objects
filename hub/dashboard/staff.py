@@ -201,6 +201,12 @@ def application(state_root: Path) -> Flask:
         }
 
     @app.after_request
+    def harden_browser_handling(response: Response) -> Response:
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        return response
+
+    @app.after_request
     def forget_shown_toast(response: Response) -> Response:
         if g.get("toast_shown"):
             _clear_cookie(response, TOAST_COOKIE)

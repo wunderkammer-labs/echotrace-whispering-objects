@@ -133,7 +133,7 @@ def _inspect_picture(source: IO[bytes], name: str | None) -> Picture:
                 opened.load()
     except PictureError:
         raise
-    except (OSError, ValueError, Image.DecompressionBombError):
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
         raise PictureError("This file is not a real JPEG or PNG picture.") from None
     return Picture(name, PICTURE_MEDIA[kind], width, height, data, phone)
 
